@@ -1,0 +1,92 @@
+export type ProductVariantFilter = {
+  productId: number;
+  isActive?: boolean;
+  isPreorder?: boolean;
+};
+
+// Product Translation interface
+export interface ProductTranslation {
+  locale: string;
+  name: string;
+  descriptionFeel: string;
+  descriptionSpecs: string;
+  descriptionBenefits: string;
+}
+
+export interface CreateProductRequest {
+  categoryId: number;
+  translations: ProductTranslation[]; // array ของ translations (อย่างน้อย th และ en)
+  slug: string;
+  sku: string;
+  basePrice: number;
+  isFeatured?: boolean;
+  isBestseller?: boolean;
+  isNewArrival?: boolean;
+  isActive?: boolean;
+  activityIds?: number[];
+}
+
+export interface UpdateProductRequest {
+  categoryId?: number;
+  translations?: ProductTranslation[]; // สามารถอัปเดต translations ได้
+  slug?: string;
+  sku?: string;
+  basePrice?: number;
+  isFeatured?: boolean;
+  isBestseller?: boolean;
+  isNewArrival?: boolean;
+  isActive?: boolean;
+  activityIds?: number[];
+}
+
+export interface ProductQueryParams {
+  categoryId?: string;
+  isActive?: string | null;
+  isFeatured?: string | null;
+  isBestseller?: string | null;
+  isNewArrival?: string | null;
+  isOnSale?: string | null;
+  minPrice?: string;
+  maxPrice?: string;
+  activity?: string; // slug or id
+  gender?: string; // Men, Women, Unisex
+  sort?: string; // price_asc, price_desc, date_asc, date_desc
+  search?: string;
+  locale?: string; // เพิ่ม locale สำหรับ filter
+  page?: string;
+  limit?: string;
+}
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  pagination: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
+}
+
+export interface CreateProductVariantRequest {
+  color: string;
+  size: string;
+  variantSku: string;
+  priceAdjustment?: number;
+  stockQuantity: number;
+  isPreorder?: boolean;
+  preorderQuantity?: number;
+  estimatedShipDate?: string;
+  isActive?: boolean;
+}
+
+export interface UpdateProductVariantRequest {
+  color?: string;
+  size?: string;
+  variantSku?: string;
+  priceAdjustment?: number;
+  stockQuantity?: number;
+  isPreorder?: boolean;
+  preorderQuantity?: number;
+  estimatedShipDate?: string | null;
+  isActive?: boolean;
+}

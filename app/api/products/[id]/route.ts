@@ -1,0 +1,420 @@
+import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/app/middleware/auth";
+import { UpdateProductRequest } from "@/app/types/api/products";
+import { ApiResponse } from "@/app/types/api/response";
+import { Prisma } from "@prisma/client";
+import { isPrismaUniqueError, PrismaError } from "@/utils/error";
+import prisma from "@/app/lib/db";
+import { logAction, logErrorWithContext } from "@/app/lib/logger";
+
+// PUT /api/products/:id - Update a product
+/**
+ * @swagger
+ * /api/products/{id}:
+ *   put:
+ *     tags:
+ *       - Products
+ *     description: Update a product (Admin only)
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               categoryId:
+ *                 type: integer
+ *               slug:
+ *                 type: string
+ *               sku:
+ *                 type: string
+ *               basePrice:
+ *                 type: number
+ *               isFeatured:
+ *                 type: boolean
+ *               isBestseller:
+ *                 type: boolean
+ *               isNewArrival:
+ *                 type: boolean
+ *               isActive:
+ *                 type: boolean
+ *               translations:
+ *                 type: array
+ *                 items:
+ *                   type: object
+ *                   properties:
+ *                     locale:
+ *                       type: string
+ *                     name:
+ *                       type: string
+ *                     descriptionFeel:
+ *                       type: string
+ *                     descriptionSpecs:
+ *                       type: string
+ *                     descriptionBenefits:
+ *                       type: string
+ *     responses:
+ *       200:
+ *         description: Product updated
+ *       404:
+ *         description: Not found
+ */
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  let auth;
+  let productId = 0;
+  try {
+    auth = requireAdmin(request);
+
+    if (!auth.ok) {
+      return auth.response;
+    }
+
+    const { id } = await params;
+    productId = parseInt(id);
+
+    if (isNaN(productId)) {
+      const response: ApiResponse<null> = {
+        message: "Invalid product ID",
+        error: "Product ID must be a valid number",
+        data: null,
+      };
+      return NextResponse.json(response, { status: 400 });
+    }
+
+    const body: UpdateProductRequest = await request.json();
+    const {
+      categoryId,
+      translations,
+      slug,
+      sku,
+      basePrice,
+      isFeatured,
+      isBestseller,
+      isNewArrival,
+
+      isActive,
+      activityIds,
+    } = body;
+
+    // Check if product exists
+    const existingProduct = await prisma.product.findUnique({
+      where: { id: productId },
+      include: { translations: true },
+    });
+
+    if (!existingProduct) {
+      const response: ApiResponse<null> = {
+        message: "Product not found",
+        error: "The specified product does not exist",
+        data: null,
+      };
+      return NextResponse.json(response, { status: 404 });
+    }
+
+    // If categoryId is being changed, check if new category exists
+    if (categoryId && categoryId !== existingProduct.categoryId) {
+      const category = await prisma.category.findUnique({
+        where: { id: categoryId },
+      });
+
+      if (!category) {
+        const response: ApiResponse<null> = {
+          message: "Category not found",
+          error: "The specified category does not exist",
+          data: null,
+        };
+        return NextResponse.json(response, { status: 404 });
+      }
+    }
+
+    // If slug is being changed, check if new slug already exists
+    if (slug && slug !== existingProduct.slug) {
+      const slugExists = await prisma.product.findUnique({
+        where: { slug },
+      });
+
+      if (slugExists) {
+        const response: ApiResponse<null> = {
+          message: "Product with this slug already exists",
+          error: "Duplicate slug",
+          data: null,
+        };
+        return NextResponse.json(response, { status: 400 });
+      }
+    }
+
+    // If SKU is being changed, check if new SKU already exists
+    if (sku && sku !== existingProduct.sku) {
+      const skuExists = await prisma.product.findUnique({
+        where: { sku },
+      });
+
+      if (skuExists) {
+        const response: ApiResponse<null> = {
+          message: "Product with this SKU already exists",
+          error: "Duplicate SKU",
+          data: null,
+        };
+        return NextResponse.json(response, { status: 400 });
+      }
+    }
+
+    // Prepare update data
+    const updateData: Prisma.ProductUpdateInput = {
+      ...(categoryId && { categoryId }),
+      ...(slug && { slug }),
+      ...(sku && { sku }),
+      ...(basePrice !== undefined && { basePrice }),
+      ...(isFeatured !== undefined && { isFeatured }),
+      ...(isBestseller !== undefined && { isBestseller }),
+      ...(isNewArrival !== undefined && { isNewArrival }),
+      ...(isActive !== undefined && { isActive }),
+      ...(activityIds && {
+        activities: {
+          set: activityIds.map((id) => ({ id })),
+        },
+      }),
+    };
+
+    // Update translations if provided
+    if (translations && translations.length > 0) {
+      // Validate required locales
+      const locales = translations.map((t) => t.locale);
+      const requiredLocales = ["th", "en"];
+      const missingLocales = requiredLocales.filter(
+        (loc) => !locales.includes(loc)
+      );
+
+      if (missingLocales.length > 0) {
+        const response: ApiResponse<null> = {
+          message: "Validation error",
+          error: `Missing required locales: ${missingLocales.join(", ")}`,
+          data: null,
+        };
+        return NextResponse.json(response, { status: 400 });
+      }
+
+      // Validate each translation has required fields
+      for (const translation of translations) {
+        if (
+          !translation.name ||
+          !translation.descriptionFeel ||
+          !translation.descriptionSpecs ||
+          !translation.descriptionBenefits
+        ) {
+          const response: ApiResponse<null> = {
+            message: "Validation error",
+            error: `Translation for locale '${translation.locale}' is missing required fields`,
+            data: null,
+          };
+          return NextResponse.json(response, { status: 400 });
+        }
+      }
+
+      // Delete existing translations
+      await prisma.productTranslation.deleteMany({
+        where: { productId },
+      });
+
+      // Create new translations
+      updateData.translations = {
+        create: translations.map((t) => ({
+          locale: t.locale,
+          name: t.name,
+          descriptionFeel: t.descriptionFeel,
+          descriptionSpecs: t.descriptionSpecs,
+          descriptionBenefits: t.descriptionBenefits,
+        })),
+      };
+    }
+
+    const product = await prisma.product.update({
+      where: { id: productId },
+      data: updateData,
+      include: {
+        category: true,
+        translations: true,
+        images: {
+          orderBy: { sortOrder: "asc" },
+        },
+        videos: {
+          orderBy: { sortOrder: "asc" },
+        },
+      },
+    });
+
+    // Log product update
+    const productName = product.translations[0]?.name || "Unknown";
+    logAction("PRODUCT", "Updated", request, {
+      ProductID: productId,
+      SKU: product.sku,
+      Name: productName,
+      userId: auth.user.id,
+      userEmail: auth.user.email,
+      userRole: auth.user.role,
+    });
+
+    const response: ApiResponse<typeof product> = {
+      message: "Product updated successfully",
+      data: product,
+    };
+
+    return NextResponse.json(response, { status: 200 });
+  } catch (error) {
+    logErrorWithContext("PRODUCT", error, request, {
+      Operation: "Update",
+      ProductID: productId,
+      userId: auth?.ok ? auth.user.id : undefined,
+      userEmail: auth?.ok ? auth.user.email : undefined,
+    });
+
+    if (isPrismaUniqueError(error as PrismaError)) {
+      const response: ApiResponse<null> = {
+        message: "Product slug or SKU must be unique",
+        error: "Duplicate key",
+        data: null,
+      };
+      return NextResponse.json(response, { status: 400 });
+    }
+
+    const response: ApiResponse<null> = {
+      message: "Internal server error",
+      error: "Failed to update product",
+      data: null,
+    };
+    return NextResponse.json(response, { status: 500 });
+  }
+}
+
+// DELETE /api/products/:id - Delete a product
+/**
+ * @swagger
+ * /api/products/{id}:
+ *   delete:
+ *     tags:
+ *       - Products
+ *     description: Delete a product (Admin only)
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Product deleted
+ *       400:
+ *         description: Cannot delete (e.g. has orders)
+ *       404:
+ *         description: Not found
+ */
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  let auth;
+  let productId = 0;
+  try {
+    auth = requireAdmin(request);
+
+    if (!auth.ok) {
+      return auth.response;
+    }
+
+    const { id } = await params;
+    productId = parseInt(id);
+
+    if (isNaN(productId)) {
+      const response: ApiResponse<null> = {
+        message: "Invalid product ID",
+        error: "Product ID must be a valid number",
+        data: null,
+      };
+      return NextResponse.json(response, { status: 400 });
+    }
+
+    // Check if product exists
+    const existingProduct = await prisma.product.findUnique({
+      where: { id: productId },
+      include: {
+        translations: true,
+        _count: {
+          select: {
+            orderItems: true,
+          },
+        },
+      },
+    });
+
+    if (!existingProduct) {
+      const response: ApiResponse<null> = {
+        message: "Product not found",
+        error: "The specified product does not exist",
+        data: null,
+      };
+      return NextResponse.json(response, { status: 404 });
+    }
+
+    // Check if product has order items
+    if (existingProduct._count.orderItems > 0) {
+      const response: ApiResponse<null> = {
+        message: "Cannot delete product with existing orders",
+        error: "Product has dependent order items",
+        data: null,
+      };
+      return NextResponse.json(response, { status: 400 });
+    }
+
+    // Log product deletion before deleting
+    const productName = existingProduct.translations?.[0]?.name || "Unknown";
+    const productSku = existingProduct.sku;
+
+    // Delete product (will cascade delete images, videos, variants, and cart items)
+    await prisma.product.delete({
+      where: { id: productId },
+    });
+
+    // Log product deletion
+    logAction("PRODUCT", "Deleted", request, {
+      ProductID: productId,
+      SKU: productSku,
+      Name: productName,
+      userId: auth.user.id,
+      userEmail: auth.user.email,
+      userRole: auth.user.role,
+    });
+
+    const response: ApiResponse<null> = {
+      message: "Product deleted successfully",
+      data: null,
+    };
+
+    return NextResponse.json(response, { status: 200 });
+  } catch (error) {
+    logErrorWithContext("PRODUCT", error, request, {
+      Operation: "Delete",
+      ProductID: productId,
+      userId: auth?.ok ? auth.user.id : undefined,
+      userEmail: auth?.ok ? auth.user.email : undefined,
+    });
+    const response: ApiResponse<null> = {
+      message: "Internal server error",
+      error: "Failed to delete product",
+      data: null,
+    };
+    return NextResponse.json(response, { status: 500 });
+  }
+}

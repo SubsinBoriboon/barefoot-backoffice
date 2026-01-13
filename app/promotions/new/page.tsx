@@ -2,8 +2,11 @@
 
 import DashboardLayout from '../../components/DashboardLayout';
 import Link from 'next/link';
+import { useState } from 'react';
 
 export default function NewPromotionPage() {
+  const [startDate, setStartDate] = useState('01/01/2025');
+  const [endDate, setEndDate] = useState('01/01/2026');
   return (
     <DashboardLayout>
       <div className="p-6">
@@ -51,7 +54,8 @@ export default function NewPromotionPage() {
                 </label>
                 <input
                   type="text"
-                  value="01/01/2025"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
                 />
               </div>
@@ -63,7 +67,8 @@ export default function NewPromotionPage() {
                 </label>
                 <input
                   type="text"
-                  value="01/01/2026"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
                 />
               </div>
