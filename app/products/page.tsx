@@ -1,8 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import PromotionModal from '../components/PromotionModal';
+import AddProductModal from '../components/AddProductModal';
+import ProductPreviewModal from '../components/ProductPreviewModal';
+import ProductEditModal from '../components/ProductEditModal';
+import VariantManageModal from '../components/VariantManageModal';
 import Link from 'next/link';
 
 type FilterTab = 'all' | 'lowStock' | 'outOfStock' | 'published' | 'offline';
@@ -15,22 +19,106 @@ const statusColors: Record<string, string> = {
   'จัดเก็บ': 'bg-gray-200 text-gray-600',
 };
 
-const products = Array.from({ length: 10 }, (_, i) => ({
-  id: i + 1,
-  name: 'V-Train 2.0 Men\'s',
-  variants: 3,
-  sku: i === 2 ? '111111' : '123456',
-  category: 'FiveFingers',
-  stock: 400,
-  price: '฿6,200',
-  dateAdded: '1 ธ.ค. 2025 11:00 น.',
-  status: ['ฉบับร่าง', 'สต็อกใกล้หมด', 'เผยแพร่แล้ว', 'เผยแพร่แล้ว', 'เผยแพร่แล้ว', 'สินค้าหมด', 'จัดเก็บ', 'เผยแพร่แล้ว', 'เผยแพร่แล้ว', 'เผยแพร่แล้ว'][i],
-}));
+interface ProductVariant {
+  id: number;
+  color: string;
+  size: string;
+  stockQuantity: number;
+  isActive: boolean;
+}
+
+interface ProductTranslation {
+  name: string;
+  locale: string;
+}
+
+interface Product {
+  id: number;
+  sku: string;
+  basePrice: number;
+  isActive: boolean;
+  createdAt: string;
+  translations: ProductTranslation[];
+  variants: ProductVariant[];
+  category: {
+    name: string;
+  };
+  images: { imageUrl: string }[];
+}
+
+interface PaginationInfo {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
 
 export default function ProductsPage() {
   const [activeFilter, setActiveFilter] = useState<FilterTab>('all');
+  const [products, setProducts] = useState<Product[]>([]);
+  const [pagination, setPagination] = useState<PaginationInfo>({ total: 0, page: 1, limit: 10, totalPages: 0 });
   const [selectedProducts, setSelectedProducts] = useState<number[]>([]);
   const [isPromotionModalOpen, setIsPromotionModalOpen] = useState(false);
+  const [isAddProductModalOpen, setIsAddProductModalOpen] = useState(false);
+  const [previewProductId, setPreviewProductId] = useState<number | null>(null);
+  const [editProductId, setEditProductId] = useState<number | null>(null);
+  const [variantProductId, setVariantProductId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const fetchProducts = useCallback(async (page = 1, search = '', limit = 10) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams({
+        page: page.toString(),
+        limit: limit.toString(),
+        status: activeFilter,
+      });
+      if (search) params.append('search', search);
+
+      const response = await fetch(`/api/products?${params}`, {
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        throw new Error('Failed to fetch products');
+      }
+
+      const data = await response.json();
+      setProducts(data.data.items);
+      setPagination(data.data.pagination);
+    } catch (err) {
+      console.error('Error fetching products:', err);
+      setError('ไม่สามารถโหลดข้อมูลสินค้าได้');
+    } finally {
+      setLoading(false);
+    }
+  }, [activeFilter]);
+
+  useEffect(() => {
+    fetchProducts(1, searchQuery, pagination.limit);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fetchProducts]);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    fetchProducts(1, searchQuery, pagination.limit);
+  };
+
+  const handlePageChange = (newPage: number) => {
+    fetchProducts(newPage, searchQuery, pagination.limit);
+  };
+
+  const handleLimitChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const newLimit = parseInt(e.target.value);
+    fetchProducts(1, searchQuery, newLimit);
+  };
 
   const toggleProduct = (id: number) => {
     setSelectedProducts(prev =>
@@ -44,6 +132,38 @@ export default function ProductsPage() {
     } else {
       setSelectedProducts(products.map(p => p.id));
     }
+  };
+
+  const getProductName = (product: Product) => {
+    const thTranslation = product.translations.find(t => t.locale === 'th');
+    const enTranslation = product.translations.find(t => t.locale === 'en');
+    return thTranslation?.name || enTranslation?.name || 'ไม่มีชื่อ';
+  };
+
+  const getTotalStock = (variants: ProductVariant[]) => {
+    return variants.reduce((sum, v) => sum + v.stockQuantity, 0);
+  };
+
+  const getProductStatus = (product: Product) => {
+    const totalStock = getTotalStock(product.variants);
+    if (!product.isActive) return 'จัดเก็บ';
+    if (totalStock === 0) return 'สินค้าหมด';
+    if (totalStock < 10) return 'สต็อกใกล้หมด';
+    return 'เผยแพร่แล้ว';
+  };
+
+  const formatPrice = (price: number) => {
+    return `฿${price.toLocaleString()}`;
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('th-TH', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
   };
 
   return (
@@ -63,7 +183,7 @@ export default function ProductsPage() {
                 : 'text-gray-600 hover:text-gray-900'
             }`}
           >
-            ทั้งหมด 441
+            ทั้งหมด {pagination.total}
           </button>
           <button
             onClick={() => setActiveFilter('lowStock')}
@@ -109,21 +229,27 @@ export default function ProductsPage() {
 
         {/* Search and Filter Bar */}
         <div className="bg-white rounded-lg shadow p-4 border border-gray-200">
-          <div className="flex items-center gap-4">
+          <form onSubmit={handleSearch} className="flex items-center gap-4">
             <div className="flex-1 relative">
               <input
                 type="text"
-                placeholder="Q ค้นหาจาก SKU"
+                placeholder="Q ค้นหาจาก SKU หรือ ชื่อสินค้า"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full px-4 py-2 pl-10 rounded-lg border border-gray-300 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-yellow-400"
               />
               <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
                 🔍
               </span>
             </div>
-            <select className="px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-yellow-400">
-              <option>เลือกหมวดหมู่</option>
-            </select>
             <button
+              type="submit"
+              className="px-4 py-2 bg-gray-100 border border-gray-300 rounded-lg hover:bg-gray-200 text-gray-700"
+            >
+              ค้นหา
+            </button>
+            <button
+              type="button"
               onClick={() => setIsPromotionModalOpen(true)}
               className="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 flex items-center gap-2"
             >
@@ -134,140 +260,214 @@ export default function ProductsPage() {
               <span>⬇️</span>
               <span>Download CSV</span>
             </button>
-            <Link
-              href="/products/new"
+            <button
+              onClick={() => setIsAddProductModalOpen(true)}
               className="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 flex items-center gap-2 font-medium"
             >
               <span>+</span>
               <span>เพิ่มสินค้า</span>
-            </Link>
-          </div>
+            </button>
+          </form>
         </div>
+
+        {/* Error State */}
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-600">
+            {error}
+            <button onClick={() => fetchProducts()} className="ml-4 underline hover:no-underline">
+              ลองใหม่
+            </button>
+          </div>
+        )}
+
+        {/* Loading State */}
+        {loading && (
+          <div className="bg-white rounded-lg shadow border border-gray-200 p-8 text-center text-gray-500">
+            กำลังโหลดข้อมูล...
+          </div>
+        )}
 
         {/* Products Table */}
-        <div className="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50 border-b border-gray-200">
-                <tr>
-                  <th className="px-4 py-3 text-left">
-                    <input
-                      type="checkbox"
-                      checked={selectedProducts.length === products.length}
-                      onChange={toggleAll}
-                      className="rounded border-gray-300"
-                    />
-                  </th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
-                    <div className="flex items-center gap-1">
-                      สินค้า <span className="text-xs">▼</span>
-                    </div>
-                  </th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
-                    <div className="flex items-center gap-1">
-                      SKU <span className="text-xs">▼</span>
-                    </div>
-                  </th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">หมวดหมู่สินค้า</th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">คงคลัง</th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">ราคา</th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
-                    <div className="flex items-center gap-1">
-                      วันที่เพิ่มสินค้า <span className="text-xs">▼</span>
-                    </div>
-                  </th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">สถานะ</th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700"></th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {products.map((product) => (
-                  <tr key={product.id} className="border-b border-gray-100 hover:bg-gray-50">
-                    <td className="px-4 py-4">
+        {!loading && !error && (
+          <div className="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-gray-50 border-b border-gray-200">
+                  <tr>
+                    <th className="px-4 py-3 text-left">
                       <input
                         type="checkbox"
-                        checked={selectedProducts.includes(product.id)}
-                        onChange={() => toggleProduct(product.id)}
+                        checked={selectedProducts.length === products.length && products.length > 0}
+                        onChange={toggleAll}
                         className="rounded border-gray-300"
                       />
-                    </td>
-                    <td className="px-4 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 bg-gray-200 rounded flex items-center justify-center">
-                          <span className="text-xl">👟</span>
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">{product.name}</p>
-                          <p className="text-xs text-gray-500">{product.variants} Variants</p>
-                        </div>
+                    </th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
+                      <div className="flex items-center gap-1">
+                        สินค้า <span className="text-xs">▼</span>
                       </div>
-                    </td>
-                    <td className="px-4 py-4 text-sm text-gray-600">{product.sku}</td>
-                    <td className="px-4 py-4 text-sm text-gray-600">{product.category}</td>
-                    <td className="px-4 py-4 text-sm text-gray-600">{product.stock}</td>
-                    <td className="px-4 py-4 text-sm text-gray-600">{product.price}</td>
-                    <td className="px-4 py-4 text-sm text-gray-600">{product.dateAdded}</td>
-                    <td className="px-4 py-4">
-                      <span className={`px-2 py-1 rounded text-xs font-medium ${statusColors[product.status] || 'bg-gray-100 text-gray-700'}`}>
-                        {product.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-4">
-                      <button className="text-gray-600 hover:text-gray-900">
-                        <span className="text-sm">👁️</span>
-                      </button>
-                    </td>
-                    <td className="px-4 py-4">
-                      <div className="flex items-center gap-2">
-                        <button className="text-gray-600 hover:text-gray-900">
-                          <span className="text-sm">✏️</span>
-                        </button>
-                        {product.status === 'ฉบับร่าง' && (
-                          <button className="text-red-600 hover:text-red-900">
-                            <span className="text-sm">🗑️</span>
-                          </button>
-                        )}
+                    </th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
+                      <div className="flex items-center gap-1">
+                        SKU <span className="text-xs">▼</span>
                       </div>
-                    </td>
+                    </th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">หมวดหมู่สินค้า</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">คงคลัง</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">ราคา</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
+                      <div className="flex items-center gap-1">
+                        วันที่เพิ่มสินค้า <span className="text-xs">▼</span>
+                      </div>
+                    </th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">สถานะ</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700"></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {products.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} className="px-4 py-8 text-center text-gray-500">
+                        ไม่พบข้อมูลสินค้า
+                      </td>
+                    </tr>
+                  ) : (
+                    products.map((product) => {
+                      const status = getProductStatus(product);
+                      return (
+                        <tr key={product.id} className="border-b border-gray-100 hover:bg-gray-50">
+                          <td className="px-4 py-4">
+                            <input
+                              type="checkbox"
+                              checked={selectedProducts.includes(product.id)}
+                              onChange={() => toggleProduct(product.id)}
+                              className="rounded border-gray-300"
+                            />
+                          </td>
+                          <td className="px-4 py-4">
+                            <div className="flex items-center gap-3">
+                              <div className="w-12 h-12 bg-gray-200 rounded flex items-center justify-center overflow-hidden">
+                                {product.images[0] ? (
+                                  <img
+                                    src={product.images[0].imageUrl}
+                                    alt={getProductName(product)}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <span className="text-xl">👟</span>
+                                )}
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-gray-900">{getProductName(product)}</p>
+                                <p className="text-xs text-gray-500">{product.variants.length} Variants</p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-4 text-sm text-gray-600 font-mono">{product.sku}</td>
+                          <td className="px-4 py-4 text-sm text-gray-600">{product.category?.name || '-'}</td>
+                          <td className="px-4 py-4 text-sm text-gray-600">{getTotalStock(product.variants)}</td>
+                          <td className="px-4 py-4 text-sm text-gray-600">{formatPrice(Number(product.basePrice))}</td>
+                          <td className="px-4 py-4 text-sm text-gray-600">{formatDate(product.createdAt)}</td>
+                          <td className="px-4 py-4">
+                            <span className={`px-2 py-1 rounded text-xs font-medium ${statusColors[status] || 'bg-gray-100 text-gray-700'}`}>
+                              {status}
+                            </span>
+                          </td>
+                          <td className="px-4 py-4">
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => setPreviewProductId(product.id)}
+                                className="text-gray-400 hover:text-blue-600 transition-colors"
+                                title="ดูรายละเอียด"
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+                                  <circle cx="12" cy="12" r="3" />
+                                </svg>
+                              </button>
+                              <button
+                                onClick={() => setEditProductId(product.id)}
+                                className="text-gray-400 hover:text-orange-500 transition-colors"
+                                title="แก้ไข"
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                                  <path d="m15 5 4 4" />
+                                </svg>
+                              </button>
+                              <button
+                                onClick={() => setVariantProductId(product.id)}
+                                className="text-gray-400 hover:text-indigo-600 transition-colors"
+                                title="จัดการ Variants (Stock)"
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="m7.5 4.27 9 5.15" />
+                                  <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                                  <path d="m3.3 7 8.7 5 8.7-5" />
+                                  <path d="M12 22v-9.75" />
+                                </svg>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
 
-          {/* Pagination */}
-          <div className="px-4 py-4 border-t border-gray-200 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <select className="px-3 py-2 rounded-lg border border-gray-300 bg-white text-gray-900 text-sm">
-                <option>10 รายการ</option>
-                <option>20 รายการ</option>
-                <option>50 รายการ</option>
-              </select>
-              <span className="text-sm text-gray-600">Showing 1-10 of 100 products</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button className="px-3 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 text-sm">
-                &lt; Previous
-              </button>
-              {[1, 2, 3, 4, '...', 10].map((page, idx) => (
-                <button
-                  key={idx}
-                  className={`px-3 py-2 rounded-lg text-sm ${
-                    page === 1
-                      ? 'bg-yellow-500 text-white'
-                      : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-                  }`}
+            {/* Pagination */}
+            <div className="px-4 py-4 border-t border-gray-200 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <select
+                  value={pagination.limit}
+                  onChange={handleLimitChange}
+                  className="px-3 py-2 rounded-lg border border-gray-300 bg-white text-gray-900 text-sm"
                 >
-                  {page}
+                  <option value="10">10 รายการ</option>
+                  <option value="20">20 รายการ</option>
+                  <option value="50">50 รายการ</option>
+                </select>
+                <span className="text-sm text-gray-600">
+                  แสดง {((pagination.page - 1) * pagination.limit) + 1}-{Math.min(pagination.page * pagination.limit, pagination.total)} จาก {pagination.total} รายการ
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => handlePageChange(pagination.page - 1)}
+                  disabled={pagination.page <= 1}
+                  className="px-3 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  &lt; Previous
                 </button>
-              ))}
-              <button className="px-3 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 text-sm">
-                Next &gt;
-              </button>
+                {Array.from({ length: Math.min(5, pagination.totalPages) }, (_, i) => {
+                  const pageNum = i + 1;
+                  return (
+                    <button
+                      key={pageNum}
+                      onClick={() => handlePageChange(pageNum)}
+                      className={`px-3 py-2 rounded-lg text-sm ${
+                        pageNum === pagination.page
+                          ? 'bg-yellow-500 text-white'
+                          : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+                <button
+                  onClick={() => handlePageChange(pagination.page + 1)}
+                  disabled={pagination.page >= pagination.totalPages}
+                  className="px-3 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Next &gt;
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Promotion Modal */}
@@ -275,6 +475,40 @@ export default function ProductsPage() {
         isOpen={isPromotionModalOpen}
         onClose={() => setIsPromotionModalOpen(false)}
         selectedProducts={selectedProducts}
+      />
+
+      {/* Add Product Modal */}
+      <AddProductModal
+        isOpen={isAddProductModalOpen}
+        onClose={() => setIsAddProductModalOpen(false)}
+        onSuccess={() => fetchProducts()}
+      />
+
+      {/* Preview Product Modal */}
+      <ProductPreviewModal
+        isOpen={previewProductId !== null}
+        productId={previewProductId}
+        onClose={() => setPreviewProductId(null)}
+        onEdit={(id) => {
+          setPreviewProductId(null);
+          setEditProductId(id);
+        }}
+      />
+
+      {/* Edit Product Modal */}
+      <ProductEditModal
+        isOpen={editProductId !== null}
+        productId={editProductId}
+        onClose={() => setEditProductId(null)}
+        onSuccess={() => fetchProducts()}
+      />
+
+      {/* Variant Manage Modal */}
+      <VariantManageModal
+        isOpen={variantProductId !== null}
+        productId={variantProductId}
+        onClose={() => setVariantProductId(null)}
+        onSuccess={() => fetchProducts()}
       />
     </DashboardLayout>
   );

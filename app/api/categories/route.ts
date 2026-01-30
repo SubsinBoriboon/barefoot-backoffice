@@ -8,6 +8,34 @@ import { isPrismaUniqueError, PrismaError } from "@/utils/error";
 import prisma from "@/app/lib/db";
 import { logAction, logErrorWithContext } from "@/app/lib/logger";
 
+// GET /api/categories - Get all categories
+export async function GET(request: NextRequest) {
+  try {
+    const auth = requireAdmin(request);
+
+    if (!auth.ok) {
+      return auth.response;
+    }
+
+    const categories = await prisma.category.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: "asc" },
+    });
+
+    return NextResponse.json({
+      message: "Categories retrieved successfully",
+      data: categories,
+    }, { status: 200 });
+  } catch (error) {
+    console.error("Error fetching categories:", error);
+    return NextResponse.json({
+      message: "Internal server error",
+      error: "Failed to retrieve categories",
+      data: null,
+    }, { status: 500 });
+  }
+}
+
 // POST /api/categories
 /**
  * @swagger

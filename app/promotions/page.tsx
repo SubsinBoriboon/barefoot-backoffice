@@ -1,17 +1,104 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import Link from 'next/link';
 import { SearchIcon, DownloadIcon, EyeIcon, EditIcon, TrashIcon } from '../components/icons';
 
-const promotions = [
-  { id: 1, name: 'New Year', code: 'BF100NY', discount: '10%', quantity: 100, remaining: 20, startDate: '1 ธ.ค. 2025 11:00 น.', endDate: '31 ธ.ค. 2025 11:00 น.' },
-  { id: 2, name: 'New Member', code: 'NEW100BF', discount: '฿200', quantity: 10000, remaining: 900, startDate: '1 ธ.ค. 2025 11:00 น.', endDate: '31 ธ.ค. 2025 11:00 น.' },
-];
+interface Promotion {
+  id: number;
+  code: string;
+  name: string;
+  discountType: 'PERCENTAGE' | 'FIXED_AMOUNT';
+  discountValue: number;
+  usageLimit: number | null;
+  usedCount: number;
+  validFrom: string;
+  validUntil: string;
+  isActive: boolean;
+}
+
+interface PaginationInfo {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
 
 export default function PromotionsPage() {
+  const [promotions, setPromotions] = useState<Promotion[]>([]);
+  const [pagination, setPagination] = useState<PaginationInfo>({ total: 0, page: 1, limit: 10, totalPages: 0 });
   const [selectedPromotions, setSelectedPromotions] = useState<number[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const fetchPromotions = useCallback(async (page = 1, search = '') => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams({
+        page: page.toString(),
+        limit: '10',
+      });
+      if (search) params.append('search', search);
+
+      const response = await fetch(`/api/promotions?${params}`, {
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        throw new Error('Failed to fetch promotions');
+      }
+
+      const data = await response.json();
+      setPromotions(data.data.items);
+      setPagination(data.data.pagination);
+    } catch (err) {
+      console.error('Error fetching promotions:', err);
+      setError('ไม่สามารถโหลดข้อมูลโปรโมชั่นได้');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchPromotions();
+  }, [fetchPromotions]);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    fetchPromotions(1, searchQuery);
+  };
+
+  const handlePageChange = (newPage: number) => {
+    fetchPromotions(newPage, searchQuery);
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!confirm('คุณต้องการลบโปรโมชั่นนี้หรือไม่?')) return;
+
+    try {
+      const response = await fetch(`/api/promotions/${id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete promotion');
+      }
+
+      // Refresh the list
+      fetchPromotions(pagination.page, searchQuery);
+    } catch (err) {
+      console.error('Error deleting promotion:', err);
+      alert('ไม่สามารถลบโปรโมชั่นได้');
+    }
+  };
 
   const togglePromotion = (id: number) => {
     setSelectedPromotions(prev =>
@@ -27,19 +114,41 @@ export default function PromotionsPage() {
     }
   };
 
+  const formatDiscount = (type: string, value: number) => {
+    return type === 'PERCENTAGE' ? `${value}%` : `฿${value.toLocaleString()}`;
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('th-TH', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
   return (
     <DashboardLayout>
       <div className="p-6 space-y-6">
         {/* Search and Actions */}
-        <div className="flex items-center gap-4">
+        <form onSubmit={handleSearch} className="flex items-center gap-4">
           <div className="flex-1 relative">
             <input
               type="text"
-              placeholder="Q ค้นหาจากชื่อโปรโมชั่น"
+              placeholder="ค้นหาจากชื่อโปรโมชั่น หรือรหัส"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full px-4 py-2 pl-10 rounded-lg border border-gray-300 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-yellow-400"
             />
             <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
           </div>
+          <button
+            type="submit"
+            className="px-4 py-2 bg-gray-100 border border-gray-300 rounded-lg hover:bg-gray-200 text-gray-700"
+          >
+            ค้นหา
+          </button>
           <button className="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 flex items-center gap-2">
             <DownloadIcon className="w-5 h-5" />
             <span>Download CSV</span>
@@ -49,88 +158,169 @@ export default function PromotionsPage() {
             className="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 flex items-center gap-2 font-medium"
           >
             <span>+</span>
-            <span>เพิ่มสินค้า</span>
+            <span>เพิ่มโปรโมชั่น</span>
           </Link>
-        </div>
+        </form>
+
+        {/* Error State */}
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-600">
+            {error}
+            <button 
+              onClick={() => fetchPromotions()} 
+              className="ml-4 underline hover:no-underline"
+            >
+              ลองใหม่
+            </button>
+          </div>
+        )}
+
+        {/* Loading State */}
+        {loading && (
+          <div className="bg-white rounded-lg shadow border border-gray-200 p-8 text-center text-gray-500">
+            กำลังโหลดข้อมูล...
+          </div>
+        )}
 
         {/* Promotions Table */}
-        <div className="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50 border-b border-gray-200">
-                <tr>
-                  <th className="px-4 py-3 text-left">
-                    <input
-                      type="checkbox"
-                      checked={selectedPromotions.length === promotions.length}
-                      onChange={toggleAll}
-                      className="rounded border-gray-300"
-                    />
-                  </th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
-                    <div className="flex items-center gap-1">
-                      ชื่อโปรโมชั่น <span className="text-xs">↕</span>
-                    </div>
-                  </th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">รหัส</th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">ส่วนลด</th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">จำนวน</th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">คงเหลือ</th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
-                    <div className="flex items-center gap-1">
-                      วันที่เริ่ม <span className="text-xs">↕</span>
-                    </div>
-                  </th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
-                    <div className="flex items-center gap-1">
-                      วันที่สิ้นสุด <span className="text-xs">↕</span>
-                    </div>
-                  </th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {promotions.map((promotion) => (
-                  <tr key={promotion.id} className="border-b border-gray-100 hover:bg-gray-50">
-                    <td className="px-4 py-4">
+        {!loading && !error && (
+          <div className="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-gray-50 border-b border-gray-200">
+                  <tr>
+                    <th className="px-4 py-3 text-left">
                       <input
                         type="checkbox"
-                        checked={selectedPromotions.includes(promotion.id)}
-                        onChange={() => togglePromotion(promotion.id)}
+                        checked={selectedPromotions.length === promotions.length && promotions.length > 0}
+                        onChange={toggleAll}
                         className="rounded border-gray-300"
                       />
-                    </td>
-                    <td className="px-4 py-4 text-sm font-medium text-gray-900">{promotion.name}</td>
-                    <td className="px-4 py-4 text-sm text-gray-600">{promotion.code}</td>
-                    <td className="px-4 py-4 text-sm text-gray-600">{promotion.discount}</td>
-                    <td className="px-4 py-4 text-sm text-gray-600">{promotion.quantity.toLocaleString()}</td>
-                    <td className="px-4 py-4 text-sm text-gray-600">{promotion.remaining.toLocaleString()}</td>
-                    <td className="px-4 py-4 text-sm text-gray-600">{promotion.startDate}</td>
-                    <td className="px-4 py-4 text-sm text-gray-600">{promotion.endDate}</td>
-                    <td className="px-4 py-4">
-                      <div className="flex items-center gap-3">
-                        <button className="text-gray-600 hover:text-gray-900">
-                          <EyeIcon className="w-5 h-5" />
-                        </button>
-                        <button className="text-gray-600 hover:text-gray-900">
-                          <EditIcon className="w-5 h-5" />
-                        </button>
-                        <button className="text-red-600 hover:text-red-900">
-                          <TrashIcon className="w-5 h-5" />
-                        </button>
+                    </th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
+                      <div className="flex items-center gap-1">
+                        ชื่อโปรโมชั่น <span className="text-xs">↕</span>
                       </div>
-                    </td>
+                    </th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">รหัส</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">ส่วนลด</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">จำนวน</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">ใช้แล้ว</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
+                      <div className="flex items-center gap-1">
+                        วันที่เริ่ม <span className="text-xs">↕</span>
+                      </div>
+                    </th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
+                      <div className="flex items-center gap-1">
+                        วันที่สิ้นสุด <span className="text-xs">↕</span>
+                      </div>
+                    </th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">สถานะ</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700"></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {promotions.length === 0 ? (
+                    <tr>
+                      <td colSpan={10} className="px-4 py-8 text-center text-gray-500">
+                        ไม่พบข้อมูลโปรโมชั่น
+                      </td>
+                    </tr>
+                  ) : (
+                    promotions.map((promotion) => (
+                      <tr key={promotion.id} className="border-b border-gray-100 hover:bg-gray-50">
+                        <td className="px-4 py-4">
+                          <input
+                            type="checkbox"
+                            checked={selectedPromotions.includes(promotion.id)}
+                            onChange={() => togglePromotion(promotion.id)}
+                            className="rounded border-gray-300"
+                          />
+                        </td>
+                        <td className="px-4 py-4 text-sm font-medium text-gray-900">{promotion.name}</td>
+                        <td className="px-4 py-4 text-sm text-gray-600 font-mono">{promotion.code}</td>
+                        <td className="px-4 py-4 text-sm text-gray-600">
+                          {formatDiscount(promotion.discountType, promotion.discountValue)}
+                        </td>
+                        <td className="px-4 py-4 text-sm text-gray-600">
+                          {promotion.usageLimit?.toLocaleString() ?? 'ไม่จำกัด'}
+                        </td>
+                        <td className="px-4 py-4 text-sm text-gray-600">{promotion.usedCount.toLocaleString()}</td>
+                        <td className="px-4 py-4 text-sm text-gray-600">{formatDate(promotion.validFrom)}</td>
+                        <td className="px-4 py-4 text-sm text-gray-600">{formatDate(promotion.validUntil)}</td>
+                        <td className="px-4 py-4">
+                          <span className={`px-2 py-1 rounded text-xs font-medium ${
+                            promotion.isActive 
+                              ? 'bg-green-100 text-green-700' 
+                              : 'bg-gray-100 text-gray-600'
+                          }`}>
+                            {promotion.isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-4">
+                          <div className="flex items-center gap-3">
+                            <Link href={`/promotions/${promotion.id}`} className="text-gray-600 hover:text-gray-900">
+                              <EyeIcon className="w-5 h-5" />
+                            </Link>
+                            <Link href={`/promotions/${promotion.id}/edit`} className="text-gray-600 hover:text-gray-900">
+                              <EditIcon className="w-5 h-5" />
+                            </Link>
+                            <button 
+                              onClick={() => handleDelete(promotion.id)}
+                              className="text-red-600 hover:text-red-900"
+                            >
+                              <TrashIcon className="w-5 h-5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
 
-          {/* Pagination */}
-          <div className="px-4 py-4 border-t border-gray-200">
-            <div className="text-sm text-gray-600">Showing 1-2 of 2 products</div>
+            {/* Pagination */}
+            <div className="px-4 py-4 border-t border-gray-200 flex items-center justify-between">
+              <div className="text-sm text-gray-600">
+                แสดง {((pagination.page - 1) * pagination.limit) + 1}-{Math.min(pagination.page * pagination.limit, pagination.total)} จาก {pagination.total} รายการ
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => handlePageChange(pagination.page - 1)}
+                  disabled={pagination.page <= 1}
+                  className="px-3 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  &lt; ก่อนหน้า
+                </button>
+                {Array.from({ length: Math.min(5, pagination.totalPages) }, (_, i) => {
+                  const pageNum = i + 1;
+                  return (
+                    <button
+                      key={pageNum}
+                      onClick={() => handlePageChange(pageNum)}
+                      className={`px-3 py-2 rounded-lg text-sm ${
+                        pageNum === pagination.page
+                          ? 'bg-yellow-500 text-white'
+                          : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+                <button
+                  onClick={() => handlePageChange(pagination.page + 1)}
+                  disabled={pagination.page >= pagination.totalPages}
+                  className="px-3 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  ถัดไป &gt;
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </DashboardLayout>
   );

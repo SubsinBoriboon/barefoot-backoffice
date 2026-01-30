@@ -7,6 +7,69 @@ import { isPrismaUniqueError, PrismaError } from "@/utils/error";
 import prisma from "@/app/lib/db";
 import { logAction, logErrorWithContext } from "@/app/lib/logger";
 
+// GET /api/products/:id - Get a single product
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const auth = requireAdmin(request);
+
+    if (!auth.ok) {
+      return auth.response;
+    }
+
+    const { id } = await params;
+    const productId = parseInt(id);
+
+    if (isNaN(productId)) {
+      return NextResponse.json({
+        message: "Invalid product ID",
+        error: "Product ID must be a valid number",
+        data: null,
+      }, { status: 400 });
+    }
+
+    const product = await prisma.product.findUnique({
+      where: { id: productId },
+      include: {
+        category: true,
+        translations: true,
+        images: {
+          orderBy: { sortOrder: "asc" },
+        },
+        videos: {
+          orderBy: { sortOrder: "asc" },
+        },
+        variants: {
+          where: { isActive: true },
+        },
+        activities: true,
+      },
+    });
+
+    if (!product) {
+      return NextResponse.json({
+        message: "Product not found",
+        error: "The specified product does not exist",
+        data: null,
+      }, { status: 404 });
+    }
+
+    return NextResponse.json({
+      message: "Product retrieved successfully",
+      data: product,
+    }, { status: 200 });
+  } catch (error) {
+    console.error("Error fetching product:", error);
+    return NextResponse.json({
+      message: "Internal server error",
+      error: "Failed to retrieve product",
+      data: null,
+    }, { status: 500 });
+  }
+}
+
 // PUT /api/products/:id - Update a product
 /**
  * @swagger
