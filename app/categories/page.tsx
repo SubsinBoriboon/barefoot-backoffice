@@ -35,7 +35,7 @@ export default function CategoriesPage() {
           <div className="flex-1 relative">
             <input
               type="text"
-              placeholder="Q ค้นหาจากชื่อหมวดหมู่"
+              placeholder="ค้นหาจากชื่อหมวดหมู่"
               className="w-full px-4 py-2 pl-10 rounded-lg border border-gray-300 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-yellow-400"
             />
             <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />

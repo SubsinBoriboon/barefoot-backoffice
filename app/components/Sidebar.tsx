@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 import {
   ClockIcon,
   FootprintsIcon,
@@ -21,6 +22,15 @@ interface MenuItem {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   external?: boolean;
+}
+
+interface User {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+  imgUrl: string | null;
 }
 
 const menuItems: MenuItem[] = [
@@ -42,6 +52,41 @@ interface SidebarProps {
 
 export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }: SidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [user, setUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (res.ok) {
+          const data = await res.json();
+          setUser(data.user);
+        }
+      } catch (error) {
+        console.error('Failed to fetch user:', error);
+      }
+    };
+
+    fetchUser();
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      const res = await fetch('/api/auth/logout', {
+        method: 'POST',
+      });
+      if (res.ok) {
+        router.push('/login');
+      }
+    } catch (error) {
+      console.error('Logout failed:', error);
+    }
+  };
+
+  const getInitials = (firstName: string, lastName: string) => {
+    return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
+  };
 
   return (
     <>
@@ -82,20 +127,35 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }: SidebarPr
 
           {/* Footer - User Info */}
           <div className="p-4 border-t border-gray-200">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center">
-                <span className="text-white text-xs font-bold">JD</span>
+            {user && (
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center">
+                  {user.imgUrl ? (
+                     <img src={user.imgUrl} alt="Profile" className="w-8 h-8 rounded-full object-cover" />
+                  ) : (
+                    <span className="text-white text-xs font-bold">{getInitials(user.firstName, user.lastName)}</span>
+                  )}
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-gray-900">{user.role}</p>
+                  <p className="text-xs text-gray-600">{user.firstName} {user.lastName}</p>
+                </div>
+                <button 
+                  onClick={handleLogout}
+                  className="text-gray-600 hover:text-gray-900"
+                  title="ออกจากระบบ"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                  </svg>
+                </button>
               </div>
-              <div className="flex-1">
-                <p className="text-sm font-medium text-gray-900">Admin</p>
-                <p className="text-xs text-gray-600">Jai Dee</p>
-              </div>
-              <button className="text-gray-600 hover:text-gray-900">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-            </div>
+            )}
+            {!user && (
+               <div className="flex items-center justify-center p-2">
+                 <div className="animate-pulse bg-gray-200 h-8 w-full rounded"></div>
+               </div>
+            )}
           </div>
         </div>
       </aside>
@@ -150,20 +210,30 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }: SidebarPr
 
           {/* Footer - User Info */}
           <div className="p-4 border-t border-gray-200">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center">
-                <span className="text-white text-xs font-bold">JD</span>
+            {user && (
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center">
+                  {user.imgUrl ? (
+                     <img src={user.imgUrl} alt="Profile" className="w-8 h-8 rounded-full object-cover" />
+                  ) : (
+                    <span className="text-white text-xs font-bold">{getInitials(user.firstName, user.lastName)}</span>
+                  )}
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-gray-900">{user.role}</p>
+                  <p className="text-xs text-gray-600">{user.firstName} {user.lastName}</p>
+                </div>
+                <button 
+                   onClick={handleLogout}
+                   className="text-gray-600 hover:text-gray-900"
+                   title="ออกจากระบบ"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                  </svg>
+                </button>
               </div>
-              <div className="flex-1">
-                <p className="text-sm font-medium text-gray-900">Admin</p>
-                <p className="text-xs text-gray-600">Jai Dee</p>
-              </div>
-              <button className="text-gray-600 hover:text-gray-900">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-            </div>
+            )}
           </div>
         </div>
       </aside>
