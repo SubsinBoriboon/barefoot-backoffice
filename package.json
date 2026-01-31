@@ -36,5 +36,8 @@
     "tailwindcss": "^4",
     "tsx": "^4.7.0",
     "typescript": "^5"
+  },
+  "overrides": {
+    "fast-xml-parser": "^5.3.4"
   }
 }
