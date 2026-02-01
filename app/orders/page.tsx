@@ -61,6 +61,7 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const fetchOrders = useCallback(async (page = 1, search = '', status?: string) => {
     setLoading(true);
@@ -126,6 +127,95 @@ export default function OrdersPage() {
       hour: '2-digit',
       minute: '2-digit',
     });
+  };
+
+  // Download orders as CSV
+  const downloadCSV = async () => {
+    setIsDownloading(true);
+    try {
+      // Fetch all orders for export
+      const params = new URLSearchParams({
+        page: '1',
+        limit: '1000',
+      });
+      if (searchQuery) params.append('search', searchQuery);
+      if (activeFilter !== 'all') params.append('status', activeFilter.toUpperCase());
+
+      const response = await fetch(`/api/orders?${params}`, {
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch orders for export');
+      }
+
+      const data = await response.json();
+      const ordersToExport: Order[] = data.data.items;
+
+      if (ordersToExport.length === 0) {
+        alert('ไม่มีข้อมูลคำสั่งซื้อสำหรับ export');
+        return;
+      }
+
+      const headers = [
+        'หมายเลขคำสั่งซื้อ',
+        'วันที่สั่งซื้อ',
+        'ชื่อลูกค้า',
+        'สินค้า',
+        'จำนวนรายการ',
+        'ราคารวม',
+        'สถานะ',
+      ];
+
+      const rows = ordersToExport.map((order) => {
+        const customerName = order.user 
+          ? `${order.user.firstName} ${order.user.lastName}` 
+          : 'Guest';
+        const productName = order.orderItems[0]?.productName || '';
+        const status = statusLabels[order.status] || order.status;
+
+        return [
+          order.orderNumber,
+          new Date(order.createdAt).toLocaleDateString('th-TH'),
+          customerName,
+          productName,
+          order.orderItems.length,
+          order.totalAmount,
+          status,
+        ];
+      });
+
+      const escapeCSV = (value: string | number) => {
+        const str = String(value);
+        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+      };
+
+      const csvContent = [
+        headers.map(escapeCSV).join(','),
+        ...rows.map(row => row.map(escapeCSV).join(',')),
+      ].join('\n');
+
+      const BOM = '\uFEFF';
+      const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `orders_${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Error downloading CSV:', err);
+      alert('เกิดข้อผิดพลาดในการ download CSV');
+    } finally {
+      setIsDownloading(false);
+    }
   };
 
   return (
@@ -213,9 +303,26 @@ export default function OrdersPage() {
           >
             ค้นหา
           </button>
-          <button type="button" className="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 flex items-center gap-2">
-            <DownloadIcon className="w-5 h-5" />
-            <span>Download CSV</span>
+          <button
+            type="button"
+            onClick={downloadCSV}
+            disabled={isDownloading}
+            className="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 flex items-center gap-2 disabled:opacity-50"
+          >
+            {isDownloading ? (
+              <>
+                <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                </svg>
+                <span>กำลังดาวน์โหลด...</span>
+              </>
+            ) : (
+              <>
+                <DownloadIcon className="w-5 h-5" />
+                <span>Download CSV</span>
+              </>
+            )}
           </button>
         </form>
 

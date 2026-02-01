@@ -34,6 +34,17 @@ interface DashboardData {
     status: string;
     createdAt: Date;
   }>;
+  dailySales: Array<{
+    date: string;
+    day: number;
+    sales: number;
+    orders: number;
+  }>;
+  hourlySales: Array<{
+    hour: number;
+    sales: number;
+    orders: number;
+  }>;
 }
 
 // GET /api/analytics/dashboard - Get dashboard analytics (Admin only)
@@ -215,6 +226,98 @@ export async function GET(request: NextRequest) {
       createdAt: order.createdAt,
     }));
 
+    // Generate daily sales data (last 14 days)
+    const dailySalesMap = new Map<string, { sales: number; orders: number }>();
+    const last14Days: Date[] = [];
+    for (let i = 13; i >= 0; i--) {
+      const date = new Date(now);
+      date.setDate(date.getDate() - i);
+      date.setHours(0, 0, 0, 0);
+      const dateKey = date.toISOString().split('T')[0];
+      last14Days.push(date);
+      dailySalesMap.set(dateKey, { sales: 0, orders: 0 });
+    }
+
+    // Get orders for last 14 days
+    const fourteenDaysAgo = new Date(now);
+    fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 14);
+    fourteenDaysAgo.setHours(0, 0, 0, 0);
+
+    const recentPeriodOrders = await prisma.order.findMany({
+      where: {
+        createdAt: {
+          gte: fourteenDaysAgo,
+        },
+        status: {
+          not: "CANCELLED",
+        },
+      },
+      select: {
+        totalAmount: true,
+        createdAt: true,
+      },
+    });
+
+    // Aggregate by day
+    for (const order of recentPeriodOrders) {
+      const dateKey = order.createdAt.toISOString().split('T')[0];
+      const existing = dailySalesMap.get(dateKey);
+      if (existing) {
+        existing.sales += Number(order.totalAmount);
+        existing.orders += 1;
+      }
+    }
+
+    const dailySales = last14Days.map((date) => {
+      const dateKey = date.toISOString().split('T')[0];
+      const data = dailySalesMap.get(dateKey) || { sales: 0, orders: 0 };
+      return {
+        date: dateKey,
+        day: date.getDate(),
+        sales: data.sales,
+        orders: data.orders,
+      };
+    });
+
+    // Generate hourly sales data (today)
+    const todayStart = new Date(now);
+    todayStart.setHours(0, 0, 0, 0);
+
+    const hourlySalesMap = new Map<number, { sales: number; orders: number }>();
+    for (let h = 0; h < 24; h++) {
+      hourlySalesMap.set(h, { sales: 0, orders: 0 });
+    }
+
+    const todayOrders = await prisma.order.findMany({
+      where: {
+        createdAt: {
+          gte: todayStart,
+        },
+        status: {
+          not: "CANCELLED",
+        },
+      },
+      select: {
+        totalAmount: true,
+        createdAt: true,
+      },
+    });
+
+    for (const order of todayOrders) {
+      const hour = order.createdAt.getHours();
+      const existing = hourlySalesMap.get(hour);
+      if (existing) {
+        existing.sales += Number(order.totalAmount);
+        existing.orders += 1;
+      }
+    }
+
+    const hourlySales = Array.from(hourlySalesMap.entries()).map(([hour, data]) => ({
+      hour,
+      sales: data.sales,
+      orders: data.orders,
+    }));
+
     // Conversion rate (orders / visitors)
     const conversionRate = totalVisitors > 0 ? (totalOrders / totalVisitors) * 100 : 0;
 
@@ -230,6 +333,8 @@ export async function GET(request: NextRequest) {
       topProducts,
       salesByCategory,
       recentOrders,
+      dailySales,
+      hourlySales,
     };
 
     logAction("ANALYTICS", "Viewed dashboard", request, {

@@ -66,6 +66,7 @@ export default function ProductsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const fetchProducts = useCallback(async (page = 1, search = '', limit = 10) => {
     setLoading(true);
@@ -166,6 +167,106 @@ export default function ProductsPage() {
     });
   };
 
+  // Download products as CSV
+  const downloadCSV = async () => {
+    setIsDownloading(true);
+    try {
+      // Fetch all products for export (no pagination limit)
+      const params = new URLSearchParams({
+        page: '1',
+        limit: '1000', // Get all products
+        status: activeFilter,
+      });
+      if (searchQuery) params.append('search', searchQuery);
+
+      const response = await fetch(`/api/products?${params}`, {
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch products for export');
+      }
+
+      const data = await response.json();
+      const productsToExport: Product[] = data.data.items;
+
+      if (productsToExport.length === 0) {
+        alert('ไม่มีข้อมูลสินค้าสำหรับ export');
+        return;
+      }
+
+      // CSV Headers
+      const headers = [
+        'ID',
+        'SKU',
+        'ชื่อสินค้า (TH)',
+        'ชื่อสินค้า (EN)',
+        'หมวดหมู่',
+        'ราคา',
+        'จำนวน Variants',
+        'คงคลังรวม',
+        'สถานะ',
+        'วันที่เพิ่ม',
+      ];
+
+      // Generate CSV rows
+      const rows = productsToExport.map((product) => {
+        const thName = product.translations.find(t => t.locale === 'th')?.name || '';
+        const enName = product.translations.find(t => t.locale === 'en')?.name || '';
+        const totalStock = getTotalStock(product.variants);
+        const status = getProductStatus(product);
+        const dateStr = new Date(product.createdAt).toLocaleDateString('th-TH');
+
+        return [
+          product.id,
+          product.sku,
+          thName,
+          enName,
+          product.category?.name || '',
+          product.basePrice,
+          product.variants.length,
+          totalStock,
+          status,
+          dateStr,
+        ];
+      });
+
+      // Convert to CSV string with proper escaping
+      const escapeCSV = (value: string | number) => {
+        const str = String(value);
+        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+      };
+
+      const csvContent = [
+        headers.map(escapeCSV).join(','),
+        ...rows.map(row => row.map(escapeCSV).join(',')),
+      ].join('\n');
+
+      // Add BOM for Excel UTF-8 compatibility
+      const BOM = '\uFEFF';
+      const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+
+      // Create download link
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `products_${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Error downloading CSV:', err);
+      alert('เกิดข้อผิดพลาดในการ download CSV');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
   return (
     <DashboardLayout>
       <div className="space-y-6 p-6">
@@ -262,9 +363,25 @@ export default function ProductsPage() {
               <span>⚙️</span>
               <span>ตั้งค่าโปรโมชั่น</span>
             </button>
-            <button className="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 flex items-center gap-2">
-              <span>⬇️</span>
-              <span>Download CSV</span>
+            <button
+              onClick={downloadCSV}
+              disabled={isDownloading}
+              className="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isDownloading ? (
+                <>
+                  <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                  </svg>
+                  <span>กำลังดาวน์โหลด...</span>
+                </>
+              ) : (
+                <>
+                  <span>⬇️</span>
+                  <span>Download CSV</span>
+                </>
+              )}
             </button>
             <button
               onClick={() => setIsAddProductModalOpen(true)}

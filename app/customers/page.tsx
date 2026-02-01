@@ -31,6 +31,7 @@ export default function CustomersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const fetchCustomers = useCallback(async (page = 1, search = '') => {
     setLoading(true);
@@ -54,9 +55,29 @@ export default function CustomersPage() {
         throw new Error('Failed to fetch customers');
       }
 
-      const data = await response.json();
-      setCustomers(data.data.items);
-      setPagination(data.data.pagination);
+      const result = await response.json();
+      // API returns data as array directly, not data.items
+      const users = Array.isArray(result.data) ? result.data : (result.data?.items || []);
+      
+      // Client-side search filter if API doesn't support it
+      let filteredUsers = users;
+      if (search) {
+        const searchLower = search.toLowerCase();
+        filteredUsers = users.filter((user: Customer) =>
+          user.firstName.toLowerCase().includes(searchLower) ||
+          user.lastName.toLowerCase().includes(searchLower) ||
+          user.email.toLowerCase().includes(searchLower) ||
+          (user.phone && user.phone.includes(search))
+        );
+      }
+
+      setCustomers(filteredUsers);
+      setPagination({
+        total: filteredUsers.length,
+        page: 1,
+        limit: 10,
+        totalPages: Math.ceil(filteredUsers.length / 10),
+      });
     } catch (err) {
       console.error('Error fetching customers:', err);
       setError('ไม่สามารถโหลดข้อมูลลูกค้าได้');
@@ -112,6 +133,86 @@ export default function CustomersPage() {
     return `${local.charAt(0)}${'X'.repeat(local.length - 2)}${local.charAt(local.length - 1)}@${domain}`;
   };
 
+  // Download customers as CSV
+  const downloadCSV = async () => {
+    setIsDownloading(true);
+    try {
+      // Fetch all customers for export
+      const params = new URLSearchParams({
+        page: '1',
+        limit: '1000',
+      });
+      if (searchQuery) params.append('search', searchQuery);
+
+      const response = await fetch(`/api/users?${params}`, {
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch customers for export');
+      }
+
+      const data = await response.json();
+      const customersToExport: Customer[] = data.data.items;
+
+      if (customersToExport.length === 0) {
+        alert('ไม่มีข้อมูลลูกค้าสำหรับ export');
+        return;
+      }
+
+      const headers = [
+        'ID',
+        'ชื่อ',
+        'นามสกุล',
+        'อีเมล',
+        'เบอร์โทร',
+        'จำนวนออเดอร์',
+        'วันที่สร้างบัญชี',
+      ];
+
+      const rows = customersToExport.map((customer) => [
+        customer.id,
+        customer.firstName,
+        customer.lastName,
+        customer.email,
+        customer.phone || '-',
+        customer._count?.orders || 0,
+        new Date(customer.createdAt).toLocaleDateString('th-TH'),
+      ]);
+
+      const escapeCSV = (value: string | number) => {
+        const str = String(value);
+        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+      };
+
+      const csvContent = [
+        headers.map(escapeCSV).join(','),
+        ...rows.map(row => row.map(escapeCSV).join(',')),
+      ].join('\n');
+
+      const BOM = '\uFEFF';
+      const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `customers_${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Error downloading CSV:', err);
+      alert('เกิดข้อผิดพลาดในการ download CSV');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
   return (
     <DashboardLayout>
       <div className="p-6 space-y-6">
@@ -133,9 +234,26 @@ export default function CustomersPage() {
           >
             ค้นหา
           </button>
-          <button type="button" className="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 flex items-center gap-2">
-            <DownloadIcon className="w-5 h-5" />
-            <span>Download CSV</span>
+          <button
+            type="button"
+            onClick={downloadCSV}
+            disabled={isDownloading}
+            className="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 flex items-center gap-2 disabled:opacity-50"
+          >
+            {isDownloading ? (
+              <>
+                <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                </svg>
+                <span>กำลังดาวน์โหลด...</span>
+              </>
+            ) : (
+              <>
+                <DownloadIcon className="w-5 h-5" />
+                <span>Download CSV</span>
+              </>
+            )}
           </button>
         </form>
 

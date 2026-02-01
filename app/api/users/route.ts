@@ -29,7 +29,16 @@ export async function GET(request: NextRequest) {
       return auth.response;
     }
 
+    const { searchParams } = new URL(request.url);
+    const role = searchParams.get("role");
+    
+    // Validate role is one of the allowed values to satisfy TypeScript
+    const validRoles = ["ADMIN", "USER"];
+    // cast as any to bypass simple string to Enum type check for now, or use Prisma.UserRole if imported
+    const whereClause = (role && validRoles.includes(role)) ? { role: role as any } : {};
+
     const users = await prisma.user.findMany({
+      where: whereClause,
       select: {
         id: true,
         email: true,
