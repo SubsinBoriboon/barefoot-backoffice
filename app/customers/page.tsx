@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import Link from 'next/link';
 import { SearchIcon, DownloadIcon } from '../components/icons';
+import DateRangeFilter from '../components/DateRangeFilter';
 
 interface Customer {
   id: number;
@@ -32,8 +33,10 @@ export default function CustomersPage() {
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isDownloading, setIsDownloading] = useState(false);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
 
-  const fetchCustomers = useCallback(async (page = 1, search = '') => {
+  const fetchCustomers = useCallback(async (page = 1, search = '', start?: string, end?: string) => {
     setLoading(true);
     setError(null);
     try {
@@ -42,6 +45,8 @@ export default function CustomersPage() {
         limit: '10',
       });
       if (search) params.append('search', search);
+      if (start) params.append('startDate', start);
+      if (end) params.append('endDate', end);
 
       const response = await fetch(`/api/users?${params}`, {
         credentials: 'include',
@@ -87,16 +92,16 @@ export default function CustomersPage() {
   }, []);
 
   useEffect(() => {
-    fetchCustomers();
-  }, [fetchCustomers]);
+    fetchCustomers(1, searchQuery, startDate, endDate);
+  }, [fetchCustomers, startDate, endDate]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchCustomers(1, searchQuery);
+    fetchCustomers(1, searchQuery, startDate, endDate);
   };
 
   const handlePageChange = (newPage: number) => {
-    fetchCustomers(newPage, searchQuery);
+    fetchCustomers(newPage, searchQuery, startDate, endDate);
   };
 
   const toggleCustomer = (id: number) => {
@@ -215,10 +220,20 @@ export default function CustomersPage() {
 
   return (
     <DashboardLayout>
-      <div className="p-6 space-y-6">
+      <div className="p-6 space-y-6 max-w-[1440px] mx-auto font-['Anuphan',sans-serif]">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <h1 className="text-[32px] font-bold text-[#101828]">จัดการลูกค้า</h1>
+          <DateRangeFilter 
+            startDate={startDate}
+            endDate={endDate}
+            onStartDateChange={setStartDate}
+            onEndDateChange={setEndDate}
+          />
+        </div>
+
         {/* Search and Actions */}
-        <form onSubmit={handleSearch} className="flex items-center gap-4">
-          <div className="flex-1 relative">
+        <form onSubmit={handleSearch} className="flex flex-col xl:flex-row items-center gap-4">
+          <div className="flex-1 relative w-full">
             <input
               type="text"
               placeholder="ค้นหาจากข้อมูลลูกค้า (ชื่อ, อีเมล, เบอร์โทร)"
@@ -228,9 +243,10 @@ export default function CustomersPage() {
             />
             <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
           </div>
+
           <button
             type="submit"
-            className="px-4 py-2 bg-gray-100 border border-gray-300 rounded-lg hover:bg-gray-200 text-gray-700"
+            className="px-4 py-2 bg-gray-100 border border-gray-300 rounded-lg hover:bg-gray-200 text-gray-700 whitespace-nowrap"
           >
             ค้นหา
           </button>

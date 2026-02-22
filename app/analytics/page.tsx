@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
+import DateRangeFilter from '../components/DateRangeFilter';
 
 interface AnalyticsData {
   totalSales: number;
@@ -35,10 +36,21 @@ interface AnalyticsData {
 export default function AnalyticsPage() {
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [startDate, setStartDate] = useState(() => {
+    const d = new Date();
+    d.setDate(1); // Start of current month
+    return d.toISOString().split('T')[0];
+  });
+  const [endDate, setEndDate] = useState(() => new Date().toISOString().split('T')[0]);
 
   const fetchData = useCallback(async () => {
+    setLoading(true);
     try {
-      const response = await fetch('/api/analytics/dashboard', {
+      const params = new URLSearchParams({
+        startDate,
+        endDate,
+      });
+      const response = await fetch(`/api/analytics/dashboard?${params}`, {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch data');
@@ -53,7 +65,7 @@ export default function AnalyticsPage() {
 
   useEffect(() => {
     fetchData();
-  }, [fetchData]);
+  }, [fetchData, startDate, endDate]);
 
   if (loading) {
     return (
@@ -72,8 +84,16 @@ export default function AnalyticsPage() {
 
   return (
     <DashboardLayout>
-      <div className="p-6 space-y-6">
-        <h1 className="text-2xl font-bold text-gray-900">วิเคราะห์ข้อมูล (Analytics)</h1>
+      <div className="p-6 space-y-6 max-w-[1440px] mx-auto font-['Anuphan',sans-serif]">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <h1 className="text-[32px] font-bold text-[#101828]">วิเคราะห์ข้อมูล (Analytics)</h1>
+          <DateRangeFilter 
+            startDate={startDate}
+            endDate={endDate}
+            onStartDateChange={setStartDate}
+            onEndDateChange={setEndDate}
+          />
+        </div>
 
         {/* Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">

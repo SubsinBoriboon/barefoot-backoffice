@@ -4,7 +4,8 @@ import { useState, useEffect, useCallback } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import Link from 'next/link';
 import Image from 'next/image';
-import { SearchIcon, DownloadIcon, EyeIcon, ChevronDownIcon } from '../components/icons';
+import { SearchIcon, DownloadIcon, EyeIcon, ChevronDownIcon, CalendarIcon } from '../components/icons';
+import DateRangeFilter from '../components/DateRangeFilter';
 
 type OrderStatusFilter = 'all' | 'pending' | 'preorder' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
 
@@ -56,8 +57,10 @@ export default function OrdersPage() {
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isDownloading, setIsDownloading] = useState(false);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
 
-  const fetchOrders = useCallback(async (page = 1, search = '', status?: string) => {
+  const fetchOrders = useCallback(async (page = 1, search = '', status?: string, start?: string, end?: string) => {
     setLoading(true);
     setError(null);
     try {
@@ -66,6 +69,8 @@ export default function OrdersPage() {
         limit: '10',
       });
       if (search) params.append('search', search);
+      if (start) params.append('startDate', start);
+      if (end) params.append('endDate', end);
       
       // Map filter to API status
       let apiStatus = status;
@@ -102,12 +107,12 @@ export default function OrdersPage() {
   }, []);
 
   useEffect(() => {
-    fetchOrders();
-  }, [fetchOrders]);
+    fetchOrders(1, searchQuery, activeFilter, startDate, endDate);
+  }, [fetchOrders, activeFilter, startDate, endDate]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchOrders(1, searchQuery, activeFilter);
+    fetchOrders(1, searchQuery, activeFilter, startDate, endDate);
   };
 
   const handleFilterChange = (filter: OrderStatusFilter) => {
@@ -116,7 +121,7 @@ export default function OrdersPage() {
   };
 
   const handlePageChange = (newPage: number) => {
-    fetchOrders(newPage, searchQuery, activeFilter);
+    fetchOrders(newPage, searchQuery, activeFilter, startDate, endDate);
   };
 
   const formatPrice = (price: number) => {
@@ -189,8 +194,14 @@ export default function OrdersPage() {
   return (
     <DashboardLayout>
       <div className="p-6 space-y-6 max-w-[1440px] mx-auto font-['Anuphan',sans-serif]">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <h1 className="text-[32px] font-bold text-[#101828]">จัดการคำสั่งซื้อ</h1>
+          <DateRangeFilter 
+            startDate={startDate}
+            endDate={endDate}
+            onStartDateChange={setStartDate}
+            onEndDateChange={setEndDate}
+          />
         </div>
 
         {/* Filter Tabs */}
@@ -223,7 +234,7 @@ export default function OrdersPage() {
         </div>
 
         {/* Search and Actions */}
-        <div className="flex flex-col md:flex-row items-center gap-4 bg-white p-4 rounded-xl border border-[#e5e5e5] shadow-sm">
+        <div className="flex flex-col xl:flex-row items-center gap-4 bg-white p-4 rounded-xl border border-[#e5e5e5] shadow-sm">
           <form onSubmit={handleSearch} className="flex-1 w-full relative">
             <input
               type="text"

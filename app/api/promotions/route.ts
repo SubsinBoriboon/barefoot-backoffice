@@ -94,6 +94,19 @@ export async function GET(request: NextRequest) {
       where.isActive = params.isActive === "true";
     }
 
+    const startDate = searchParams.get("startDate");
+    const endDate = searchParams.get("endDate");
+    if (startDate || endDate) {
+      if (startDate) {
+        where.validFrom = { gte: new Date(startDate) };
+      }
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        where.validUntil = { lte: end };
+      }
+    }
+
     const totalCount = await prisma.promotion.count({ where });
 
     const promotions = await prisma.promotion.findMany({

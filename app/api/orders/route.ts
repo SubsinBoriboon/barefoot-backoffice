@@ -91,6 +91,21 @@ export async function GET(request: NextRequest) {
       where.userId = parseInt(params.userId);
     }
 
+    // Date filtering
+    const startDate = searchParams.get("startDate");
+    const endDate = searchParams.get("endDate");
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) {
+        where.createdAt.gte = new Date(startDate);
+      }
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        where.createdAt.lte = end;
+      }
+    }
+
     // Search by order number
     if (params.search) {
       where.orderNumber = {

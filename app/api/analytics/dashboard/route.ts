@@ -74,17 +74,26 @@ export async function GET(request: NextRequest) {
       return auth.response;
     }
 
-    // Get date ranges
-    const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+    // Get date ranges from query params or use defaults
+    const searchParams = request.nextUrl.searchParams;
+    const startDateParam = searchParams.get('startDate');
+    const endDateParam = searchParams.get('endDate');
 
-    // Get current month orders
-    const currentMonthOrders = await prisma.order.findMany({
+    const now = new Date();
+    const startDate = startDateParam ? new Date(startDateParam) : new Date(now.getFullYear(), now.getMonth(), 1);
+    const endDate = endDateParam ? new Date(endDateParam) : new Date();
+    
+    // For comparison (previous period)
+    const periodDiff = endDate.getTime() - startDate.getTime();
+    const startOfLastPeriod = new Date(startDate.getTime() - periodDiff);
+    const endOfLastPeriod = new Date(startDate.getTime() - 1);
+
+    // Get orders in current period
+    const currentPeriodOrders = await prisma.order.findMany({
       where: {
         createdAt: {
-          gte: startOfMonth,
+          gte: startDate,
+          lte: endDate,
         },
         status: {
           not: "CANCELLED",
@@ -99,12 +108,12 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    // Get last month orders for comparison
-    const lastMonthOrders = await prisma.order.findMany({
+    // Get orders in last period for comparison
+    const lastPeriodOrders = await prisma.order.findMany({
       where: {
         createdAt: {
-          gte: startOfLastMonth,
-          lte: endOfLastMonth,
+          gte: startOfLastPeriod,
+          lte: endOfLastPeriod,
         },
         status: {
           not: "CANCELLED",
@@ -116,17 +125,17 @@ export async function GET(request: NextRequest) {
     });
 
     // Calculate totals
-    const totalSales = currentMonthOrders.reduce(
-      (sum, order) => sum + Number(order.totalAmount),
+    const totalSales = currentPeriodOrders.reduce(
+      (sum: number, order: any) => sum + Number(order.totalAmount),
       0
     );
-    const totalOrders = currentMonthOrders.length;
+    const totalOrders = currentPeriodOrders.length;
 
-    const lastMonthSales = lastMonthOrders.reduce(
-      (sum, order) => sum + Number(order.totalAmount),
+    const lastMonthSales = lastPeriodOrders.reduce(
+      (sum: number, order: any) => sum + Number(order.totalAmount),
       0
     );
-    const lastMonthOrderCount = lastMonthOrders.length;
+    const lastMonthOrderCount = lastPeriodOrders.length;
 
     // Calculate changes
     const salesChange = lastMonthSales > 0
@@ -218,7 +227,7 @@ export async function GET(request: NextRequest) {
     }));
 
     // Get recent orders
-    const recentOrders = currentMonthOrders.slice(0, 10).map((order) => ({
+    const recentOrders = currentPeriodOrders.slice(0, 10).map((order: any) => ({
       id: order.id,
       orderNumber: order.orderNumber,
       totalAmount: Number(order.totalAmount),

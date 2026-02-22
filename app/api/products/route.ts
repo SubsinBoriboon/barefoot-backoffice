@@ -83,6 +83,8 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status"); // all, lowStock, outOfStock, published, offline
     const search = searchParams.get("search");
+    const startDate = searchParams.get("startDate");
+    const endDate = searchParams.get("endDate");
     const locale = searchParams.get("locale") || "en";
     const page = Math.max(1, parseInt(searchParams.get("page") || "1"));
     const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "10")));
@@ -97,6 +99,16 @@ export async function GET(request: NextRequest) {
       where.isActive = true;
     } else if (status === 'offline') {
       where.isActive = false;
+    }
+
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) where.createdAt.gte = new Date(startDate);
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        where.createdAt.lte = end;
+      }
     }
 
     // Search in translations
@@ -311,6 +323,7 @@ export async function POST(request: NextRequest) {
       isNewArrival,
       isActive,
       activityIds,
+      insoleThickness,
     } = body;
 
     // Validation
@@ -416,17 +429,19 @@ export async function POST(request: NextRequest) {
         isBestseller: isBestseller || false,
         isNewArrival: isNewArrival || false,
         isActive: isActive !== undefined ? isActive : true,
+        insoleThickness: insoleThickness || null,
         translations: {
-          create: translations.map((t) => ({
+          create: translations.map((t: any) => ({
             locale: t.locale,
             name: t.name,
             descriptionFeel: t.descriptionFeel,
             descriptionSpecs: t.descriptionSpecs,
             descriptionBenefits: t.descriptionBenefits,
+            descriptionCare: t.descriptionCare || null,
           })),
         },
         activities: activityIds && activityIds.length > 0 ? {
-          connect: activityIds.map((id) => ({ id })),
+          connect: activityIds.map((id: number) => ({ id })),
         } : undefined,
       },
       include: {

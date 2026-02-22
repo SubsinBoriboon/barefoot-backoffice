@@ -8,6 +8,7 @@ import ProductPreviewModal from '../components/ProductPreviewModal';
 import ProductEditModal from '../components/ProductEditModal';
 import VariantManageModal from '../components/VariantManageModal';
 import Link from 'next/link';
+import DateRangeFilter from '../components/DateRangeFilter';
 
 type FilterTab = 'all' | 'lowStock' | 'outOfStock' | 'published' | 'offline';
 
@@ -67,8 +68,10 @@ export default function ProductsPage() {
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isDownloading, setIsDownloading] = useState(false);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
 
-  const fetchProducts = useCallback(async (page = 1, search = '', limit = 10) => {
+  const fetchProducts = useCallback(async (page = 1, search = '', limit = 10, start?: string, end?: string) => {
     setLoading(true);
     setError(null);
     try {
@@ -78,6 +81,8 @@ export default function ProductsPage() {
         status: activeFilter,
       });
       if (search) params.append('search', search);
+      if (start) params.append('startDate', start);
+      if (end) params.append('endDate', end);
 
       const response = await fetch(`/api/products?${params}`, {
         credentials: 'include',
@@ -103,17 +108,17 @@ export default function ProductsPage() {
   }, [activeFilter]);
 
   useEffect(() => {
-    fetchProducts(1, searchQuery, pagination.limit);
+    fetchProducts(1, searchQuery, pagination.limit, startDate, endDate);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchProducts]);
+  }, [fetchProducts, startDate, endDate]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchProducts(1, searchQuery, pagination.limit);
+    fetchProducts(1, searchQuery, pagination.limit, startDate, endDate);
   };
 
   const handlePageChange = (newPage: number) => {
-    fetchProducts(newPage, searchQuery, pagination.limit);
+    fetchProducts(newPage, searchQuery, pagination.limit, startDate, endDate);
   };
 
   const handleLimitChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -269,9 +274,15 @@ export default function ProductsPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 p-6">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">จัดการสินค้า</h1>
+      <div className="space-y-6 p-6 max-w-[1440px] mx-auto font-['Anuphan',sans-serif]">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <h1 className="text-[32px] font-bold text-[#101828]">จัดการสินค้า</h1>
+          <DateRangeFilter 
+            startDate={startDate}
+            endDate={endDate}
+            onStartDateChange={setStartDate}
+            onEndDateChange={setEndDate}
+          />
         </div>
 
         {/* Filter Tabs */}
@@ -360,7 +371,6 @@ export default function ProductsPage() {
               onClick={() => setIsPromotionModalOpen(true)}
               className="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 flex items-center gap-2"
             >
-              <span>⚙️</span>
               <span>ตั้งค่าโปรโมชั่น</span>
             </button>
             <button
@@ -378,18 +388,17 @@ export default function ProductsPage() {
                 </>
               ) : (
                 <>
-                  <span>⬇️</span>
                   <span>Download CSV</span>
                 </>
               )}
             </button>
-            <button
-              onClick={() => setIsAddProductModalOpen(true)}
+            <Link
+              href="/products/create"
               className="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 flex items-center gap-2 font-medium"
             >
               <span>+</span>
               <span>เพิ่มสินค้า</span>
-            </button>
+            </Link>
           </form>
         </div>
 

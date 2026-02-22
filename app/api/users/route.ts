@@ -31,14 +31,27 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     const role = searchParams.get("role");
+    const startDate = searchParams.get("startDate");
+    const endDate = searchParams.get("endDate");
     
-    // Validate role is one of the allowed values to satisfy TypeScript
+    const where: any = {};
     const validRoles = ["ADMIN", "USER"];
-    // cast as any to bypass simple string to Enum type check for now, or use Prisma.UserRole if imported
-    const whereClause = (role && validRoles.includes(role)) ? { role: role as any } : {};
+    if (role && validRoles.includes(role)) {
+      where.role = role as any;
+    }
+
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) where.createdAt.gte = new Date(startDate);
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        where.createdAt.lte = end;
+      }
+    }
 
     const users = await prisma.user.findMany({
-      where: whereClause,
+      where,
       select: {
         id: true,
         email: true,

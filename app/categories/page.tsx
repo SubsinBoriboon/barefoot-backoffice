@@ -5,6 +5,7 @@ import DashboardLayout from '../components/DashboardLayout';
 import CategoryEditModal from '../components/CategoryEditModal';
 import Link from 'next/link';
 import { SearchIcon, DownloadIcon, EyeIcon, EditIcon, TrashIcon } from '../components/icons';
+import DateRangeFilter from '../components/DateRangeFilter';
 
 interface Category {
   id: number;
@@ -40,13 +41,19 @@ export default function CategoriesPage() {
   const [isDownloading, setIsDownloading] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState<number | null>(null);
   const [editCategory, setEditCategory] = useState<Category | null>(null);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
 
   // Fetch categories from API
-  const fetchCategories = useCallback(async (search = '') => {
+  const fetchCategories = useCallback(async (search = '', start?: string, end?: string) => {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch('/api/categories', {
+      const params = new URLSearchParams();
+      if (start) params.append('startDate', start);
+      if (end) params.append('endDate', end);
+
+      const response = await fetch(`/api/categories?${params}`, {
         credentials: 'include',
       });
 
@@ -85,13 +92,13 @@ export default function CategoriesPage() {
   }, []);
 
   useEffect(() => {
-    fetchCategories();
-  }, [fetchCategories]);
+    fetchCategories(searchQuery, startDate, endDate);
+  }, [fetchCategories, startDate, endDate]);
 
   // Handle search
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchCategories(searchQuery);
+    fetchCategories(searchQuery, startDate, endDate);
   };
 
   // Toggle category selection
@@ -229,26 +236,33 @@ export default function CategoriesPage() {
 
   return (
     <DashboardLayout>
-      <div className="p-6 space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">จัดการหมวดหมู่</h1>
+      <div className="p-6 space-y-6 max-w-[1440px] mx-auto font-['Anuphan',sans-serif]">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <h1 className="text-[32px] font-bold text-[#101828]">จัดการหมวดหมู่สินค้า</h1>
+          <DateRangeFilter 
+            startDate={startDate}
+            endDate={endDate}
+            onStartDateChange={setStartDate}
+            onEndDateChange={setEndDate}
+          />
         </div>
 
-        {/* Search and Actions */}
-        <form onSubmit={handleSearch} className="flex items-center gap-4">
-          <div className="flex-1 relative">
+        {/* Search and Filter */}
+        <form onSubmit={handleSearch} className="flex flex-col xl:flex-row items-center gap-4">
+          <div className="flex-1 relative w-full">
             <input
               type="text"
-              placeholder="ค้นหาจากชื่อหมวดหมู่"
+              placeholder="ค้นหาหมวดหมู่..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full px-4 py-2 pl-10 rounded-lg border border-gray-300 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-yellow-400"
             />
             <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
           </div>
+
           <button
             type="submit"
-            className="px-4 py-2 bg-gray-100 border border-gray-300 rounded-lg hover:bg-gray-200 text-gray-700"
+            className="px-4 py-2 bg-gray-100 border border-gray-300 rounded-lg hover:bg-gray-200 text-gray-700 whitespace-nowrap"
           >
             ค้นหา
           </button>

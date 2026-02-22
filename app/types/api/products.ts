@@ -24,11 +24,12 @@ export interface CreateProductRequest {
   isNewArrival?: boolean;
   isActive?: boolean;
   activityIds?: number[];
+  insoleThickness?: 'MAXIMUM' | 'MEDIUM' | 'MODERATE';
 }
 
 export interface UpdateProductRequest {
   categoryId?: number;
-  translations?: ProductTranslation[]; // สามารถอัปเดต translations ได้
+  translations?: ProductTranslation[];
   slug?: string;
   sku?: string;
   basePrice?: number;
@@ -37,6 +38,7 @@ export interface UpdateProductRequest {
   isNewArrival?: boolean;
   isActive?: boolean;
   activityIds?: number[];
+  insoleThickness?: 'MAXIMUM' | 'MEDIUM' | 'MODERATE' | null;
 }
 
 export interface ProductQueryParams {
