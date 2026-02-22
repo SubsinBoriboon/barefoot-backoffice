@@ -351,17 +351,6 @@ export default function CategoriesPage() {
                         </td>
                         <td className="px-4 py-4">
                           <div className="flex items-center gap-3">
-                            {category.imgUrl ? (
-                              <img
-                                src={category.imgUrl}
-                                alt={category.name}
-                                className="w-10 h-10 rounded object-cover"
-                              />
-                            ) : (
-                              <div className="w-10 h-10 bg-gray-200 rounded flex items-center justify-center">
-                                <span className="text-gray-400 text-xs">📁</span>
-                              </div>
-                            )}
                             <span className="font-medium text-gray-900">{category.name}</span>
                           </div>
                         </td>

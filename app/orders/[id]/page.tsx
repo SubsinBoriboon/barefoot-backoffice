@@ -1,235 +1,459 @@
 'use client';
 
+import { useState, useEffect, use } from 'react';
+import { useRouter } from 'next/navigation';
 import DashboardLayout from '../../components/DashboardLayout';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import Image from 'next/image';
+import { CalendarIcon, ChevronDownIcon } from '../../components/icons';
 
-export default function OrderDetailPage({ params }: { params: { id: string } }) {
+// Types matching the API response
+interface OrderItem {
+  id: number;
+  productName: string;
+  variantDetails: string;
+  unitPrice: number;
+  quantity: number;
+  subtotal: number;
+  product: {
+    images: { imageUrl: string }[];
+    translations: { name: string }[];
+  };
+}
+
+interface ShippingInfo {
+  recipientName: string;
+  phone: string;
+  addressLine1: string;
+  addressLine2: string | null;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  shippingMethod: string;
+  trackingNumber: string | null;
+  carrier: string | null;
+  shippedAt: string | null;
+}
+
+interface Order {
+  id: number;
+  orderNumber: string;
+  status: string;
+  totalAmount: number;
+  subtotal: number;
+  shippingFee: number;
+  discountAmount: number;
+  taxAmount: number;
+  createdAt: string;
+  user: {
+    firstName: string;
+    lastName: string;
+    companyName: string | null;
+    taxId: string | null;
+  };
+  orderItems: OrderItem[];
+  shippingInfo: ShippingInfo | null;
+  paymentTransactions: {
+    paymentMethod: string;
+    cardBrand: string | null;
+    cardLast4: string | null;
+  }[];
+}
+
+const statusMap: Record<string, { label: string; color: string; bgColor: string; badgeColor: string }> = {
+  PENDING: { label: 'รอดำเนินการ', color: '#667085', bgColor: '#F2F4F7', badgeColor: '#667085' },
+  CONFIRMED: { label: 'ยืนยันคำสั่งซื้อ', color: '#FF9A00', bgColor: '#FFF9E5', badgeColor: '#FE9A00' },
+  PROCESSING: { label: 'เตรียมจัดส่ง', color: '#FF9A00', bgColor: '#FFF9E5', badgeColor: '#FE9A00' },
+  SHIPPED: { label: 'จัดส่งแล้ว', color: '#12B76A', bgColor: '#ECFDF3', badgeColor: '#12B76A' },
+  DELIVERED: { label: 'สำเร็จ', color: '#12B76A', bgColor: '#ECFDF3', badgeColor: '#12B76A' },
+  CANCELLED: { label: 'ยกเลิก', color: '#F04438', bgColor: '#FEF3F2', badgeColor: '#F04438' },
+  REFUNDED: { label: 'คืนเงิน', color: '#667085', bgColor: '#F2F4F7', badgeColor: '#667085' },
+};
+
+export default function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const router = useRouter();
+  const [order, setOrder] = useState<Order | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [updating, setUpdating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Form states for sidebars
+  const [orderStatus, setOrderStatus] = useState('');
+  const [carrier, setCarrier] = useState('');
+  const [trackingNumber, setTrackingNumber] = useState('');
+  const [shippedAt, setShippedAt] = useState('');
+
+  useEffect(() => {
+    fetchOrder();
+  }, [id]);
+
+  const fetchOrder = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch(`/api/orders/${id}`);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Failed to fetch order');
+      setOrder(data.data);
+      setOrderStatus(data.data.status);
+      setCarrier(data.data.shippingInfo?.carrier || '');
+      setTrackingNumber(data.data.shippingInfo?.trackingNumber || '');
+      setShippedAt(data.data.shippingInfo?.shippedAt ? new Date(data.data.shippingInfo.shippedAt).toISOString().split('T')[0] : '');
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateStatus = async (newStatus: string) => {
+    setUpdating(true);
+    try {
+      const response = await fetch(`/api/orders/${id}/status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (!response.ok) throw new Error('Failed to update status');
+      setOrderStatus(newStatus);
+      fetchOrder();
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleUpdateShipping = async () => {
+    setUpdating(true);
+    try {
+      const response = await fetch(`/api/orders/${id}/shipping`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          carrier,
+          trackingNumber,
+          shippedAt: shippedAt ? new Date(shippedAt).toISOString() : null,
+        }),
+      });
+      if (!response.ok) throw new Error('Failed to update shipping info');
+      alert('บันทึกข้อมูลการจัดส่งสำเร็จ');
+      fetchOrder();
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Intl.DateTimeFormat('th-TH', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(dateString));
+  };
+
+  const formatPrice = (amount: number) => {
+    return new Intl.NumberFormat('th-TH', {
+      style: 'currency',
+      currency: 'THB',
+    }).format(amount).replace('THB', '฿');
+  };
+
+  if (loading) return (
+    <DashboardLayout>
+      <div className="p-6 flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-yellow-400"></div>
+      </div>
+    </DashboardLayout>
+  );
+
+  if (error || !order) return (
+    <DashboardLayout>
+      <div className="p-6 text-red-500">Error: {error || 'Order not found'}</div>
+    </DashboardLayout>
+  );
+
   return (
     <DashboardLayout>
-      <div className="p-6 space-y-6">
-        {/* Order Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900">Order Management</h2>
-            <p className="text-sm text-gray-600 mt-1">หมายเลขที่ #6707000001</p>
-            <p className="text-sm text-gray-600">วันที่ 01 พฤศจิกายน 2568 เวลา 11:01 น.</p>
-          </div>
-          <button className="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 font-medium">
-            พิมพ์ใบปะหน้า
-          </button>
-        </div>
+      <div className="p-6 max-w-[1440px] mx-auto">
+        <div className="flex flex-col lg:flex-row gap-6">
+          {/* Main Content (Left) */}
+          <div className="flex-1 bg-white border border-[#e5e5e5] rounded-lg p-[30px] space-y-8">
+            {/* Header Area */}
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-[24px] font-bold text-[#344054] uppercase">
+                  หมายเลขที่ #{order.orderNumber}
+                </h1>
+                <p className="text-[16px] text-[#1d2939] mt-2">
+                  วันที่ {formatDate(order.createdAt)}
+                </p>
+              </div>
+              <button className="bg-[#ffc627] text-[#0a0a0a] px-6 py-2.5 rounded-lg flex items-center gap-2 hover:bg-[#ffb600] transition-colors font-medium">
+                <span>พิมพ์ใบปะหน้า</span>
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                </svg>
+              </button>
+            </div>
 
-        {/* Timeline */}
-        <div className="bg-white rounded-lg shadow border border-gray-200 p-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
-              <div>
-                <p className="text-sm font-medium text-gray-900">ยืนยันคำสั่งซื้อ</p>
-                <p className="text-xs text-gray-500">1 November</p>
-              </div>
-            </div>
-            <div className="flex-1 h-0.5 bg-gray-200 mx-4"></div>
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-gray-300"></div>
-              <div>
-                <p className="text-sm font-medium text-gray-600">เตรียมสินค้า</p>
-                <p className="text-xs text-gray-500">4 November</p>
-              </div>
-            </div>
-            <div className="flex-1 h-0.5 bg-gray-200 mx-4"></div>
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-gray-300"></div>
-              <div>
-                <p className="text-sm font-medium text-gray-600">จัดส่ง</p>
-                <p className="text-xs text-gray-500">7 November</p>
-              </div>
-            </div>
-            <div className="flex-1 h-0.5 bg-gray-200 mx-4"></div>
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-gray-300"></div>
-              <div>
-                <p className="text-sm font-medium text-gray-600">สำเร็จ</p>
-                <p className="text-xs text-gray-500">11 November</p>
-              </div>
-            </div>
-          </div>
-        </div>
+            <hr className="border-[#e5e5e5]" />
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Main Content */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Ordered Items */}
-            <div className="bg-white rounded-lg shadow border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">สินค้าที่สั่งซื้อ</h3>
-              <div className="space-y-4">
+            {/* Timeline */}
+            <div className="relative pt-[20px] pb-[40px] px-10">
+              {/* Progress Line */}
+              <div className="absolute top-[63px] left-[16%] right-[16%] h-[2.7px] bg-[#d0d5dd] rounded-[2px]"></div>
+              
+              <div className="flex justify-between items-start relative z-10 w-full">
                 {[
-                  { name: 'ELX-KNIT MEN\'S', size: 41, color: 'Grey', price: '฿4,900', image: '👟' },
-                  { name: 'ELX-KNIT MEN\'S', size: 40, color: 'Grey', price: '฿4,900', image: '👟' },
-                  { name: 'KSO EVO MEN\'S', size: 41, color: 'Black/Red', price: '฿5,200', image: '👟' },
-                ].map((item, idx) => (
-                  <div key={idx} className="flex items-center gap-4 border-b border-gray-100 pb-4 last:border-0">
-                    <div className="w-20 h-20 bg-gray-200 rounded flex items-center justify-center">
-                      <span className="text-2xl">{item.image}</span>
+                  { key: 'CONFIRMED', label: 'ยืนยันคำสั่งซื้อ', date: order.createdAt },
+                  { key: 'PROCESSING', label: 'เตรียมสินค้า', date: null },
+                  { key: 'SHIPPED', label: 'จัดส่ง', date: order.shippingInfo?.shippedAt },
+                  { key: 'DELIVERED', label: 'สำเร็จ', date: null },
+                ].map((step, idx) => {
+                  const statusOrder = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'];
+                  const currentIndex = statusOrder.indexOf(order.status);
+                  const stepIndex = statusOrder.indexOf(step.key);
+                  const isActive = currentIndex >= stepIndex;
+
+                  return (
+                    <div key={idx} className="flex flex-col items-center flex-1 text-center group">
+                      <p className={`text-[18px] font-medium leading-[28px] h-[28px] mb-[5px] transition-colors duration-300 ${
+                        isActive ? 'text-[#ffc627]' : 'text-[#d0d5dd]'
+                      }`}>
+                        {step.label}
+                      </p>
+                      <div className={`w-[22px] h-[22px] rounded-full border-4 border-white shadow-sm transition-all duration-300 ${
+                        isActive ? 'bg-[#ffc627]' : 'bg-[#d0d5dd]'
+                      }`}></div>
+                      <p className="text-[16px] text-[#667085] mt-[5px] leading-[24px]">
+                        {step.date 
+                          ? new Date(step.date).toLocaleDateString('th-TH', { day: 'numeric', month: 'long' }) 
+                          : (idx === 3 ? 'จะถึงเร็วๆ นี้' : '-')}
+                      </p>
                     </div>
-                    <div className="flex-1">
-                      <p className="text-sm font-medium text-gray-900">{item.name}</p>
-                      <p className="text-xs text-gray-500">Size: {item.size}, Color: {item.color}</p>
-                      <p className="text-sm font-medium text-gray-900 mt-1">{item.price}</p>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Items List */}
+            <div className="space-y-5">
+              {order.orderItems.map((item, idx) => (
+                <div key={idx} className="flex items-center gap-4 pb-5 border-b border-[#e5e5e5] last:border-0 last:pb-0">
+                  <div className="w-[124px] h-[124px] relative bg-[#f9f9f9] rounded-lg overflow-hidden border border-gray-100">
+                    {item.product.images[0]?.imageUrl ? (
+                      <Image
+                        src={item.product.images[0].imageUrl}
+                        alt={item.productName}
+                        fill
+                        className="object-contain"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-gray-300">No Image</div>
+                    )}
+                  </div>
+                  <div className="flex-1 flex flex-col justify-between h-[124px] py-1">
+                    <div>
+                      <h3 className="text-[20px] font-semibold text-[#0a0a0a] uppercase">{item.productName}</h3>
+                      <div className="text-[14px] text-gray-700 mt-1 space-y-0.5">
+                        <p><span className="text-[#a3a3a3]">Size: </span>{item.variantDetails.split(',').find(v => v.includes('Size'))?.split(':')[1].trim() || '-'}</p>
+                        <p><span className="text-[#a3a3a3]">Color: </span>{item.variantDetails.split(',').find(v => v.includes('Color'))?.split(':')[1].trim() || '-'}</p>
+                      </div>
+                    </div>
+                    <p className="text-[20px] font-semibold text-[#0a0a0a]">{formatPrice(item.unitPrice)}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <hr className="border-[#e5e5e5]" />
+
+            {/* Shipping & Tax Details Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+              <div className="space-y-4">
+                <h4 className="text-[20px] font-medium text-black">การจัดส่ง</h4>
+                <p className="text-[14px] text-[#667085]">รายละเอียด</p>
+                <div className="text-[16px] text-[#667085] leading-relaxed">
+                  <p className="font-semibold text-gray-900">{order.shippingInfo?.recipientName}</p>
+                  <p>{order.shippingInfo?.addressLine1}{order.shippingInfo?.addressLine2 ? ` ${order.shippingInfo.addressLine2}` : ''}</p>
+                  <p>{order.shippingInfo?.city} {order.shippingInfo?.state} {order.shippingInfo?.postalCode}</p>
+                  <p>{order.shippingInfo?.phone}</p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <h4 className="text-[20px] font-medium text-black">ใบกำกับภาษี</h4>
+                <p className="text-[14px] text-[#667085]">รายละเอียด</p>
+                <div className="text-[16px] text-[#667085] leading-relaxed">
+                  <p className="font-semibold text-gray-900">{order.user.companyName || `${order.user.firstName} ${order.user.lastName}`}</p>
+                  <p>{order.shippingInfo?.addressLine1}... (เดียวกันกับที่อยู่จัดส่ง)</p>
+                  <p>เลขประจำตัวผู้เสียภาษี {order.user.taxId || '-'}</p>
+                </div>
+              </div>
+            </div>
+
+            <hr className="border-[#e5e5e5]" />
+
+            {/* Payment & Summary Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+              <div className="space-y-4">
+                <h4 className="text-[20px] font-medium text-black">การชำระเงิน</h4>
+                <div className="flex items-center gap-3">
+                  <p className="text-[14px] text-[#667085]">
+                    {order.paymentTransactions[0]?.cardBrand || order.paymentTransactions[0]?.paymentMethod} 
+                    {order.paymentTransactions[0]?.cardLast4 ? ` **${order.paymentTransactions[0].cardLast4}` : ''}
+                  </p>
+                  {order.paymentTransactions[0]?.cardBrand?.toLowerCase().includes('visa') && (
+                    <div className="w-[34px] h-[24px] border border-[#f2f4f7] rounded flex items-center justify-center p-1 bg-white">
+                      <svg viewBox="0 0 24 15" className="w-full h-auto">
+                        <path fill="#1A1F71" d="M9.5 13.5l1.2-7.5h2.1l-1.2 7.5h-2.1zM18.8 6.1c-.5-.2-1.2-.4-2.1-.4-2.2 0-3.7 1.2-3.8 2.8 0 1.2 1.1 1.9 2 2.3.9.4 1.2.7 1.2 1.1 0 .6-.7.9-1.4.9-.9 0-1.4-.1-2.2-.5l-.3-.1-.3 1.9c.5.2 1.5.4 2.5.4 2.3 0 3.8-1.1 3.8-2.9 0-1-.6-1.7-1.9-2.3-.8-.4-1.3-.7-1.3-1.1 0-.4.4-.8 1.2-.8.7 0 1.2.1 1.7.4l.2.1.3-1.8zM23.1 6h-1.6c-.5 0-.9.3-1.1.7L17.3 13.5h2.2l.4-1.2h2.7l.3 1.2H25l-1.9-7.5zm-2.5 4.5l.8-2.3.5 2.3h-1.3zM7.1 6H5.4L3.6 11.2 1.8 6H0l3.1 7.5h2.2L7.1 6z" />
+                      </svg>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <h4 className="text-[20px] font-medium text-black">สรุปคำสั่งซื้อ</h4>
+                <div className="space-y-3">
+                  {order.orderItems.map((item, idx) => (
+                    <div key={idx} className="flex justify-between items-center text-[16px]">
+                      <span className="font-bold text-[#0a0a0a]">{item.productName} <span className="text-[#a3a3a3] font-normal">x {item.quantity}</span></span>
+                      <span className="font-bold">{formatPrice(item.subtotal)}</span>
+                    </div>
+                  ))}
+                  <div className="pt-2 border-t border-[#e5e5e5] space-y-2">
+                    <div className="flex justify-between text-[14px] text-[#171717]">
+                      <span>การจัดส่ง</span>
+                      <span className="font-bold text-[16px]">{formatPrice(order.shippingFee)}</span>
+                    </div>
+                    <div className="flex justify-between text-[16px] font-bold text-[#0a0a0a] pt-1">
+                      <span>รวม</span>
+                      <span>{formatPrice(order.totalAmount)}</span>
                     </div>
                   </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Shipping Details */}
-            <div className="bg-white rounded-lg shadow border border-gray-200 p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-900">การจัดส่ง</h3>
-                <span className="text-sm text-gray-600">Details</span>
-              </div>
-              <div className="space-y-2 text-sm text-gray-700">
-                <p><span className="font-medium">ชื่อ:</span> รสนันท์ แสนสุวรรณวงศ์</p>
-                <p><span className="font-medium">ที่อยู่:</span> 12345 ซอยสาทร 1 แขวงสาทร เขตยานนาวา กรุงเทพฯ</p>
-                <p><span className="font-medium">รหัสไปรษณีย์:</span> 10120</p>
-                <p><span className="font-medium">เบอร์โทรศัพท์:</span> 0912345678</p>
-              </div>
-            </div>
-
-            {/* Payment Details */}
-            <div className="bg-white rounded-lg shadow border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">การชำระเงิน</h3>
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-gray-700">Visa **56</span>
-                <div className="w-8 h-5 bg-blue-600 rounded flex items-center justify-center">
-                  <span className="text-white text-xs font-bold">VISA</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Tax Invoice Details */}
-            <div className="bg-white rounded-lg shadow border border-gray-200 p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-900">ใบกำกับภาษี</h3>
-                <span className="text-sm text-gray-600">Details</span>
-              </div>
-              <div className="space-y-2 text-sm text-gray-700">
-                <p><span className="font-medium">ชื่อบริษัท:</span> บริษัท แบร์ จำกัด</p>
-                <p><span className="font-medium">ที่อยู่:</span> 12345 ซอยสาทร 29 แขวงสาทร เขตยานนาวา กรุงเทพฯ</p>
-                <p><span className="font-medium">รหัสไปรษณีย์:</span> 10120</p>
-                <p><span className="font-medium">เลขประจำตัวผู้เสียภาษี:</span> 1234567891011</p>
-              </div>
-            </div>
-
-            {/* Order Summary */}
-            <div className="bg-white rounded-lg shadow border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">สรุปคำสั่งซื้อ</h3>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">ELX-Knit Men's x 1 (Size: 40, Color: Grey)</span>
-                  <span className="text-gray-900">฿4,900</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">ELX-Knit Men's x 1 (Size: 41, Color: Grey)</span>
-                  <span className="text-gray-900">฿4,900</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">KSO EVO Men's x 1 (Size: 41, Color: Black/Red)</span>
-                  <span className="text-gray-900">฿5,200</span>
-                </div>
-                <div className="flex justify-between pt-2 border-t border-gray-200">
-                  <span className="text-gray-600">การจัดส่ง</span>
-                  <span className="text-gray-900">฿60</span>
-                </div>
-                <div className="flex justify-between pt-2 border-t-2 border-gray-300 font-semibold">
-                  <span className="text-gray-900">รวม</span>
-                  <span className="text-gray-900">฿15,060</span>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Sidebar */}
-          <div className="space-y-6">
-            {/* Status */}
-            <div className="bg-white rounded-lg shadow border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">สถานะ</h3>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    สถานะสินค้า
-                  </label>
-                  <select className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400">
-                    <option>เตรียมจัดส่ง</option>
-                    <option>รอชำระเงิน</option>
-                    <option>จัดส่งแล้ว</option>
-                    <option>สำเร็จ</option>
+          {/* Sidebar (Right) */}
+          <div className="w-full lg:w-[264px] space-y-6">
+            {/* Status Card */}
+            <div className="bg-white border border-[#e0e2e7] rounded-lg p-6 shadow-sm">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-[20px] font-semibold text-[#1a1c21]">สถานะ</h3>
+                <span className="text-[14px] px-2 py-1 rounded bg-[#fff9e5] text-[#fe9a00] font-medium border border-[#e5e5e5]">
+                  {statusMap[order.status]?.label || order.status}
+                </span>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[16px] text-[#0a0a0a]">สถานะสินค้า</label>
+                <div className="relative">
+                  <select 
+                    value={orderStatus}
+                    onChange={(e) => handleUpdateStatus(e.target.value)}
+                    className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg appearance-none bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400"
+                  >
+                    {Object.keys(statusMap).map(s => (
+                      <option key={s} value={s}>{statusMap[s].label}</option>
+                    ))}
                   </select>
-                  <span className="text-xs text-gray-500 mt-1 block">เตรียมจัดส่ง</span>
+                  <ChevronDownIcon className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    สถานะใบกำกับภาษี
-                  </label>
-                  <select className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400">
+              </div>
+            </div>
+
+            {/* Tax Status Card */}
+            <div className="bg-white border border-[#e0e2e7] rounded-lg p-6 shadow-sm">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-[20px] font-semibold text-[#1a1c21]">สถานะ</h3>
+                <span className="text-[14px] px-2 py-1 rounded bg-transparent text-[#0a0a0a] font-medium border border-[#e5e5e5]">
+                  รับ
+                </span>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[16px] text-[#0a0a0a]">สถานะใบกำกับภาษี</label>
+                <div className="relative">
+                  <select className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg appearance-none bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400">
                     <option>ยังไม่ได้ส่ง</option>
                     <option>ส่งแล้ว</option>
-                    <option>รับ</option>
                   </select>
-                  <span className="text-xs text-gray-500 mt-1 block">รับ</span>
+                  <ChevronDownIcon className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                 </div>
               </div>
             </div>
 
-            {/* Shipping Details */}
-            <div className="bg-white rounded-lg shadow border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">รายละเอียดขนส่ง</h3>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    ชื่อบริษัทขนส่ง
-                  </label>
-                  <select className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400">
-                    <option>เลือกขนส่ง</option>
-                    <option>Kerry Express</option>
-                    <option>J&T Express</option>
-                    <option>Flash Express</option>
-                  </select>
+            {/* Shipping Details Card */}
+            <div className="bg-white border border-[#e0e2e7] rounded-lg p-6 shadow-sm space-y-4">
+              <h3 className="text-[20px] font-semibold text-[#1a1c21]">รายละเอียดขนส่ง</h3>
+              
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <label className="text-[16px] text-[#0a0a0a]">ชื่อบริษัทขนส่ง</label>
+                  <div className="relative">
+                    <select 
+                      value={carrier}
+                      onChange={(e) => setCarrier(e.target.value)}
+                      className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg appearance-none bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400"
+                    >
+                      <option value="">เลือกขนส่ง</option>
+                      <option value="Kerry Express">Kerry Express</option>
+                      <option value="J&T Express">J&T Express</option>
+                      <option value="Flash Express">Flash Express</option>
+                      <option value="Thailand Post">Thailand Post</option>
+                    </select>
+                    <ChevronDownIcon className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    เลขพัสดุ
-                  </label>
+
+                <div className="space-y-1.5">
+                  <label className="text-[16px] text-[#0a0a0a]">เลขพัสดุ</label>
                   <input
                     type="text"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
-                    placeholder=""
+                    value={trackingNumber}
+                    onChange={(e) => setTrackingNumber(e.target.value)}
+                    className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 placeholder:text-gray-400"
+                    placeholder="ใส่เลขพัสดุ"
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    วันที่จัดส่ง
-                  </label>
-                  <input
-                    type="text"
-                    value="01/01/2026"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
-                  />
+
+                <div className="space-y-1.5">
+                  <label className="text-[16px] text-[#0a0a0a]">วันที่จัดส่ง</label>
+                  <div className="relative">
+                    <input
+                      type="date"
+                      value={shippedAt}
+                      onChange={(e) => setShippedAt(e.target.value)}
+                      className="w-full h-[36px] pl-10 pr-3 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 text-gray-700"
+                    />
+                    <CalendarIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* Action Buttons */}
-            <div className="flex items-center justify-end gap-4">
-              <Link
-                href="/orders"
-                className="px-6 py-2 border border-gray-300 rounded-lg bg-white text-gray-700 hover:bg-gray-50 font-medium"
-              >
-                ยกเลิก
-              </Link>
-              <button className="px-6 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 font-medium">
-                บันทึก
-              </button>
+              <div className="flex gap-2 pt-2">
+                <button 
+                  onClick={() => router.push('/orders')}
+                  className="flex-1 py-2 border border-[#e5e5e5] rounded-lg text-gray-700 font-medium hover:bg-gray-50 bg-white"
+                >
+                  ยกเลิก
+                </button>
+                <button 
+                  onClick={handleUpdateShipping}
+                  className="flex-1 py-2 bg-[#ffc627] text-white rounded-lg font-medium hover:bg-[#ffb600] disabled:opacity-50"
+                  disabled={updating}
+                >
+                  {updating ? 'กำลังบันทึก...' : 'บันทึก'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

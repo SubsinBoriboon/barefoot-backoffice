@@ -42,7 +42,7 @@ const menuItems: MenuItem[] = [
   { name: 'จัดการลูกค้า', href: '/customers', icon: PersonIcon },
   { name: 'จัดการหน้าหลัก', href: '/homepage', icon: DocumentIcon },
   { name: 'จัดการ Pop up', href: '/popups', icon: PictureIcon },
-  { name: 'Chatbot', href: '/chatbot', icon: ChatIcon, external: true },
+  { name: 'Chatbot', href: '', icon: ChatIcon, external: true },
 ];
 
 interface SidebarProps {
