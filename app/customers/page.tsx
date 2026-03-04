@@ -171,7 +171,7 @@ export default function CustomersPage() {
         'นามสกุล',
         'อีเมล',
         'เบอร์โทร',
-        'จำนวนออเดอร์',
+        // 'จำนวนออเดอร์',
         'วันที่สร้างบัญชี',
       ];
 
@@ -311,7 +311,7 @@ export default function CustomersPage() {
                       </div>
                     </th>
                     <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">เบอร์โทรศัพท์</th>
-                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">จำนวนออเดอร์</th>
+                    {/* <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">จำนวนออเดอร์</th> */}
                     <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">วันที่สร้างบัญชี</th>
                     <th className="px-4 py-3 text-left text-sm font-medium text-gray-700"></th>
                   </tr>
@@ -350,7 +350,7 @@ export default function CustomersPage() {
                           </div>
                         </td>
                         <td className="px-4 py-4 text-sm text-gray-600">{customer.phone || '-'}</td>
-                        <td className="px-4 py-4 text-sm text-gray-600">{customer._count?.orders || 0} ออเดอร์</td>
+                        {/* <td className="px-4 py-4 text-sm text-gray-600">{customer._count?.orders || 0} ออเดอร์</td> */}
                         <td className="px-4 py-4 text-sm text-gray-600">{formatDate(customer.createdAt)}</td>
                         <td className="px-4 py-4">
                           <Link

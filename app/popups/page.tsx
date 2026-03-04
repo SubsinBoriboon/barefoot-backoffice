@@ -182,7 +182,7 @@ export default function PopupsPage() {
             </div>
 
             {/* Link URL */}
-            <div>
+            {/* <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 ลิงก์ URL
               </label>
@@ -193,7 +193,7 @@ export default function PopupsPage() {
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
                 placeholder="https://example.com (ไม่บังคับ)"
               />
-            </div>
+            </div> */}
 
             {/* Image Upload */}
             <div>

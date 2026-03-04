@@ -195,7 +195,7 @@ export default function HomepagePage() {
             </div>
 
             {/* Link URL */}
-            <div>
+            {/* <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 ลิงก์ URL
               </label>
@@ -206,7 +206,7 @@ export default function HomepagePage() {
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
                 placeholder="https://example.com/promotion (ไม่บังคับ)"
               />
-            </div>
+            </div> */}
 
             {/* Image Upload */}
             <div>
@@ -282,7 +282,10 @@ export default function HomepagePage() {
               />
               <label htmlFor="isActive" className="text-sm text-gray-700">
                 เปิดใช้งานทันที
-              </label>
+              </label>+
+
+
+              
             </div>
 
             {/* Submit Button */}

@@ -60,6 +60,7 @@ interface Order {
     cardBrand: string | null;
     cardLast4: string | null;
   }[];
+  freebie?: string | null;
 }
 
 const statusMap: Record<string, { label: string; color: string; bgColor: string; badgeColor: string }> = {
@@ -85,6 +86,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const [carrier, setCarrier] = useState('');
   const [trackingNumber, setTrackingNumber] = useState('');
   const [shippedAt, setShippedAt] = useState('');
+  const [freebie, setFreebie] = useState('');
 
   useEffect(() => {
     fetchOrder();
@@ -98,6 +100,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
       if (!response.ok) throw new Error(data.message || 'Failed to fetch order');
       setOrder(data.data);
       setOrderStatus(data.data.status);
+      setFreebie(data.data.freebie || '');
       setCarrier(data.data.shippingInfo?.carrier || '');
       setTrackingNumber(data.data.shippingInfo?.trackingNumber || '');
       setShippedAt(data.data.shippingInfo?.shippedAt ? new Date(data.data.shippingInfo.shippedAt).toISOString().split('T')[0] : '');
@@ -108,38 +111,50 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     }
   };
 
-  const handleUpdateStatus = async (newStatus: string) => {
+  const handleSaveAll = async () => {
     setUpdating(true);
     try {
-      const response = await fetch(`/api/orders/${id}/status`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus }),
-      });
-      if (!response.ok) throw new Error('Failed to update status');
-      setOrderStatus(newStatus);
-      fetchOrder();
-    } catch (err: any) {
-      alert(err.message);
-    } finally {
-      setUpdating(false);
-    }
-  };
+      const promises = [];
 
-  const handleUpdateShipping = async () => {
-    setUpdating(true);
-    try {
-      const response = await fetch(`/api/orders/${id}/shipping`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          carrier,
-          trackingNumber,
-          shippedAt: shippedAt ? new Date(shippedAt).toISOString() : null,
-        }),
-      });
-      if (!response.ok) throw new Error('Failed to update shipping info');
-      alert('บันทึกข้อมูลการจัดส่งสำเร็จ');
+      // Update status
+      promises.push(
+        fetch(`/api/orders/${id}/status`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: orderStatus }),
+        })
+      );
+
+      // Update freebie
+      promises.push(
+        fetch(`/api/orders/${id}/freebie`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ freebie }),
+        })
+      );
+
+      // Update shipping
+      promises.push(
+        fetch(`/api/orders/${id}/shipping`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            carrier,
+            trackingNumber,
+            shippedAt: shippedAt ? new Date(shippedAt).toISOString() : null,
+          }),
+        })
+      );
+
+      const results = await Promise.all(promises);
+      for (const res of results) {
+        if (!res.ok) {
+           throw new Error('Some updates failed');
+        }
+      }
+
+      alert('บันทึกข้อมูลทั้งหมดสำเร็จแล้ว');
       fetchOrder();
     } catch (err: any) {
       alert(err.message);
@@ -359,7 +374,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 <div className="relative">
                   <select 
                     value={orderStatus}
-                    onChange={(e) => handleUpdateStatus(e.target.value)}
+                    onChange={(e) => setOrderStatus(e.target.value)}
                     className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg appearance-none bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400"
                   >
                     {Object.keys(statusMap).map(s => (
@@ -368,6 +383,22 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                   </select>
                   <ChevronDownIcon className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                 </div>
+              </div>
+            </div>
+
+            {/* Freebie Card */}
+            <div className="bg-white border border-[#e0e2e7] rounded-lg p-6 shadow-sm space-y-4">
+              <h3 className="text-[20px] font-semibold text-[#1a1c21]">ของแถม</h3>
+              
+              <div className="space-y-1.5">
+                <label className="text-[16px] text-[#0a0a0a]">รายละเอียดของแถม</label>
+                <input
+                  type="text"
+                  value={freebie}
+                  onChange={(e) => setFreebie(e.target.value)}
+                  className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 placeholder:text-gray-400"
+                  placeholder="ระบุชื่อ/ยี่ห้อของแถมที่ลูกค้าจะได้รับ"
+                />
               </div>
             </div>
 
@@ -438,22 +469,23 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                   </div>
                 </div>
               </div>
+            </div>
 
-              <div className="flex gap-2 pt-2">
-                <button 
-                  onClick={() => router.push('/orders')}
-                  className="flex-1 py-2 border border-[#e5e5e5] rounded-lg text-gray-700 font-medium hover:bg-gray-50 bg-white"
-                >
-                  ยกเลิก
-                </button>
-                <button 
-                  onClick={handleUpdateShipping}
-                  className="flex-1 py-2 bg-[#ffc627] text-white rounded-lg font-medium hover:bg-[#ffb600] disabled:opacity-50"
-                  disabled={updating}
-                >
-                  {updating ? 'กำลังบันทึก...' : 'บันทึก'}
-                </button>
-              </div>
+            {/* Action Buttons */}
+            <div className="flex gap-2 pt-2 pb-6">
+              <button 
+                onClick={() => router.push('/orders')}
+                className="flex-1 py-3 px-4 border border-[#e5e5e5] rounded-lg text-gray-700 font-medium hover:bg-gray-50 bg-white"
+              >
+                ยกเลิก
+              </button>
+              <button 
+                onClick={handleSaveAll}
+                className="flex-1 py-3 px-4 bg-[#ffc627] text-white rounded-lg font-medium hover:bg-[#ffb600] disabled:opacity-50"
+                disabled={updating}
+              >
+                {updating ? 'กำลังบันทึก...' : 'บันทึกทั้งหมด'}
+              </button>
             </div>
           </div>
         </div>
