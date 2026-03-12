@@ -33,14 +33,14 @@ export async function POST(request: NextRequest) {
       where: { id: auth.user.id },
     });
 
-    if (!user || !user.password) {
+    if (!user || !user.passwordHash) {
       return NextResponse.json(
         { message: "User not found" },
         { status: 404 }
       );
     }
 
-    const isValid = await compare(currentPassword, user.password);
+    const isValid = await compare(currentPassword, user.passwordHash);
 
     if (!isValid) {
       return NextResponse.json(
@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
     await prisma.user.update({
       where: { id: auth.user.id },
       data: {
-        password: hashedPassword,
+        passwordHash: hashedPassword,
       },
     });
 
