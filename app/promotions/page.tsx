@@ -49,7 +49,7 @@ export default function PromotionsPage() {
       if (start) params.append('startDate', start);
       if (end) params.append('endDate', end);
 
-      const response = await fetch(`/api/promotions?${params}`, {
+      const response = await fetch(`/backoffice/api/promotions?${params}`, {
         credentials: 'include',
       });
 
@@ -89,7 +89,7 @@ export default function PromotionsPage() {
     if (!confirm('คุณต้องการลบโปรโมชั่นนี้หรือไม่?')) return;
 
     try {
-      const response = await fetch(`/api/promotions/${id}`, {
+      const response = await fetch(`/backoffice/api/promotions/${id}`, {
         method: 'DELETE',
         credentials: 'include',
       });
@@ -145,7 +145,7 @@ export default function PromotionsPage() {
       });
       if (searchQuery) params.append('search', searchQuery);
 
-      const response = await fetch(`/api/promotions?${params}`, {
+      const response = await fetch(`/backoffice/api/promotions?${params}`, {
         credentials: 'include',
       });
 

@@ -36,7 +36,7 @@ export default function HomepagePage() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch('/api/banners', {
+      const response = await fetch('/backoffice/api/banners', {
         credentials: 'include',
       });
 
@@ -91,7 +91,7 @@ export default function HomepagePage() {
     setError(null);
 
     try {
-      const response = await fetch('/api/banners', {
+      const response = await fetch('/backoffice/api/banners', {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -120,7 +120,7 @@ export default function HomepagePage() {
     if (!confirm('คุณต้องการลบ banner นี้หรือไม่?')) return;
 
     try {
-      const response = await fetch(`/api/banners/${id}`, {
+      const response = await fetch(`/backoffice/api/banners/${id}`, {
         method: 'DELETE',
         credentials: 'include',
       });
@@ -138,7 +138,7 @@ export default function HomepagePage() {
 
   const handleToggleActive = async (banner: Banner) => {
     try {
-      const response = await fetch(`/api/banners/${banner.id}`, {
+      const response = await fetch(`/backoffice/api/banners/${banner.id}`, {
         method: 'PUT',
         credentials: 'include',
         headers: {

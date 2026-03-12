@@ -31,7 +31,7 @@ export function useDashboard(): UseDashboardReturn {
       setLoading(true);
       setError(null);
 
-      const response = await fetch('/api/analytics/dashboard', {
+      const response = await fetch('/backoffice/api/analytics/dashboard', {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',

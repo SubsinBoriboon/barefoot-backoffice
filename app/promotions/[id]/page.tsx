@@ -32,7 +32,7 @@ export default function PromotionDetailPage({ params }: { params: Promise<{ id: 
   useEffect(() => {
     const fetchPromotion = async () => {
       try {
-        const response = await fetch(`/api/promotions/${id}`);
+        const response = await fetch(`/backoffice/api/promotions/${id}`);
         const data = await response.json();
 
         if (!response.ok) {

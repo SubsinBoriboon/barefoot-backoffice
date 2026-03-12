@@ -37,7 +37,7 @@ export default function PopupsPage() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch('/api/popups', {
+      const response = await fetch('/backoffice/api/popups', {
         credentials: 'include',
       });
 
@@ -92,7 +92,7 @@ export default function PopupsPage() {
     setError(null);
 
     try {
-      const response = await fetch('/api/popups', {
+      const response = await fetch('/backoffice/api/popups', {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -121,7 +121,7 @@ export default function PopupsPage() {
     if (!confirm('คุณต้องการลบ popup นี้หรือไม่?')) return;
 
     try {
-      const response = await fetch(`/api/popups/${id}`, {
+      const response = await fetch(`/backoffice/api/popups/${id}`, {
         method: 'DELETE',
         credentials: 'include',
       });
@@ -139,7 +139,7 @@ export default function PopupsPage() {
 
   const handleToggleActive = async (popup: Popup) => {
     try {
-      const response = await fetch(`/api/popups/${popup.id}`, {
+      const response = await fetch(`/backoffice/api/popups/${popup.id}`, {
         method: 'PUT',
         credentials: 'include',
         headers: {

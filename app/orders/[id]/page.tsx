@@ -95,7 +95,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const fetchOrder = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`/api/orders/${id}`);
+      const response = await fetch(`/backoffice/api/orders/${id}`);
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || 'Failed to fetch order');
       setOrder(data.data);
@@ -118,7 +118,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
       // Update status
       promises.push(
-        fetch(`/api/orders/${id}/status`, {
+        fetch(`/backoffice/api/orders/${id}/status`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ status: orderStatus }),
@@ -127,7 +127,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
       // Update freebie
       promises.push(
-        fetch(`/api/orders/${id}/freebie`, {
+        fetch(`/backoffice/api/orders/${id}/freebie`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ freebie }),
@@ -136,7 +136,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
       // Update shipping
       promises.push(
-        fetch(`/api/orders/${id}/shipping`, {
+        fetch(`/backoffice/api/orders/${id}/shipping`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

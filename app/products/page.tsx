@@ -84,7 +84,7 @@ export default function ProductsPage() {
       if (start) params.append('startDate', start);
       if (end) params.append('endDate', end);
 
-      const response = await fetch(`/api/products?${params}`, {
+      const response = await fetch(`/backoffice/api/products?${params}`, {
         credentials: 'include',
       });
 
@@ -184,7 +184,7 @@ export default function ProductsPage() {
       });
       if (searchQuery) params.append('search', searchQuery);
 
-      const response = await fetch(`/api/products?${params}`, {
+      const response = await fetch(`/backoffice/api/products?${params}`, {
         credentials: 'include',
       });
 

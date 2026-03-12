@@ -42,7 +42,7 @@ export default function EditPromotionPage({ params }: { params: Promise<{ id: st
   useEffect(() => {
     const fetchPromotion = async () => {
       try {
-        const response = await fetch(`/api/promotions/${id}`);
+        const response = await fetch(`/backoffice/api/promotions/${id}`);
         const data = await response.json();
 
         if (!response.ok) {
@@ -102,7 +102,7 @@ export default function EditPromotionPage({ params }: { params: Promise<{ id: st
         description: formData.description,
       };
 
-      const response = await fetch(`/api/promotions/${id}`, {
+      const response = await fetch(`/backoffice/api/promotions/${id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

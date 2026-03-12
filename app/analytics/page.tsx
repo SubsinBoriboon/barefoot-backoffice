@@ -50,7 +50,7 @@ export default function AnalyticsPage() {
         startDate,
         endDate,
       });
-      const response = await fetch(`/api/analytics/dashboard?${params}`, {
+      const response = await fetch(`/backoffice/api/analytics/dashboard?${params}`, {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch data');

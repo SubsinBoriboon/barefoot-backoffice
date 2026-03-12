@@ -18,7 +18,7 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      const response = await fetch('/api/auth/login', {
+      const response = await fetch('/backoffice/api/auth/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

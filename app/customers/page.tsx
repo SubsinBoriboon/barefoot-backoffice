@@ -48,7 +48,7 @@ export default function CustomersPage() {
       if (start) params.append('startDate', start);
       if (end) params.append('endDate', end);
 
-      const response = await fetch(`/api/users?${params}`, {
+      const response = await fetch(`/backoffice/api/users?${params}`, {
         credentials: 'include',
       });
 
@@ -149,7 +149,7 @@ export default function CustomersPage() {
       });
       if (searchQuery) params.append('search', searchQuery);
 
-      const response = await fetch(`/api/users?${params}`, {
+      const response = await fetch(`/backoffice/api/users?${params}`, {
         credentials: 'include',
       });
 

@@ -68,7 +68,7 @@ export default function ProductPreviewModal({ isOpen, productId, onClose, onEdit
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`/api/products/${id}`, {
+      const response = await fetch(`/backoffice/api/products/${id}`, {
         credentials: 'include',
       });
 

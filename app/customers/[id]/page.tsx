@@ -60,7 +60,7 @@ export default function CustomerDetailPage() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`/api/users/${customerId}`, {
+      const response = await fetch(`/backoffice/api/users/${customerId}`, {
         credentials: 'include',
       });
 
@@ -114,7 +114,7 @@ export default function CustomerDetailPage() {
     setError(null);
 
     try {
-      const response = await fetch(`/api/users/${customerId}`, {
+      const response = await fetch(`/backoffice/api/users/${customerId}`, {
         method: 'PUT',
         credentials: 'include',
         headers: {

@@ -83,7 +83,7 @@ export default function OrdersPage() {
       
       if (apiStatus && apiStatus !== 'all') params.append('status', apiStatus.toUpperCase());
 
-      const response = await fetch(`/api/orders?${params}`, {
+      const response = await fetch(`/backoffice/api/orders?${params}`, {
         credentials: 'include',
       });
 
@@ -148,7 +148,7 @@ export default function OrdersPage() {
       if (searchQuery) params.append('search', searchQuery);
       if (activeFilter !== 'all') params.append('status', activeFilter.toUpperCase());
 
-      const response = await fetch(`/api/orders?${params}`, { credentials: 'include' });
+      const response = await fetch(`/backoffice/api/orders?${params}`, { credentials: 'include' });
       if (!response.ok) throw new Error('Failed to fetch orders for export');
 
       const data = await response.json();
