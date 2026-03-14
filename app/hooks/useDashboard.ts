@@ -41,7 +41,7 @@ export function useDashboard(): UseDashboardReturn {
       if (!response.ok) {
         if (response.status === 401) {
           // Redirect to login on unauthorized
-          window.location.href = '/login';
+          window.location.href = '/backoffice/login';
           return;
         }
         if (response.status === 403) {
