@@ -25,7 +25,10 @@ export function proxy(request: NextRequest) {
 
   // If no token and trying to access protected route, redirect to login
   if (!token) {
-    const loginUrl = new URL("/login", request.url);
+    if (pathname.startsWith("/api") || pathname.startsWith("/backoffice/api")) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const loginUrl = new URL("/backoffice/login", request.url);
     return NextResponse.redirect(loginUrl);
   }
 
