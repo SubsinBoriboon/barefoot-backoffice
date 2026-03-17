@@ -324,6 +324,7 @@ export async function POST(request: NextRequest) {
       isActive,
       activityIds,
       insoleThickness,
+      variants,
     } = body;
 
     // Validation
@@ -418,7 +419,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(response, { status: 400 });
     }
 
-    // Create product with translations
+    // Create product with translations and variants
     const product = await prisma.product.create({
       data: {
         categoryId,
@@ -443,10 +444,21 @@ export async function POST(request: NextRequest) {
         activities: activityIds && activityIds.length > 0 ? {
           connect: activityIds.map((id: number) => ({ id })),
         } : undefined,
+        variants: variants && variants.length > 0 ? {
+          create: variants.map((v) => ({
+            color: v.color,
+            size: v.size,
+            variantSku: v.variantSku || `${sku}-${v.color}-${v.size}`,
+            stockQuantity: v.stockQuantity || 0,
+            priceAdjustment: v.priceAdjustment || 0,
+            isActive: v.isActive !== undefined ? v.isActive : true,
+          })),
+        } : undefined,
       },
       include: {
         category: true,
         translations: true,
+        variants: true,
       },
     });
 

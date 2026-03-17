@@ -25,6 +25,7 @@ export interface CreateProductRequest {
   isActive?: boolean;
   activityIds?: number[];
   insoleThickness?: 'MAXIMUM' | 'MEDIUM' | 'MODERATE';
+  variants?: CreateProductVariantRequest[];
 }
 
 export interface UpdateProductRequest {
