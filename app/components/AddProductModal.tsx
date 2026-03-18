@@ -60,7 +60,8 @@ export default function AddProductModal({ isOpen, onClose, onSuccess }: AddProdu
 
   const fetchCategories = async () => {
     try {
-      const response = await fetch('/backoffice/api/categories', {
+      const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+      const response = await fetch(`${basePath}/api/categories`, {
         credentials: 'include',
       });
       if (response.ok) {
@@ -116,7 +117,8 @@ export default function AddProductModal({ isOpen, onClose, onSuccess }: AddProdu
         },
       ];
 
-      const response = await fetch('/backoffice/api/products', {
+      const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+      const response = await fetch(`${basePath}/api/products`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

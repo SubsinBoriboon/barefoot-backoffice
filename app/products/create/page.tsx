@@ -101,9 +101,10 @@ export default function CreateProductPage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
         const [catRes, actRes] = await Promise.all([
-          fetch('/backoffice/api/categories', { credentials: 'include' }),
-          fetch('/backoffice/api/activities', { credentials: 'include' })
+          fetch(`${basePath}/api/categories`, { credentials: 'include' }),
+          fetch(`${basePath}/api/activities`, { credentials: 'include' })
         ]);
         
         if (catRes.ok) {
@@ -252,7 +253,8 @@ export default function CreateProductPage() {
     try {
       // In a real app, complex form data with images would use FormData or multiple requests
       // For this demo, we'll follow the existing API structure
-      const response = await fetch('/backoffice/api/products', {
+      const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+      const response = await fetch(`${basePath}/api/products`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

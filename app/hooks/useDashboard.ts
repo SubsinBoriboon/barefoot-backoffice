@@ -31,7 +31,8 @@ export function useDashboard(): UseDashboardReturn {
       setLoading(true);
       setError(null);
 
-      const response = await fetch('/backoffice/api/analytics/dashboard', {
+      const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+      const response = await fetch(`${basePath}/api/analytics/dashboard`, {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
@@ -41,7 +42,8 @@ export function useDashboard(): UseDashboardReturn {
       if (!response.ok) {
         if (response.status === 401) {
           // Redirect to login on unauthorized
-          window.location.href = '/backoffice/login';
+          const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+          window.location.href = `${basePath}/login`;
           return;
         }
         if (response.status === 403) {

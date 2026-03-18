@@ -8,6 +8,8 @@ import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { CalendarIcon, ChevronDownIcon } from '../../components/icons';
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+
 // Types matching the API response
 interface OrderItem {
   id: number;
@@ -95,7 +97,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const fetchOrder = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`/backoffice/api/orders/${id}`);
+      const response = await fetch(`${basePath}/api/orders/${id}`);
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || 'Failed to fetch order');
       setOrder(data.data);
@@ -118,7 +120,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
       // Update status
       promises.push(
-        fetch(`/backoffice/api/orders/${id}/status`, {
+        fetch(`${basePath}/api/orders/${id}/status`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ status: orderStatus }),
@@ -127,7 +129,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
       // Update freebie
       promises.push(
-        fetch(`/backoffice/api/orders/${id}/freebie`, {
+        fetch(`${basePath}/api/orders/${id}/freebie`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ freebie }),
@@ -136,7 +138,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
       // Update shipping
       promises.push(
-        fetch(`/backoffice/api/orders/${id}/shipping`, {
+        fetch(`${basePath}/api/orders/${id}/shipping`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

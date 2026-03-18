@@ -5,6 +5,8 @@ import { useParams, useRouter } from 'next/navigation';
 import DashboardLayout from '../../components/DashboardLayout';
 import Link from 'next/link';
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+
 interface Address {
   id: number;
   addressLine: string;
@@ -60,7 +62,7 @@ export default function CustomerDetailPage() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`/backoffice/api/users/${customerId}`, {
+      const response = await fetch(`${basePath}/api/users/${customerId}`, {
         credentials: 'include',
       });
 
@@ -114,7 +116,7 @@ export default function CustomerDetailPage() {
     setError(null);
 
     try {
-      const response = await fetch(`/backoffice/api/users/${customerId}`, {
+      const response = await fetch(`${basePath}/api/users/${customerId}`, {
         method: 'PUT',
         credentials: 'include',
         headers: {

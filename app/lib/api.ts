@@ -1,4 +1,4 @@
-const API_BASE = '/backoffice';
+const API_BASE = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
 
 export async function apiFetch<T>(
   url: string,

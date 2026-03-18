@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+
 export default function NewPromotionPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -51,7 +53,7 @@ export default function NewPromotionPage() {
         isActive: formData.isActive,
       };
 
-      const response = await fetch('/backoffice/api/promotions', {
+      const response = await fetch(`${basePath}/api/promotions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

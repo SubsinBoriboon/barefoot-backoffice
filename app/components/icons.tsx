@@ -10,7 +10,7 @@ interface IconProps {
 export function ClockIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
     <Image
-      src="/backoffice/icons/dashboard.svg"
+      src="/icons/dashboard.svg"
       alt="Dashboard"
       width={size}
       height={size}
@@ -23,7 +23,7 @@ export function ClockIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
 export function FootprintsIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
     <Image
-      src="/backoffice/icons/footprint.svg"
+      src="/icons/footprint.svg"
       alt="Products"
       width={size}
       height={size}
@@ -36,7 +36,7 @@ export function FootprintsIcon({ className = "w-5 h-5", size = 20 }: IconProps) 
 export function FoldersIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
     <Image
-      src="/backoffice/icons/folders.svg"
+      src="/icons/folders.svg"
       alt="Categories"
       width={size}
       height={size}
@@ -49,7 +49,7 @@ export function FoldersIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
 export function HouseIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
     <Image
-      src="/backoffice/icons/store.svg"
+      src="/icons/store.svg"
       alt="Orders"
       width={size}
       height={size}
@@ -62,7 +62,7 @@ export function HouseIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
 export function TagIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
     <Image
-      src="/backoffice/icons/coupon.svg"
+      src="/icons/coupon.svg"
       alt="Promotions"
       width={size}
       height={size}
@@ -75,7 +75,7 @@ export function TagIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
 export function PersonIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
     <Image
-      src="/backoffice/icons/user.svg"
+      src="/icons/user.svg"
       alt="Customers"
       width={size}
       height={size}
@@ -88,7 +88,7 @@ export function PersonIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
 export function DocumentIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
     <Image
-      src="/backoffice/icons/document.svg"
+      src="/icons/document.svg"
       alt="Homepage"
       width={size}
       height={size}
@@ -101,7 +101,7 @@ export function DocumentIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
 export function PictureIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
     <Image
-      src="/backoffice/icons/gallery.svg"
+      src="/icons/gallery.svg"
       alt="Pop-ups"
       width={size}
       height={size}
@@ -114,7 +114,7 @@ export function PictureIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
 export function ChatIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
     <Image
-      src="/backoffice/icons/chat.svg"
+      src="/icons/chat.svg"
       alt="Chatbot"
       width={size}
       height={size}
@@ -127,7 +127,7 @@ export function ChatIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
 export function SearchIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
     <Image
-      src="/backoffice/icons/search.svg"
+      src="/icons/search.svg"
       alt="Search"
       width={size}
       height={size}
@@ -140,7 +140,7 @@ export function SearchIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
 export function CalendarIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
     <Image
-      src="/backoffice/icons/calendar.svg"
+      src="/icons/calendar.svg"
       alt="Calendar"
       width={size}
       height={size}
@@ -153,7 +153,7 @@ export function CalendarIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
 export function ExternalLinkIcon({ className = "w-4 h-4", size = 16 }: IconProps) {
   return (
     <Image
-      src="/backoffice/icons/link.svg"
+      src="/icons/link.svg"
       alt="External Link"
       width={size}
       height={size}

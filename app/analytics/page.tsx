@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import DateRangeFilter from '../components/DateRangeFilter';
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+
 interface AnalyticsData {
   totalSales: number;
   totalOrders: number;
@@ -50,7 +52,7 @@ export default function AnalyticsPage() {
         startDate,
         endDate,
       });
-      const response = await fetch(`/backoffice/api/analytics/dashboard?${params}`, {
+      const response = await fetch(`${basePath}/api/analytics/dashboard?${params}`, {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch data');

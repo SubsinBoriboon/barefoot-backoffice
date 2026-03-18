@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useState, useEffect, use } from 'react';
 import { useRouter } from 'next/navigation';
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+
 interface Promotion {
   id: number;
   name: string;
@@ -32,7 +34,7 @@ export default function PromotionDetailPage({ params }: { params: Promise<{ id: 
   useEffect(() => {
     const fetchPromotion = async () => {
       try {
-        const response = await fetch(`/backoffice/api/promotions/${id}`);
+        const response = await fetch(`${basePath}/api/promotions/${id}`);
         const data = await response.json();
 
         if (!response.ok) {

@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import { TrashIcon } from '../components/icons';
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+
 interface User {
   id: number;
   email: string;
@@ -30,7 +32,7 @@ export default function SettingsPage() {
   const fetchAdmins = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await fetch('/backoffice/api/users?role=ADMIN', {
+      const response = await fetch(`${basePath}/api/users?role=ADMIN`, {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch admins');
@@ -62,7 +64,7 @@ export default function SettingsPage() {
     setPasswordMessage({ type: '', text: '' });
 
     try {
-      const response = await fetch('/backoffice/api/auth/change-password', {
+      const response = await fetch(`${basePath}/api/auth/change-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

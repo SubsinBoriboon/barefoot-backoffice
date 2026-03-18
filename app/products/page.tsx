@@ -10,6 +10,8 @@ import VariantManageModal from '../components/VariantManageModal';
 import Link from 'next/link';
 import DateRangeFilter from '../components/DateRangeFilter';
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+
 type FilterTab = 'all' | 'lowStock' | 'outOfStock' | 'published' | 'offline';
 
 const statusColors: Record<string, string> = {
@@ -84,7 +86,7 @@ export default function ProductsPage() {
       if (start) params.append('startDate', start);
       if (end) params.append('endDate', end);
 
-      const response = await fetch(`/backoffice/api/products?${params}`, {
+      const response = await fetch(`${basePath}/api/products?${params}`, {
         credentials: 'include',
       });
 
@@ -184,7 +186,7 @@ export default function ProductsPage() {
       });
       if (searchQuery) params.append('search', searchQuery);
 
-      const response = await fetch(`/backoffice/api/products?${params}`, {
+      const response = await fetch(`${basePath}/api/products?${params}`, {
         credentials: 'include',
       });
 

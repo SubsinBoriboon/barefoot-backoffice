@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { SearchIcon, DownloadIcon } from '../components/icons';
 import DateRangeFilter from '../components/DateRangeFilter';
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+
 interface Customer {
   id: number;
   email: string;
@@ -48,7 +50,7 @@ export default function CustomersPage() {
       if (start) params.append('startDate', start);
       if (end) params.append('endDate', end);
 
-      const response = await fetch(`/backoffice/api/users?${params}`, {
+      const response = await fetch(`${basePath}/api/users?${params}`, {
         credentials: 'include',
       });
 
@@ -149,7 +151,7 @@ export default function CustomersPage() {
       });
       if (searchQuery) params.append('search', searchQuery);
 
-      const response = await fetch(`/backoffice/api/users?${params}`, {
+      const response = await fetch(`${basePath}/api/users?${params}`, {
         credentials: 'include',
       });
 

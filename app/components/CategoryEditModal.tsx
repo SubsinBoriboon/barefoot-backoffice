@@ -78,7 +78,8 @@ export default function CategoryEditModal({ category, isOpen, onClose, onSave }:
     setError(null);
 
     try {
-      const response = await fetch(`/backoffice/api/categories/${category.id}`, {
+      const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+      const response = await fetch(`${basePath}/api/categories/${category.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

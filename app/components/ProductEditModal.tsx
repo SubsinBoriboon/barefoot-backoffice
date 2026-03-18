@@ -74,7 +74,8 @@ export default function ProductEditModal({ isOpen, productId, onClose, onSuccess
 
   const fetchCategories = async () => {
     try {
-      const response = await fetch('/backoffice/api/categories', { credentials: 'include' });
+      const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+      const response = await fetch(`${basePath}/api/categories`, { credentials: 'include' });
       if (response.ok) {
         const data = await response.json();
         setCategories(data.data || []);
@@ -88,7 +89,8 @@ export default function ProductEditModal({ isOpen, productId, onClose, onSuccess
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`/backoffice/api/products/${id}`, { credentials: 'include' });
+      const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+      const response = await fetch(`${basePath}/api/products/${id}`, { credentials: 'include' });
 
       if (!response.ok) {
         throw new Error('Failed to fetch product');
@@ -155,7 +157,8 @@ export default function ProductEditModal({ isOpen, productId, onClose, onSuccess
         },
       ];
 
-      const response = await fetch(`/backoffice/api/products/${productId}`, {
+      const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+      const response = await fetch(`${basePath}/api/products/${productId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

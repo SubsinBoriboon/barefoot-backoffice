@@ -68,7 +68,8 @@ export default function ProductPreviewModal({ isOpen, productId, onClose, onEdit
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`/backoffice/api/products/${id}`, {
+      const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+      const response = await fetch(`${basePath}/api/products/${id}`, {
         credentials: 'include',
       });
 

@@ -7,6 +7,8 @@ import Link from 'next/link';
 import { SearchIcon, DownloadIcon, EyeIcon, EditIcon, TrashIcon } from '../components/icons';
 import DateRangeFilter from '../components/DateRangeFilter';
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+
 interface Category {
   id: number;
   name: string;
@@ -53,7 +55,7 @@ export default function CategoriesPage() {
       if (start) params.append('startDate', start);
       if (end) params.append('endDate', end);
 
-      const response = await fetch(`/backoffice/api/categories?${params}`, {
+      const response = await fetch(`${basePath}/api/categories?${params}`, {
         credentials: 'include',
       });
 
@@ -125,7 +127,7 @@ export default function CategoriesPage() {
 
     setDeleteLoading(id);
     try {
-      const response = await fetch(`/backoffice/api/categories/${id}`, {
+      const response = await fetch(`${basePath}/api/categories/${id}`, {
         method: 'DELETE',
         credentials: 'include',
       });

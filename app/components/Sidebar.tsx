@@ -58,7 +58,8 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }: SidebarPr
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        const res = await fetch('/backoffice/api/auth/me');
+        const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+        const res = await fetch(`${basePath}/api/auth/me`);
         if (res.ok) {
           const data = await res.json();
           setUser(data.user);
@@ -73,11 +74,12 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }: SidebarPr
 
   const handleLogout = async () => {
     try {
-      const res = await fetch('/backoffice/api/auth/logout', {
+      const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+      const res = await fetch(`${basePath}/api/auth/logout`, {
         method: 'POST',
       });
       if (res.ok) {
-        router.push('/login');
+        router.push(`${basePath}/login`);
       }
     } catch (error) {
       console.error('Logout failed:', error);

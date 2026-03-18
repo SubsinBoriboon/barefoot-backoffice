@@ -18,7 +18,8 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      const response = await fetch('/backoffice/api/auth/login', {
+      const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+      const response = await fetch(`${basePath}/api/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

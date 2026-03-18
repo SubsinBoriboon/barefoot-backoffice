@@ -7,6 +7,8 @@ import Image from 'next/image';
 import { SearchIcon, DownloadIcon, EyeIcon, ChevronDownIcon, CalendarIcon } from '../components/icons';
 import DateRangeFilter from '../components/DateRangeFilter';
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
+
 type OrderStatusFilter = 'all' | 'pending' | 'preorder' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
 
 interface OrderItem {
@@ -83,7 +85,7 @@ export default function OrdersPage() {
       
       if (apiStatus && apiStatus !== 'all') params.append('status', apiStatus.toUpperCase());
 
-      const response = await fetch(`/backoffice/api/orders?${params}`, {
+      const response = await fetch(`${basePath}/api/orders?${params}`, {
         credentials: 'include',
       });
 
@@ -148,7 +150,7 @@ export default function OrdersPage() {
       if (searchQuery) params.append('search', searchQuery);
       if (activeFilter !== 'all') params.append('status', activeFilter.toUpperCase());
 
-      const response = await fetch(`/backoffice/api/orders?${params}`, { credentials: 'include' });
+      const response = await fetch(`${basePath}/api/orders?${params}`, { credentials: 'include' });
       if (!response.ok) throw new Error('Failed to fetch orders for export');
 
       const data = await response.json();
