@@ -238,8 +238,8 @@ export default function CategoriesPage() {
     <DashboardLayout>
       <div className="p-6 space-y-6 max-w-[1440px] mx-auto font-['Anuphan',sans-serif]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <h1 className="text-[32px] font-bold text-[#101828]">จัดการหมวดหมู่สินค้า</h1>
-          <DateRangeFilter 
+          <h1 className="text-[32px] font-bold text-[#101828]"></h1>
+          <DateRangeFilter
             startDate={startDate}
             endDate={endDate}
             onStartDateChange={setStartDate}
@@ -373,11 +373,10 @@ export default function CategoriesPage() {
                         <td className="px-4 py-4 text-sm text-gray-600">{getTypeLabel(category.type)}</td>
                         <td className="px-4 py-4">
                           <span
-                            className={`px-2 py-1 rounded text-xs font-medium ${
-                              category.isActive
+                            className={`px-2 py-1 rounded text-xs font-medium ${category.isActive
                                 ? 'bg-green-100 text-green-700'
                                 : 'bg-gray-100 text-gray-700'
-                            }`}
+                              }`}
                           >
                             {category.isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}
                           </span>

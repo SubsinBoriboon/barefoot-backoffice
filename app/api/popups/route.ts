@@ -19,15 +19,13 @@ export async function GET(request: NextRequest) {
   let auth;
   try {
     auth = requireAdmin(request);
-
-    if (!auth.ok) {
-      return auth.response;
-    }
-
+    
     const { searchParams } = new URL(request.url);
-    const activeOnly = searchParams.get("active") === "true";
-
-    const whereClause = activeOnly ? { isActive: true } : {};
+    const activeOnlyParam = searchParams.get("active") === "true";
+    
+    // If not admin, force activeOnly
+    const forceActiveOnly = !auth.ok;
+    const whereClause = (forceActiveOnly || activeOnlyParam) ? { isActive: true } : {};
 
     const popups = await prisma.popup.findMany({
       where: whereClause,
@@ -37,11 +35,13 @@ export async function GET(request: NextRequest) {
       ],
     });
 
-    logAction("POPUP", "Listed all popups", request, {
-      PopupCount: popups.length,
-      userId: auth.user.id,
-      userEmail: auth.user.email,
-    });
+    if (auth.ok) {
+      logAction("POPUP", "Listed all popups", request, {
+        PopupCount: popups.length,
+        userId: auth.user.id,
+        userEmail: auth.user.email,
+      });
+    }
 
     const response: ApiResponse<typeof popups> = {
       message: "Popups retrieved successfully",

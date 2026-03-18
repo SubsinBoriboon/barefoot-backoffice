@@ -108,7 +108,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body: CreateCategoryRequest = await request.json();
-    const { name, slug, description, gender, type, sortOrder, isActive } = body;
+    const { name, slug, description, gender, type, sortOrder, isActive, imgUrl } = body;
 
     // Validation
     if (!name || !slug || !gender || !type) {
@@ -142,6 +142,7 @@ export async function POST(request: NextRequest) {
         type,
         sortOrder: sortOrder || 0,
         isActive: isActive !== undefined ? isActive : true,
+        imgUrl: imgUrl || null,
       },
     });
 

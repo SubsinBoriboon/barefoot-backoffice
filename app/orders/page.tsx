@@ -71,7 +71,7 @@ export default function OrdersPage() {
       if (search) params.append('search', search);
       if (start) params.append('startDate', start);
       if (end) params.append('endDate', end);
-      
+
       // Map filter to API status
       let apiStatus = status;
       if (status === 'pending') apiStatus = 'PENDING';
@@ -80,7 +80,7 @@ export default function OrdersPage() {
       if (status === 'delivered') apiStatus = 'DELIVERED';
       if (status === 'cancelled') apiStatus = 'CANCELLED';
       if (status === 'refunded') apiStatus = 'REFUNDED';
-      
+
       if (apiStatus && apiStatus !== 'all') params.append('status', apiStatus.toUpperCase());
 
       const response = await fetch(`/api/orders?${params}`, {
@@ -195,8 +195,8 @@ export default function OrdersPage() {
     <DashboardLayout>
       <div className="p-6 space-y-6 max-w-[1440px] mx-auto font-['Anuphan',sans-serif]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <h1 className="text-[32px] font-bold text-[#101828]">จัดการคำสั่งซื้อ</h1>
-          <DateRangeFilter 
+          <h1 className="text-[32px] font-bold text-[#101828]"></h1>
+          <DateRangeFilter
             startDate={startDate}
             endDate={endDate}
             onStartDateChange={setStartDate}
@@ -217,11 +217,10 @@ export default function OrdersPage() {
             <button
               key={tab.id}
               onClick={() => handleFilterChange(tab.id as OrderStatusFilter)}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-                activeFilter === tab.id
+              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${activeFilter === tab.id
                   ? 'bg-white text-[#ffc627] shadow-sm'
                   : 'text-[#667085] hover:text-[#101828] hover:bg-white/50'
-              }`}
+                }`}
             >
               {tab.label}
               {activeFilter === tab.id && pagination.total > 0 && (
@@ -246,7 +245,7 @@ export default function OrdersPage() {
             <SearchIcon className="absolute left-4 top-1/2 transform -translate-y-1/2 text-[#667085] w-5 h-5" />
             <button type="submit" className="hidden">ค้นหา</button>
           </form>
-          
+
           <button
             onClick={downloadCSV}
             disabled={isDownloading}
@@ -355,7 +354,7 @@ export default function OrdersPage() {
                         {formatPrice(Number(order.totalAmount))}
                       </td>
                       <td className="px-6 py-5">
-                        <span 
+                        <span
                           className="px-3 py-1 rounded-full text-[12px] font-bold border"
                           style={{
                             color: statusMap[order.status]?.color || '#667085',
@@ -404,11 +403,10 @@ export default function OrdersPage() {
                       <button
                         key={pageNum}
                         onClick={() => handlePageChange(pageNum)}
-                        className={`w-10 h-10 rounded-lg text-[14px] font-bold transition-all ${
-                          pageNum === pagination.page
+                        className={`w-10 h-10 rounded-lg text-[14px] font-bold transition-all ${pageNum === pagination.page
                             ? 'bg-[#ffc627]/10 text-[#fe9a00] border border-[#ffc627]'
                             : 'text-[#475467] hover:bg-[#f9fafb]'
-                        }`}
+                          }`}
                       >
                         {pageNum}
                       </button>

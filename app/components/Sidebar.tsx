@@ -19,9 +19,10 @@ import {
 
 interface MenuItem {
   name: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
+  href?: string;
+  icon?: React.ComponentType<{ className?: string }>;
   external?: boolean;
+  subItems?: { name: string; href: string }[];
 }
 
 interface User {
@@ -36,7 +37,14 @@ interface User {
 const menuItems: MenuItem[] = [
   { name: 'Dashboard', href: '/', icon: ClockIcon },
   { name: 'จัดการสินค้า', href: '/products', icon: FootprintsIcon },
-  { name: 'จัดการหมวดหมู่', href: '/categories', icon: FoldersIcon },
+  {
+    name: 'จัดการหมวดหมู่และกิจกรรม',
+    icon: FoldersIcon,
+    subItems: [
+      { name: 'จัดการหมวดหมู่', href: '/categories' },
+      { name: 'จัดการกิจกรรม', href: '/activities' }
+    ]
+  },
   { name: 'จัดการคำสั่งซื้อ', href: '/orders', icon: HouseIcon },
   { name: 'จัดการโปรโมชั่น', href: '/promotions', icon: TagIcon },
   { name: 'จัดการลูกค้า', href: '/customers', icon: PersonIcon },
@@ -91,7 +99,7 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }: SidebarPr
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside className="bg-gray-100 border-r border-gray-200 transition-all duration-300 hidden md:flex flex-col w-64">
+      <aside className="bg-gray-100 border-r border-gray-200 transition-all duration-300 hidden md:flex flex-col w-64 font-['Anuphan',sans-serif]">
         <div className="flex flex-col h-full">
           {/* Logo */}
           <div className="p-6 border-b border-gray-200">
@@ -105,19 +113,49 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }: SidebarPr
           {/* Navigation */}
           <nav className="flex-1 p-4 space-y-1">
             {menuItems.map((item) => {
-              const isActive = pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href));
+              if (item.subItems) {
+                const IconComponent = item.icon;
+                return (
+                  <div key={item.name} className="space-y-1">
+                    <div className="flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 font-medium select-none">
+                      {IconComponent && <IconComponent className="w-5 h-5" />}
+                      <span>{item.name}</span>
+                    </div>
+                    <div className="pl-12 space-y-1">
+                      {item.subItems.map(sub => {
+                        const isSubActive = pathname === sub.href || (sub.href !== '/' && pathname?.startsWith(sub.href));
+                        return (
+                          <Link
+                            key={sub.href}
+                            href={sub.href}
+                            className={`flex items-center gap-3 px-4 py-2 text-sm rounded-lg transition-colors ${
+                              isSubActive
+                                ? 'bg-gray-200 text-gray-900 font-medium'
+                                : 'text-gray-600 hover:bg-gray-200 hover:text-gray-900'
+                            }`}
+                          >
+                            <span>{sub.name}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              }
+
+              const isActive = item.href && (pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href)));
               const IconComponent = item.icon;
               return (
                 <Link
-                  key={item.href}
-                  href={item.href}
+                  key={item.href || item.name}
+                  href={item.href || '#'}
                   className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
                     isActive
                       ? 'bg-gray-200 text-gray-900 font-medium'
                       : 'text-gray-700 hover:bg-gray-200'
                   }`}
                 >
-                  <IconComponent className="w-5 h-5" />
+                  {IconComponent && <IconComponent className="w-5 h-5" />}
                   <span>{item.name}</span>
                   {item.external && <ExternalLinkIcon className="ml-auto w-4 h-4" />}
                 </Link>
@@ -164,7 +202,7 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }: SidebarPr
       <aside
         className={`fixed left-0 top-0 h-full bg-gray-100 border-r border-gray-200 transition-transform duration-300 z-50 md:hidden ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-        } w-64`}
+        } w-64 font-['Anuphan',sans-serif]`}
       >
         <div className="flex flex-col h-full">
           {/* Logo */}
@@ -187,12 +225,43 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }: SidebarPr
           {/* Navigation */}
           <nav className="flex-1 p-4 space-y-1">
             {menuItems.map((item) => {
-              const isActive = pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href));
+              if (item.subItems) {
+                const IconComponent = item.icon;
+                return (
+                  <div key={item.name} className="space-y-1">
+                    <div className="flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 font-medium select-none">
+                      {IconComponent && <IconComponent className="w-5 h-5" />}
+                      <span>{item.name}</span>
+                    </div>
+                    <div className="pl-12 space-y-1">
+                      {item.subItems.map(sub => {
+                        const isSubActive = pathname === sub.href || (sub.href !== '/' && pathname?.startsWith(sub.href));
+                        return (
+                          <Link
+                            key={sub.href}
+                            href={sub.href}
+                            onClick={() => setMobileMenuOpen?.(false)}
+                            className={`flex items-center gap-3 px-4 py-2 text-sm rounded-lg transition-colors ${
+                              isSubActive
+                                ? 'bg-gray-200 text-gray-900 font-medium'
+                                : 'text-gray-600 hover:bg-gray-200 hover:text-gray-900'
+                            }`}
+                          >
+                            <span>{sub.name}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              }
+
+              const isActive = item.href && (pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href)));
               const IconComponent = item.icon;
               return (
                 <Link
-                  key={item.href}
-                  href={item.href}
+                  key={item.href || item.name}
+                  href={item.href || '#'}
                   onClick={() => setMobileMenuOpen?.(false)}
                   className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
                     isActive
@@ -200,7 +269,7 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }: SidebarPr
                       : 'text-gray-700 hover:bg-gray-200'
                   }`}
                 >
-                  <IconComponent className="w-5 h-5" />
+                  {IconComponent && <IconComponent className="w-5 h-5" />}
                   <span>{item.name}</span>
                   {item.external && <ExternalLinkIcon className="ml-auto w-4 h-4" />}
                 </Link>

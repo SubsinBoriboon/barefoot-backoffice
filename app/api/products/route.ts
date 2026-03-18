@@ -325,6 +325,7 @@ export async function POST(request: NextRequest) {
       activityIds,
       insoleThickness,
       variants,
+      images,
     } = body;
 
     // Validation
@@ -454,11 +455,20 @@ export async function POST(request: NextRequest) {
             isActive: v.isActive !== undefined ? v.isActive : true,
           })),
         } : undefined,
+        images: images && images.length > 0 ? {
+          create: images.map((img, index) => ({
+            imageUrl: img.imageUrl,
+            imageType: img.imageType || 'GALLERY',
+            color: img.color || null,
+            sortOrder: img.sortOrder !== undefined ? img.sortOrder : index,
+          }))
+        } : undefined,
       },
       include: {
         category: true,
         translations: true,
         variants: true,
+        images: true,
       },
     });
 

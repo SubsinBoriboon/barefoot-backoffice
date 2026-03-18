@@ -26,6 +26,14 @@ export interface CreateProductRequest {
   activityIds?: number[];
   insoleThickness?: 'MAXIMUM' | 'MEDIUM' | 'MODERATE';
   variants?: CreateProductVariantRequest[];
+  images?: { imageUrl: string; color?: string; sortOrder?: number; imageType?: string }[];
+}
+
+export interface ProductImage {
+  imageUrl: string;
+  color?: string;
+  sortOrder?: number;
+  imageType?: string;
 }
 
 export interface UpdateProductRequest {

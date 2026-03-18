@@ -12,7 +12,7 @@ export default function DashboardLayout({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="flex h-screen bg-white">
+    <div className="flex h-screen bg-white font-['Anuphan',sans-serif]">
       <Sidebar mobileMenuOpen={mobileMenuOpen} setMobileMenuOpen={setMobileMenuOpen} />
       <div className="flex-1 flex flex-col overflow-hidden w-full">
         <Header onMenuClick={() => setMobileMenuOpen(!mobileMenuOpen)} />
