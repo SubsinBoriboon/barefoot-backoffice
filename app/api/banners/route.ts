@@ -18,15 +18,13 @@ export async function GET(request: NextRequest) {
   let auth;
   try {
     auth = requireAdmin(request);
-
-    if (!auth.ok) {
-      return auth.response;
-    }
-
+    
     const { searchParams } = new URL(request.url);
-    const activeOnly = searchParams.get("active") === "true";
-
-    const whereClause = activeOnly ? { isActive: true } : {};
+    const activeOnlyParam = searchParams.get("active") === "true";
+    
+    // If not admin, force activeOnly
+    const forceActiveOnly = !auth.ok;
+    const whereClause = (forceActiveOnly || activeOnlyParam) ? { isActive: true } : {};
 
     const banners = await prisma.banner.findMany({
       where: whereClause,
@@ -36,11 +34,13 @@ export async function GET(request: NextRequest) {
       ],
     });
 
-    logAction("BANNER", "Listed all banners", request, {
-      BannerCount: banners.length,
-      userId: auth.user.id,
-      userEmail: auth.user.email,
-    });
+    if (auth.ok) {
+      logAction("BANNER", "Listed all banners", request, {
+        BannerCount: banners.length,
+        userId: auth.user.id,
+        userEmail: auth.user.email,
+      });
+    }
 
     const response: ApiResponse<typeof banners> = {
       message: "Banners retrieved successfully",
