@@ -21,6 +21,7 @@ const anuphan = Anuphan({
 export const metadata: Metadata = {
   title: "Barefoot Inc - Back Office",
   description: "Back Office Management System for Barefoot Inc",
+  icons: "/favicon.webp",
 };
 
 export default function RootLayout({
