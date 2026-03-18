@@ -265,6 +265,14 @@ model Order {
   customerNotes  String?     @map("customer_notes")
   guestEmail     String?     @map("guest_email")
   guestPhone     String?     @map("guest_phone")
+  
+  // Tax Invoice Info (Captured at checkout)
+  requestTaxInvoice Boolean     @default(false) @map("request_tax_invoice")
+  taxType           String?     @map("tax_type")
+  taxName           String?     @map("tax_name")
+  taxId             String?     @map("tax_id")
+  taxEmail          String?     @map("tax_email")
+  
   createdAt      DateTime    @default(now()) @map("created_at")
   updatedAt      DateTime    @updatedAt @map("updated_at")
 

@@ -47,12 +47,17 @@ interface Order {
   discountAmount: number;
   taxAmount: number;
   createdAt: string;
+  taxId: string | null;
+  taxName: string | null;
+  taxType: string | null;
+  taxEmail: string | null;
+  requestTaxInvoice: boolean;
   user: {
-    firstName: string;
-    lastName: string;
+    firstName: string | null;
+    lastName: string | null;
     companyName: string | null;
     taxId: string | null;
-  };
+  } | null;
   orderItems: OrderItem[];
   shippingInfo: ShippingInfo | null;
   paymentTransactions: {
@@ -307,9 +312,11 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 <h4 className="text-[20px] font-medium text-black">ใบกำกับภาษี</h4>
                 <p className="text-[14px] text-[#667085]">รายละเอียด</p>
                 <div className="text-[16px] text-[#667085] leading-relaxed">
-                  <p className="font-semibold text-gray-900">{order.user.companyName || `${order.user.firstName} ${order.user.lastName}`}</p>
+                  <p className="font-semibold text-gray-900">
+                    {order.taxName || (order.user ? (order.user.companyName || `${order.user.firstName} ${order.user.lastName}`) : 'Guest')}
+                  </p>
                   <p>{order.shippingInfo?.addressLine1}... (เดียวกันกับที่อยู่จัดส่ง)</p>
-                  <p>เลขประจำตัวผู้เสียภาษี {order.user.taxId || '-'}</p>
+                  <p>เลขประจำตัวผู้เสียภาษี {order.taxId || order.user?.taxId || '-'}</p>
                 </div>
               </div>
             </div>
