@@ -13,6 +13,7 @@ const pageTitles: Record<string, string> = {
   '/products/create': 'จัดการสินค้า',
   '/categories': 'หมวดหมู่สินค้า',
   '/categories/new': 'หมวดหมู่สินค้า',
+  '/activities': 'จัดการกิจกรรม',
   '/orders': 'จัดการคำสั่งซื้อ',
   '/promotions': 'จัดการโปรโมชั่น',
   '/promotions/new': 'จัดการโปรโมชั่น',
@@ -28,6 +29,7 @@ export default function Header({ onMenuClick }: HeaderProps) {
   if (!pageTitle) {
     if (pathname?.startsWith('/products')) pageTitle = 'จัดการสินค้า';
     else if (pathname?.startsWith('/categories')) pageTitle = 'หมวดหมู่สินค้า';
+    else if (pathname?.startsWith('/activities')) pageTitle = 'จัดการกิจกรรม';
     else if (pathname?.startsWith('/orders')) pageTitle = 'จัดการคำสั่งซื้อ';
     else if (pathname?.startsWith('/promotions')) pageTitle = 'จัดการโปรโมชั่น';
     else if (pathname?.startsWith('/customers')) pageTitle = 'จัดการลูกค้า';

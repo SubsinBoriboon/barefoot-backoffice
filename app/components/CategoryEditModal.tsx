@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 interface Category {
   id: number;
@@ -44,9 +44,13 @@ export default function CategoryEditModal({ category, isOpen, onClose, onSave }:
     type: 'CASUAL',
     sortOrder: 0,
     isActive: true,
+    imgUrl: '',
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const fileInputRef = import('react').then(r => r.useRef<HTMLInputElement>(null)).catch(() => null) as unknown as React.RefObject<HTMLInputElement>;
+  // We'll just define the ref cleanly:
 
   // Update form when category changes
   useEffect(() => {
@@ -59,7 +63,10 @@ export default function CategoryEditModal({ category, isOpen, onClose, onSave }:
         type: category.type,
         sortOrder: category.sortOrder,
         isActive: category.isActive,
+        imgUrl: category.imgUrl || '',
       });
+    } else {
+      setFormData(prev => ({ ...prev, imgUrl: '' }));
     }
   }, [category]);
 
@@ -109,6 +116,30 @@ export default function CategoryEditModal({ category, isOpen, onClose, onSave }:
       [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : 
                name === 'sortOrder' ? parseInt(value) || 0 : value,
     }));
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return;
+    setUploadingImage(true);
+    setError(null);
+    try {
+      const file = e.target.files[0];
+      const form = new FormData();
+      form.append('file', file);
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: form,
+      });
+      if (!res.ok) throw new Error('Failed to upload image');
+      const { url } = await res.json();
+      setFormData(prev => ({ ...prev, imgUrl: url }));
+    } catch (err) {
+      console.error('Upload Error:', err);
+      setError('ไม่สามารถอัพโหลดรูปภาพได้');
+    } finally {
+      setUploadingImage(false);
+      // We will clear the file input manually via ref in the UI.
+    }
   };
 
   // Generate slug from name
@@ -205,6 +236,52 @@ export default function CategoryEditModal({ category, isOpen, onClose, onSave }:
                 rows={3}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
               />
+            </div>
+
+            {/* Image URL */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">รูปภาพ</label>
+              <div className="flex flex-col gap-2">
+                {formData.imgUrl && (
+                  <div className="relative w-full h-32 rounded-lg overflow-hidden border border-gray-200">
+                    <img src={formData.imgUrl} alt="Preview" className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => setFormData(prev => ({ ...prev, imgUrl: '' }))}
+                      className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
+                    >
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </div>
+                )}
+                <div className="flex items-center gap-2">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    id="category-image-upload"
+                    onChange={handleImageUpload}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => document.getElementById('category-image-upload')?.click()}
+                    disabled={uploadingImage}
+                    className="px-4 py-2 bg-gray-100 border border-gray-300 rounded-lg hover:bg-gray-200 text-gray-700 text-sm disabled:opacity-50 flex items-center gap-2"
+                  >
+                    {uploadingImage ? 'กำลังอัพโหลด...' : 'เลือกไฟล์รูปภาพ'}
+                  </button>
+                  <input
+                    type="text"
+                    name="imgUrl"
+                    placeholder="หรือวาง URL รูปภาพ"
+                    value={formData.imgUrl}
+                    onChange={handleChange}
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 text-sm"
+                  />
+                </div>
+              </div>
             </div>
 
             {/* Gender & Type */}

@@ -48,12 +48,12 @@ export default function CreateProductPage() {
     descriptionSpecs: '',
     descriptionBenefits: '',
     descriptionCare: '',
-    
+
     categoryId: '',
     activityIds: [] as number[],
     insoleThickness: 'MEDIUM',
     status: 'draft',
-    
+
     basePrice: '',
     discountType: '',
     discountAmount: '',
@@ -74,7 +74,7 @@ export default function CreateProductPage() {
       barcode: '',
     }]
   }]);
-  
+
   const [sizeChartImage, setSizeChartImage] = useState<File | null>(null);
   const [sizeChartPreview, setSizeChartPreview] = useState<string | null>(null);
 
@@ -85,22 +85,22 @@ export default function CreateProductPage() {
           fetch('/api/categories', { credentials: 'include' }),
           fetch('/api/activities', { credentials: 'include' })
         ]);
-        
+
         if (catRes.ok) {
           const data = await catRes.json();
           setCategories(data.data || []);
         }
-        
+
         if (actRes.ok) {
           const data = await actRes.json();
           setActivities(data.data || []);
         } else {
-            setActivities([
-                { id: 1, name: 'Running' },
-                { id: 2, name: 'Training' },
-                { id: 3, name: 'Casual' },
-                { id: 4, name: 'Outdoor' }
-            ]);
+          setActivities([
+            { id: 1, name: 'Running' },
+            { id: 2, name: 'Training' },
+            { id: 3, name: 'Casual' },
+            { id: 4, name: 'Outdoor' }
+          ]);
         }
       } catch (err) {
         console.error('Error fetching master data:', err);
@@ -196,42 +196,42 @@ export default function CreateProductPage() {
 
     try {
       const thData = {
-          locale: 'th',
-          name: formData.name,
-          descriptionFeel: formData.descriptionFeel,
-          descriptionSpecs: formData.descriptionSpecs,
-          descriptionBenefits: formData.descriptionBenefits,
-          descriptionCare: formData.descriptionCare,
+        locale: 'th',
+        name: formData.name,
+        descriptionFeel: formData.descriptionFeel,
+        descriptionSpecs: formData.descriptionSpecs,
+        descriptionBenefits: formData.descriptionBenefits,
+        descriptionCare: formData.descriptionCare,
       };
-      
+
       const enData = {
-          locale: 'en',
-          name: formData.name, 
-          descriptionFeel: formData.descriptionFeel,
-          descriptionSpecs: formData.descriptionSpecs,
-          descriptionBenefits: formData.descriptionBenefits,
-          descriptionCare: formData.descriptionCare,
+        locale: 'en',
+        name: formData.name,
+        descriptionFeel: formData.descriptionFeel,
+        descriptionSpecs: formData.descriptionSpecs,
+        descriptionBenefits: formData.descriptionBenefits,
+        descriptionCare: formData.descriptionCare,
       };
 
       const slug = formData.name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '') || 'new-product-' + Date.now();
-      
+
       const payload = {
-          categoryId: Number(formData.categoryId),
-          activityIds: formData.activityIds,
-          slug,
-          sku: colorGroups[0]?.sizes[0]?.sku || 'SKU-' + Date.now(),
-          basePrice: Number(formData.basePrice) || 0,
-          isActive: formData.status === 'published',
-          insoleThickness: formData.insoleThickness.toUpperCase(),
-          translations: [thData, enData],
-          variants: colorGroups.flatMap(group => 
-            group.sizes.map(size => ({
-              color: group.colorName,
-              size: size.size,
-              stockQuantity: Number(size.stock) || 0,
-              variantSku: size.sku,
-            }))
-          )
+        categoryId: Number(formData.categoryId),
+        activityIds: formData.activityIds,
+        slug,
+        sku: colorGroups[0]?.sizes[0]?.sku || 'SKU-' + Date.now(),
+        basePrice: Number(formData.basePrice) || 0,
+        isActive: formData.status === 'published',
+        insoleThickness: formData.insoleThickness.toUpperCase(),
+        translations: [thData, enData],
+        variants: colorGroups.flatMap(group =>
+          group.sizes.map(size => ({
+            color: group.colorName,
+            size: size.size,
+            stockQuantity: Number(size.stock) || 0,
+            variantSku: size.sku,
+          }))
+        )
       };
 
       const response = await fetch('/api/products', {
@@ -256,11 +256,11 @@ export default function CreateProductPage() {
   return (
     <DashboardLayout>
       <form onSubmit={handleSubmit} className="flex flex-col h-full font-['Anuphan',sans-serif] bg-[#f9fafb] min-h-screen">
-        
+
         {/* Header */}
-        <div className="bg-white border-b border-[#e0e2e7] px-8 py-3 flex items-center justify-between sticky top-0 z-10 w-full">
+        {/* <div className="bg-white border-b border-[#e0e2e7] px-8 py-3 flex items-center justify-between sticky top-0 z-10 w-full">
           <div className="flex items-center gap-2">
-            <h1 className="text-[20px] font-semibold text-[#070707]">จัดการสินค้า</h1>
+            <h1 className="text-[20px] font-semibold text-[#070707]"></h1>
           </div>
           <div className="relative w-[209px]">
             <div className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400">
@@ -272,23 +272,23 @@ export default function CreateProductPage() {
               className="w-full h-[32px] pl-[32px] pr-3 text-[14px] bg-white border border-[#e5e5e5] rounded-[8px] focus:outline-none focus:border-[#ffc627]"
             />
           </div>
-        </div>
+        </div> */}
 
         {/* Content */}
         <div className="flex-1 p-[16px] overflow-y-auto w-full">
           <div className="w-full flex flex-col md:flex-row gap-[24px]">
-            
+
             {/* Left Column */}
             <div className="flex-1 flex flex-col gap-[24px]">
-              
+
               {/* ข้อมูลทั่วไป */}
               <div className="bg-white border border-[#e0e2e7] rounded-[8px] p-[24px] shadow-[0px_1.5px_2px_0px_rgba(16,24,40,0.1)]">
                 <h2 className="text-[20px] font-semibold text-[#1a1c21] mb-[12px]">ข้อมูลทั่วไป</h2>
                 <div className="flex flex-col gap-[12px]">
                   <div className="flex flex-col gap-[4px]">
                     <label className="text-[16px] text-[#0a0a0a]">ชื่อสินค้า</label>
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       name="name"
                       value={formData.name}
                       onChange={handleInputChange}
@@ -298,7 +298,7 @@ export default function CreateProductPage() {
                   </div>
                   <div className="flex flex-col gap-[4px]">
                     <label className="text-[16px] text-[#0a0a0a]">รายละเอียดสินค้า</label>
-                    <textarea 
+                    <textarea
                       name="descriptionFeel"
                       value={formData.descriptionFeel}
                       onChange={handleInputChange}
@@ -312,19 +312,19 @@ export default function CreateProductPage() {
               <div className="bg-white border border-[#e0e2e7] rounded-[8px] p-[24px] shadow-[0px_1.5px_2px_0px_rgba(16,24,40,0.1)]">
                 <div className="flex justify-between items-center mb-[16px]">
                   <h2 className="text-[20px] font-semibold text-[#1a1c21]">ตัวเลือกสินค้าจำแนกตามสี</h2>
-                  <button 
-                    type="button" 
+                  <button
+                    type="button"
                     onClick={addColorGroup}
                     className="h-[36px] px-[12px] bg-white border border-[#ffc627] rounded-[8px] text-[16px] text-[#ffc627] font-semibold hover:bg-[#ffc627]/10 flex items-center gap-[6px] shadow-sm transition-colors"
                   >
                     + เพิ่มสีใหม่
                   </button>
                 </div>
-                
+
                 <div className="flex flex-col gap-[24px]">
                   {colorGroups.map((group, groupIndex) => (
                     <div key={group.id} className="border border-gray-200 rounded-[8px] bg-white shadow-sm overflow-hidden flex flex-col">
-                      
+
                       {/* Header (Color Name) */}
                       <div className="bg-[#f9fafb] px-[16px] py-[12px] border-b border-gray-200 flex justify-between items-center">
                         <div className="flex items-center gap-[12px] flex-1">
@@ -332,7 +332,7 @@ export default function CreateProductPage() {
                             {groupIndex + 1}
                           </div>
                           <div className="flex flex-col w-[300px]">
-                            <input 
+                            <input
                               type="text"
                               placeholder="ตั้งชื่อสี (เช่น Black, Cosmic Red)"
                               value={group.colorName}
@@ -341,8 +341,8 @@ export default function CreateProductPage() {
                             />
                           </div>
                         </div>
-                        <button 
-                          type="button" 
+                        <button
+                          type="button"
                           onClick={() => removeColorGroup(group.id)}
                           className="text-red-400 hover:text-red-600 p-2"
                           title="ลบสีนี้"
@@ -353,12 +353,12 @@ export default function CreateProductPage() {
 
                       {/* Content inside color group */}
                       <div className="p-[16px] flex flex-col md:flex-row gap-[24px]">
-                        
+
                         {/* Media Section */}
                         <div className="flex flex-col md:w-[260px] shrink-0">
                           <h3 className="text-[16px] font-semibold text-[#1a1c21] mb-[4px]">สื่อเฉพาะสีนี้</h3>
                           <p className="text-[12px] text-gray-500 mb-3">รูปภาพสินค้าของสี {group.colorName || '...'}</p>
-                          <div 
+                          <div
                             className="bg-[#fafafa] border border-dashed border-[#e0e2e7] rounded-[8px] flex flex-col items-center justify-center py-[24px] px-[12px] cursor-pointer hover:bg-gray-50 mb-3 transition"
                             onClick={() => document.getElementById(`image-upload-${group.id}`)?.click()}
                           >
@@ -374,7 +374,7 @@ export default function CreateProductPage() {
                               onChange={(e) => handleColorImageChange(group.id, e)}
                             />
                           </div>
-                          
+
                           {/* Image Thumbnails Previews */}
                           {group.imagePreviews.length > 0 && (
                             <div className="grid grid-cols-3 gap-2">
@@ -398,15 +398,15 @@ export default function CreateProductPage() {
                         <div className="flex-1 flex flex-col">
                           <div className="flex justify-between items-center mb-4">
                             <h3 className="text-[16px] font-semibold text-[#1a1c21]">ไซส์ที่วางจำหน่าย (สำหรับสีนี้)</h3>
-                            <button 
-                              type="button" 
+                            <button
+                              type="button"
                               onClick={() => addSizeToGroup(group.id)}
                               className="text-[#fe9a00] font-bold text-[14px] hover:underline"
                             >
                               + เพิ่มไซส์ใหม่
                             </button>
                           </div>
-                          
+
                           <div className="border border-[#e0e2e7] rounded-[8px] overflow-hidden">
                             <table className="w-full text-left">
                               <thead className="bg-[#f9fafb] text-[12px] text-gray-500 uppercase font-medium">
@@ -422,7 +422,7 @@ export default function CreateProductPage() {
                                 {group.sizes.map((s) => (
                                   <tr key={s.id} className="bg-white">
                                     <td className="px-4 py-2">
-                                      <input 
+                                      <input
                                         type="text"
                                         placeholder="เช่น 42"
                                         value={s.size}
@@ -431,7 +431,7 @@ export default function CreateProductPage() {
                                       />
                                     </td>
                                     <td className="px-4 py-2">
-                                      <input 
+                                      <input
                                         type="text"
                                         placeholder="SKU-COLOR-SIZE"
                                         value={s.sku}
@@ -440,7 +440,7 @@ export default function CreateProductPage() {
                                       />
                                     </td>
                                     <td className="px-4 py-2">
-                                      <input 
+                                      <input
                                         type="text"
                                         value={s.barcode}
                                         onChange={(e) => updateSizeInGroup(group.id, s.id, 'barcode', e.target.value)}
@@ -448,7 +448,7 @@ export default function CreateProductPage() {
                                       />
                                     </td>
                                     <td className="px-4 py-2">
-                                      <input 
+                                      <input
                                         type="number"
                                         value={s.stock}
                                         onChange={(e) => updateSizeInGroup(group.id, s.id, 'stock', e.target.value)}
@@ -457,8 +457,8 @@ export default function CreateProductPage() {
                                     </td>
                                     <td className="px-4 py-2 text-right">
                                       {group.sizes.length > 1 && (
-                                        <button 
-                                          type="button" 
+                                        <button
+                                          type="button"
                                           onClick={() => removeSizeFromGroup(group.id, s.id)}
                                           className="text-gray-400 hover:text-red-500 transition"
                                         >
@@ -476,7 +476,7 @@ export default function CreateProductPage() {
                       </div>
                     </div>
                   ))}
-                  
+
                 </div>
 
               </div>
@@ -484,7 +484,7 @@ export default function CreateProductPage() {
               {/* Accordion */}
               <div className="bg-white border border-[#e0e2e7] rounded-[8px] p-[24px] shadow-[0px_1.5px_2px_0px_rgba(16,24,40,0.1)]">
                 <h2 className="text-[20px] font-semibold text-[#1a1c21] mb-[12px] uppercase">Accordion</h2>
-                
+
                 <div className="flex flex-col gap-[12px]">
                   {/* ตารางเทียบขนาด */}
                   <div className="flex flex-col gap-[4px]">
@@ -511,11 +511,11 @@ export default function CreateProductPage() {
                     <p className="text-[16px] font-bold text-[#0a0a0a]">ข้อมูลพื้นรองเท้า</p>
                     <div className="flex flex-col gap-[4px]">
                       <label className="text-[16px] text-[#0a0a0a]">คำบรรยาย</label>
-                      <textarea 
+                      <textarea
                         name="descriptionSpecs"
                         value={formData.descriptionSpecs}
                         onChange={handleInputChange}
-                        className="w-full h-[101px] p-[7px] border border-[#e5e5e5] rounded-[8px] resize-y focus:outline-none focus:border-[#ffc627]" 
+                        className="w-full h-[101px] p-[7px] border border-[#e5e5e5] rounded-[8px] resize-y focus:outline-none focus:border-[#ffc627]"
                       />
                     </div>
                   </div>
@@ -525,11 +525,11 @@ export default function CreateProductPage() {
                     <p className="text-[16px] font-bold text-[#0a0a0a]">การใช้งาน</p>
                     <div className="flex flex-col gap-[4px]">
                       <label className="text-[16px] text-[#0a0a0a]">คำบรรยาย</label>
-                      <textarea 
+                      <textarea
                         name="descriptionBenefits"
                         value={formData.descriptionBenefits}
                         onChange={handleInputChange}
-                        className="w-full h-[101px] p-[7px] border border-[#e5e5e5] rounded-[8px] resize-y focus:outline-none focus:border-[#ffc627]" 
+                        className="w-full h-[101px] p-[7px] border border-[#e5e5e5] rounded-[8px] resize-y focus:outline-none focus:border-[#ffc627]"
                       />
                     </div>
                   </div>
@@ -539,11 +539,11 @@ export default function CreateProductPage() {
                     <p className="text-[16px] font-bold text-[#0a0a0a]">การทำความสะอาด</p>
                     <div className="flex flex-col gap-[4px]">
                       <label className="text-[16px] text-[#0a0a0a]">คำบรรยาย</label>
-                      <textarea 
+                      <textarea
                         name="descriptionCare"
                         value={formData.descriptionCare}
                         onChange={handleInputChange}
-                        className="w-full h-[101px] p-[7px] border border-[#e5e5e5] rounded-[8px] resize-y focus:outline-none focus:border-[#ffc627]" 
+                        className="w-full h-[101px] p-[7px] border border-[#e5e5e5] rounded-[8px] resize-y focus:outline-none focus:border-[#ffc627]"
                       />
                     </div>
                   </div>
@@ -556,7 +556,7 @@ export default function CreateProductPage() {
                 <div className="flex flex-col gap-[12px]">
                   <div className="flex flex-col gap-[4px]">
                     <label className="text-[16px] text-[#0a0a0a]">ราคาสินค้า</label>
-                    <input 
+                    <input
                       type="number"
                       name="basePrice"
                       value={formData.basePrice}
@@ -568,7 +568,7 @@ export default function CreateProductPage() {
                     <div className="flex-1 flex flex-col gap-[4px]">
                       <label className="text-[16px] text-[#0a0a0a]">ประเภทส่วนลด</label>
                       <div className="relative">
-                        <select 
+                        <select
                           name="discountType"
                           value={formData.discountType}
                           onChange={handleInputChange}
@@ -583,23 +583,23 @@ export default function CreateProductPage() {
                     </div>
                     <div className="flex-1 flex flex-col gap-[4px]">
                       <label className="text-[16px] text-[#0a0a0a]">ส่วนลด</label>
-                      <input 
-                         type="number"
-                         name="discountAmount"
-                         value={formData.discountAmount}
-                         onChange={handleInputChange}
-                         className="w-full h-[36px] px-[12px] border border-[#e5e5e5] rounded-[8px] focus:outline-none focus:border-[#ffc627]"
+                      <input
+                        type="number"
+                        name="discountAmount"
+                        value={formData.discountAmount}
+                        onChange={handleInputChange}
+                        className="w-full h-[36px] px-[12px] border border-[#e5e5e5] rounded-[8px] focus:outline-none focus:border-[#ffc627]"
                       />
                     </div>
                     <div className="flex-1 flex flex-col gap-[4px]">
                       <label className="text-[16px] text-[#0a0a0a]">วันที่เริ่ม-จบโปรโมชั่น</label>
-                      <input 
-                         type="text"
-                         name="promotionDateRange"
-                         placeholder="01/12/2025 - 01/01/2026"
-                         value={formData.promotionDateRange}
-                         onChange={handleInputChange}
-                         className="w-full h-[36px] px-[12px] border border-[#e5e5e5] rounded-[8px] focus:outline-none focus:border-[#ffc627]"
+                      <input
+                        type="text"
+                        name="promotionDateRange"
+                        placeholder="01/12/2025 - 01/01/2026"
+                        value={formData.promotionDateRange}
+                        onChange={handleInputChange}
+                        className="w-full h-[36px] px-[12px] border border-[#e5e5e5] rounded-[8px] focus:outline-none focus:border-[#ffc627]"
                       />
                     </div>
                   </div>
@@ -610,7 +610,7 @@ export default function CreateProductPage() {
 
             {/* Right Column */}
             <div className="w-[264px] flex flex-col gap-[24px]">
-              
+
               {/* ประเภทสินค้า */}
               <div className="bg-white border border-[#e0e2e7] rounded-[8px] p-[24px] shadow-[0px_1.5px_2px_0px_rgba(16,24,40,0.1)]">
                 <h2 className="text-[20px] font-semibold text-[#1a1c21] mb-[12px] uppercase">ประเภทสินค้า</h2>
@@ -631,7 +631,7 @@ export default function CreateProductPage() {
                 <div className="flex flex-col gap-[4px]">
                   <label className="text-[16px] text-[#0a0a0a]">ความหนาพื้นลองเท้า</label>
                   <div className="relative">
-                    <select 
+                    <select
                       name="insoleThickness"
                       value={formData.insoleThickness}
                       onChange={handleInputChange}
@@ -653,7 +653,7 @@ export default function CreateProductPage() {
                   <div className="flex flex-col gap-[4px]">
                     <label className="text-[16px] text-[#0a0a0a]">หมวดหมู่สินค้า</label>
                     <div className="relative">
-                      <select 
+                      <select
                         name="categoryId"
                         value={formData.categoryId}
                         onChange={handleInputChange}
@@ -661,20 +661,20 @@ export default function CreateProductPage() {
                       >
                         <option value="">เลือกหมวดหมู่</option>
                         {categories.map(cat => (
-                            <option key={cat.id} value={cat.id}>{cat.name}</option>
+                          <option key={cat.id} value={cat.id}>{cat.name}</option>
                         ))}
                       </select>
                       <ChevronDownIcon className="absolute right-[8px] top-[8px] w-4 h-4 text-gray-500 pointer-events-none" />
                     </div>
                   </div>
-                  
+
                   <div className="flex flex-col gap-[4px]">
                     <label className="text-[16px] text-[#0a0a0a]">หมวดหมู่กิจกรรม</label>
                     <div className="relative">
                       <select className="w-full h-[36px] pl-[12px] pr-[32px] border border-[#e5e5e5] rounded-[8px] appearance-none focus:outline-none focus:border-[#ffc627] text-gray-500 bg-white">
                         <option value="">เลือกหมวดหมู่</option>
                         {activities.map(act => (
-                            <option key={act.id} value={act.id}>{act.name}</option>
+                          <option key={act.id} value={act.id}>{act.name}</option>
                         ))}
                       </select>
                       <ChevronDownIcon className="absolute right-[8px] top-[8px] w-4 h-4 text-gray-500 pointer-events-none" />
@@ -694,7 +694,7 @@ export default function CreateProductPage() {
                 <div className="flex flex-col gap-[4px]">
                   <label className="text-[16px] text-[#0a0a0a]">สถานะสินค้า</label>
                   <div className="relative">
-                    <select 
+                    <select
                       name="status"
                       value={formData.status}
                       onChange={handleInputChange}
