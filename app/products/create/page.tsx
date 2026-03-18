@@ -202,7 +202,39 @@ export default function CreateProductPage() {
     setError(null);
 
     try {
-      // --- 1. Upload Images to R2 ---
+      // --- 1. Validation Before Any Process ---
+      if (!formData.categoryId) {
+        throw new Error('กรุณาเลือกหมวดหมู่สินค้า');
+      }
+      if (!formData.basePrice || Number(formData.basePrice) <= 0) {
+        throw new Error('กรุณาระบุราคาสินค้าให้ถูกต้อง');
+      }
+      if (colorGroups.length === 0) {
+        throw new Error('กรุณาเพิ่มตัวเลือกสินค้าอย่างน้อย 1 รายการ');
+      }
+
+      for (const [gIdx, group] of colorGroups.entries()) {
+        const groupLabel = `ตัวเลือกที่ ${gIdx + 1}`;
+        if (!group.colorName.trim()) {
+          throw new Error(`กรุณาระบุชื่อสีสำหรับ ${groupLabel}`);
+        }
+        if (group.images.length === 0) {
+          throw new Error(`กรุณาเพิ่มรูปภาพสำหรับสี ${group.colorName || (gIdx + 1)} อย่างน้อย 1 รูป`);
+        }
+        if (group.sizes.length === 0) {
+          throw new Error(`กรุณาเพิ่มขนาดสำหรับสี ${group.colorName || (gIdx + 1)} อย่างน้อย 1 ขนาด`);
+        }
+        for (const [sIdx, size] of group.sizes.entries()) {
+          if (!size.size.trim()) {
+            throw new Error(`กรุณาระบุขนาดสำหรับสี ${group.colorName || (gIdx + 1)} รายการที่ ${sIdx + 1}`);
+          }
+          if (size.stock === '' || Number(size.stock) < 0) {
+            throw new Error(`กรุณาระบุจำนวนสต็อกให้ถูกต้องสำหรับสี ${group.colorName || (gIdx + 1)} ขนาด ${size.size || (sIdx + 1)}`);
+          }
+        }
+      }
+
+      // --- 2. Upload Images to R2 (Moved after validation) ---
       const uploadedImages: { imageUrl: string; color: string; sortOrder: number }[] = [];
       
       for (const group of colorGroups) {
@@ -219,7 +251,10 @@ export default function CreateProductPage() {
               body: uploadFormData,
             });
             
-            if (!res.ok) throw new Error(`Failed to upload ${file.name}`);
+            if (!res.ok) {
+              const errorData = await res.json().catch(() => ({}));
+              throw new Error(`อัปโหลดรูปภาพ ${file.name} ไม่สำเร็จ: ${errorData.message || res.statusText}`);
+            }
             const data = await res.json();
             return {
               imageUrl: data.url,
@@ -235,26 +270,26 @@ export default function CreateProductPage() {
         }
       }
 
-      // --- 2. Prepare Payload ---
+      // --- 3. Prepare Payload ---
       const thData = {
         locale: 'th',
         name: formData.name_th,
-        descriptionFeel: formData.descriptionFeel_th,
-        descriptionSpecs: formData.descriptionSpecs_th,
-        descriptionBenefits: formData.descriptionBenefits_th,
-        descriptionCare: formData.descriptionCare_th,
+        descriptionFeel: formData.descriptionFeel_th || '',
+        descriptionSpecs: formData.descriptionSpecs_th || '',
+        descriptionBenefits: formData.descriptionBenefits_th || '',
+        descriptionCare: formData.descriptionCare_th || '',
       };
 
       const enData = {
         locale: 'en',
         name: formData.name_en,
-        descriptionFeel: formData.descriptionFeel_en,
-        descriptionSpecs: formData.descriptionSpecs_en,
-        descriptionBenefits: formData.descriptionBenefits_en,
-        descriptionCare: formData.descriptionCare_en,
+        descriptionFeel: formData.descriptionFeel_en || '',
+        descriptionSpecs: formData.descriptionSpecs_en || '',
+        descriptionBenefits: formData.descriptionBenefits_en || '',
+        descriptionCare: formData.descriptionCare_en || '',
       };
 
-      const slug = (formData.name_en || formData.name_th).toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '') || 'new-product-' + Date.now();
+      const slug = (formData.name_en || formData.name_th).trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '') || 'new-product-' + Date.now();
 
       const payload = {
         categoryId: Number(formData.categoryId),
@@ -284,7 +319,7 @@ export default function CreateProductPage() {
       });
 
       if (!response.ok) {
-        const data = await response.json();
+        const data = await response.json().catch(() => ({}));
         throw new Error(data.message || data.error || 'เกิดข้อผิดพลาดในการบันทึกสินค้า');
       }
 
@@ -420,20 +455,27 @@ export default function CreateProductPage() {
                         {/* Color Name */}
                         <div className="flex flex-col md:flex-row gap-[24px] w-full">
                           <div className="flex flex-col gap-[4px] flex-1">
-                            <label className="text-[16px] text-[#0a0a0a] font-normal">ชื่อตัวเลือกสินค้า</label>
+                            <label className="text-[16px] text-[#0a0a0a] font-normal flex items-center gap-1">
+                              <span>ชื่อตัวเลือกสินค้า</span>
+                              <span className="text-red-500 font-bold">*</span>
+                            </label>
                             <input
                               type="text"
                               placeholder="ตั้งชื่อสี (เช่น Black, Cosmic Red)"
                               value={group.colorName}
                               onChange={(e) => updateColorGroupName(group.id, e.target.value)}
                               className="w-full h-[36px] px-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] focus:outline-none focus:border-[#ffc627] transition-colors"
+                              required
                             />
                           </div>
                           {/* If single size, rendering size next to color looks better to match Figma, but we handle dynamic sizes. 
                               So we map the first size here to keep the Figma grid, and other sizes below. Or keep it simple. */}
                           {group.sizes.length > 0 && (
                             <div className="flex flex-col gap-[4px] flex-1 relative">
-                              <label className="text-[16px] text-[#0a0a0a] font-normal">ขนาด</label>
+                              <label className="text-[16px] text-[#0a0a0a] font-normal flex items-center gap-1">
+                                <span>ขนาด</span>
+                                <span className="text-red-500 font-bold">*</span>
+                              </label>
                               <div className="relative">
                                 <input
                                   type="text"
@@ -441,6 +483,7 @@ export default function CreateProductPage() {
                                   value={group.sizes[0].size}
                                   onChange={(e) => updateSizeInGroup(group.id, group.sizes[0].id, 'size', e.target.value)}
                                   className="w-full h-[36px] px-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] focus:outline-none focus:border-[#ffc627] transition-colors"
+                                  required
                                 />
                                 {group.sizes.length > 1 && (
                                    <button type="button" onClick={() => removeSizeFromGroup(group.id, group.sizes[0].id)} className="absolute right-3 top-2 text-gray-400 hover:text-red-500">✕</button>
@@ -454,12 +497,17 @@ export default function CreateProductPage() {
                         {group.sizes.length > 0 && (
                           <div className="flex flex-col md:flex-row gap-[24px] w-full mt-2">
                             <div className="flex flex-col gap-[4px] flex-1">
-                              <label className="text-[16px] text-[#0a0a0a] font-normal">จำนวนสต็อก</label>
+                              <label className="text-[16px] text-[#0a0a0a] font-normal flex items-center gap-1">
+                                <span>จำนวนสต็อก</span>
+                                <span className="text-red-500 font-bold">*</span>
+                              </label>
                               <input
                                 type="number"
+                                min="0"
                                 value={group.sizes[0].stock}
                                 onChange={(e) => updateSizeInGroup(group.id, group.sizes[0].id, 'stock', e.target.value)}
                                 className="w-full h-[36px] px-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] focus:outline-none focus:border-[#ffc627] transition-colors"
+                                required
                               />
                             </div>
                             <div className="flex flex-col gap-[4px] flex-1">
@@ -489,7 +537,10 @@ export default function CreateProductPage() {
                           <div key={s.id} className="mt-4 pt-4 border-t border-gray-100 flex flex-col gap-[16px]">
                             <div className="flex flex-col md:flex-row gap-[24px] w-full">
                               <div className="flex flex-col gap-[4px] flex-1 relative">
-                                <label className="text-[16px] text-[#0a0a0a] font-normal">ขนาด</label>
+                                <label className="text-[16px] text-[#0a0a0a] font-normal flex items-center gap-1">
+                                  <span>ขนาด</span>
+                                  <span className="text-red-500 font-bold">*</span>
+                                </label>
                                 <div className="relative">
                                   <input
                                     type="text"
@@ -497,6 +548,7 @@ export default function CreateProductPage() {
                                     value={s.size}
                                     onChange={(e) => updateSizeInGroup(group.id, s.id, 'size', e.target.value)}
                                     className="w-full h-[36px] px-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] focus:outline-none focus:border-[#ffc627] transition-colors"
+                                    required
                                   />
                                   <button type="button" onClick={() => removeSizeFromGroup(group.id, s.id)} className="absolute right-3 top-2 text-gray-400 hover:text-red-500">✕</button>
                                 </div>
@@ -506,12 +558,17 @@ export default function CreateProductPage() {
                             </div>
                             <div className="flex flex-col md:flex-row gap-[24px] w-full mt-2">
                               <div className="flex flex-col gap-[4px] flex-1">
-                                <label className="text-[16px] text-[#0a0a0a] font-normal">จำนวนสต็อก</label>
+                                <label className="text-[16px] text-[#0a0a0a] font-normal flex items-center gap-1">
+                                  <span>จำนวนสต็อก</span>
+                                  <span className="text-red-500 font-bold">*</span>
+                                </label>
                                 <input
                                   type="number"
+                                  min="0"
                                   value={s.stock}
                                   onChange={(e) => updateSizeInGroup(group.id, s.id, 'stock', e.target.value)}
                                   className="w-full h-[36px] px-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] focus:outline-none focus:border-[#ffc627] transition-colors"
+                                  required
                                 />
                               </div>
                               <div className="flex flex-col gap-[4px] flex-1">
@@ -553,7 +610,10 @@ export default function CreateProductPage() {
                       {/* Media Area */}
                       <div className="flex flex-col mb-[16px]">
                         <h3 className="font-semibold text-[#1a1c21] text-[20px] uppercase mb-[4px]">สื่อ</h3>
-                        <p className="font-medium text-[#4d5464] text-[14px]">รูปภาพสินค้า</p>
+                        <p className="font-medium text-[#4d5464] text-[14px] flex items-center gap-1">
+                          <span>รูปภาพสินค้า</span>
+                          <span className="text-red-500 font-bold">*</span>
+                        </p>
                       </div>
 
                       <div 
@@ -732,13 +792,18 @@ export default function CreateProductPage() {
                 <h2 className="text-[20px] font-semibold text-[#1a1c21] mb-[12px]">ราคา</h2>
                 <div className="flex flex-col gap-[12px]">
                   <div className="flex flex-col gap-[4px]">
-                    <label className="text-[16px] text-[#0a0a0a]">ราคาสินค้า</label>
+                    <label className="text-[16px] text-[#0a0a0a] flex items-center gap-1">
+                      <span>ราคาสินค้า</span>
+                      <span className="text-red-500 font-bold">*</span>
+                    </label>
                     <input
                       type="number"
                       name="basePrice"
+                      min="0"
                       value={formData.basePrice}
                       onChange={handleInputChange}
                       className="w-full h-[36px] px-[12px] border border-[#e5e5e5] rounded-[8px] focus:outline-none focus:border-[#ffc627]"
+                      required
                     />
                   </div>
                   <div className="flex gap-[12px]">
@@ -828,13 +893,17 @@ export default function CreateProductPage() {
                 <h2 className="text-[20px] font-semibold text-[#1a1c21] mb-[12px] uppercase">หมวดหมู่</h2>
                 <div className="flex flex-col gap-[12px]">
                   <div className="flex flex-col gap-[4px]">
-                    <label className="text-[16px] text-[#0a0a0a]">หมวดหมู่สินค้า</label>
+                    <label className="text-[16px] text-[#0a0a0a] flex items-center gap-1">
+                      <span>หมวดหมู่สินค้า</span>
+                      <span className="text-red-500 font-bold">*</span>
+                    </label>
                     <div className="relative">
                       <select
                         name="categoryId"
                         value={formData.categoryId}
                         onChange={handleInputChange}
                         className="w-full h-[36px] pl-[12px] pr-[32px] border border-[#e5e5e5] rounded-[8px] appearance-none focus:outline-none focus:border-[#ffc627] text-gray-500 bg-white"
+                        required
                       >
                         <option value="">เลือกหมวดหมู่</option>
                         {categories.map(cat => (
