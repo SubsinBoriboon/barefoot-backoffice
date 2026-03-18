@@ -35,7 +35,7 @@ export default function Header({ onMenuClick }: HeaderProps) {
   }
 
   return (
-    <header className="bg-white border-b border-gray-200 px-4 md:px-6 py-4">
+    <header className="bg-white border-b border-gray-200 px-4 md:px-6 py-4 font-['Anuphan',sans-serif]">
       <div className="flex items-center justify-between gap-4">
         {/* Page Title */}
         <div className="flex items-center gap-4">
