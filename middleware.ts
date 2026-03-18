@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 
-// Paths that don't require authentication
-const publicPaths = ["/login", "/api/auth/login"];
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/backoffice';
 
-export function proxy(request: NextRequest) {
+// Paths that don't require authentication
+const publicPaths = [`${basePath}/login`, "/api/auth/login"];
+
+export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Allow public paths
@@ -25,10 +27,10 @@ export function proxy(request: NextRequest) {
 
   // If no token and trying to access protected route, redirect to login
   if (!token) {
-    if (pathname.startsWith("/api") || pathname.startsWith("/backoffice/api")) {
+    if (pathname.startsWith("/api") || pathname.startsWith(`${basePath}/api`)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    const loginUrl = new URL("/backoffice/login", request.url);
+    const loginUrl = new URL(`${basePath}/login`, request.url);
     return NextResponse.redirect(loginUrl);
   }
 

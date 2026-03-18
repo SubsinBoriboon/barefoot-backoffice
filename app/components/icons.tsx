@@ -1,16 +1,17 @@
 import React from 'react';
-import Image from 'next/image';
 
 interface IconProps {
   className?: string;
   size?: number;
 }
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
 // Dashboard Icon
 export function ClockIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
-    <Image
-      src="/icons/dashboard.svg"
+    <img
+      src={`${basePath}/icons/dashboard.svg`}
       alt="Dashboard"
       width={size}
       height={size}
@@ -22,8 +23,8 @@ export function ClockIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
 // Products Icon (Footprints)
 export function FootprintsIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
-    <Image
-      src="/icons/footprint.svg"
+    <img
+      src={`${basePath}/icons/footprint.svg`}
       alt="Products"
       width={size}
       height={size}
@@ -35,8 +36,8 @@ export function FootprintsIcon({ className = "w-5 h-5", size = 20 }: IconProps) 
 // Categories Icon
 export function FoldersIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
-    <Image
-      src="/icons/folders.svg"
+    <img
+      src={`${basePath}/icons/folders.svg`}
       alt="Categories"
       width={size}
       height={size}
@@ -48,8 +49,8 @@ export function FoldersIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
 // Orders Icon
 export function HouseIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
-    <Image
-      src="/icons/store.svg"
+    <img
+      src={`${basePath}/icons/store.svg`}
       alt="Orders"
       width={size}
       height={size}
@@ -61,8 +62,8 @@ export function HouseIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
 // Promotions Icon
 export function TagIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
-    <Image
-      src="/icons/coupon.svg"
+    <img
+      src={`${basePath}/icons/coupon.svg`}
       alt="Promotions"
       width={size}
       height={size}
@@ -74,8 +75,8 @@ export function TagIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
 // Customers Icon
 export function PersonIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
-    <Image
-      src="/icons/user.svg"
+    <img
+      src={`${basePath}/icons/user.svg`}
       alt="Customers"
       width={size}
       height={size}
@@ -87,8 +88,8 @@ export function PersonIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
 // Homepage Icon
 export function DocumentIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
-    <Image
-      src="/icons/document.svg"
+    <img
+      src={`${basePath}/icons/document.svg`}
       alt="Homepage"
       width={size}
       height={size}
@@ -100,8 +101,8 @@ export function DocumentIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
 // Pop-ups Icon
 export function PictureIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
-    <Image
-      src="/icons/gallery.svg"
+    <img
+      src={`${basePath}/icons/gallery.svg`}
       alt="Pop-ups"
       width={size}
       height={size}
@@ -113,8 +114,8 @@ export function PictureIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
 // Chatbot Icon
 export function ChatIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
-    <Image
-      src="/icons/chat.svg"
+    <img
+      src={`${basePath}/icons/chat.svg`}
       alt="Chatbot"
       width={size}
       height={size}
@@ -126,8 +127,8 @@ export function ChatIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
 // Search Icon
 export function SearchIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
-    <Image
-      src="/icons/search.svg"
+    <img
+      src={`${basePath}/icons/search.svg`}
       alt="Search"
       width={size}
       height={size}
@@ -139,8 +140,8 @@ export function SearchIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
 // Calendar Icon
 export function CalendarIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
   return (
-    <Image
-      src="/icons/calendar.svg"
+    <img
+      src={`${basePath}/icons/calendar.svg`}
       alt="Calendar"
       width={size}
       height={size}
@@ -152,8 +153,8 @@ export function CalendarIcon({ className = "w-5 h-5", size = 20 }: IconProps) {
 // External Link Icon
 export function ExternalLinkIcon({ className = "w-4 h-4", size = 16 }: IconProps) {
   return (
-    <Image
-      src="/icons/link.svg"
+    <img
+      src={`${basePath}/icons/link.svg`}
       alt="External Link"
       width={size}
       height={size}
