@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: bearfoot-backoffice
+    container_name: backoffice
     restart: unless-stopped
     ports:
       - "3001:3001"
