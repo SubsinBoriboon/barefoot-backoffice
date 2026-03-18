@@ -10,6 +10,7 @@ interface HeaderProps {
 const pageTitles: Record<string, string> = {
   '/': 'Dashboard',
   '/products': 'จัดการสินค้า',
+  '/products/create': 'จัดการสินค้า',
   '/categories': 'หมวดหมู่สินค้า',
   '/categories/new': 'หมวดหมู่สินค้า',
   '/orders': 'จัดการคำสั่งซื้อ',
@@ -23,7 +24,15 @@ const pageTitles: Record<string, string> = {
 
 export default function Header({ onMenuClick }: HeaderProps) {
   const pathname = usePathname();
-  const pageTitle = pageTitles[pathname || '/'] || 'Dashboard';
+  let pageTitle = pageTitles[pathname || '/'];
+  if (!pageTitle) {
+    if (pathname?.startsWith('/products')) pageTitle = 'จัดการสินค้า';
+    else if (pathname?.startsWith('/categories')) pageTitle = 'หมวดหมู่สินค้า';
+    else if (pathname?.startsWith('/orders')) pageTitle = 'จัดการคำสั่งซื้อ';
+    else if (pathname?.startsWith('/promotions')) pageTitle = 'จัดการโปรโมชั่น';
+    else if (pathname?.startsWith('/customers')) pageTitle = 'จัดการลูกค้า';
+    else pageTitle = 'Dashboard';
+  }
 
   return (
     <header className="bg-white border-b border-gray-200 px-4 md:px-6 py-4">

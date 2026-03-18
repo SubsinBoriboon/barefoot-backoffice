@@ -224,8 +224,8 @@ export default function PromotionsPage() {
     <DashboardLayout>
       <div className="p-6 space-y-6 max-w-[1440px] mx-auto font-['Anuphan',sans-serif]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <h1 className="text-[32px] font-bold text-[#101828]">จัดการโปรโมชั่น</h1>
-          <DateRangeFilter 
+          <h1 className="text-[32px] font-bold text-[#101828]"></h1>
+          <DateRangeFilter
             startDate={startDate}
             endDate={endDate}
             onStartDateChange={setStartDate}
@@ -286,8 +286,8 @@ export default function PromotionsPage() {
         {error && (
           <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-600">
             {error}
-            <button 
-              onClick={() => fetchPromotions()} 
+            <button
+              onClick={() => fetchPromotions()}
               className="ml-4 underline hover:no-underline"
             >
               ลองใหม่
@@ -370,11 +370,10 @@ export default function PromotionsPage() {
                         <td className="px-4 py-4 text-sm text-gray-600">{formatDate(promotion.validFrom)}</td>
                         <td className="px-4 py-4 text-sm text-gray-600">{formatDate(promotion.validUntil)}</td>
                         <td className="px-4 py-4">
-                          <span className={`px-2 py-1 rounded text-xs font-medium ${
-                            promotion.isActive 
-                              ? 'bg-green-100 text-green-700' 
+                          <span className={`px-2 py-1 rounded text-xs font-medium ${promotion.isActive
+                              ? 'bg-green-100 text-green-700'
                               : 'bg-gray-100 text-gray-600'
-                          }`}>
+                            }`}>
                             {promotion.isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}
                           </span>
                         </td>
@@ -386,7 +385,7 @@ export default function PromotionsPage() {
                             <Link href={`/promotions/${promotion.id}/edit`} className="text-gray-600 hover:text-gray-900">
                               <EditIcon className="w-5 h-5" />
                             </Link>
-                            <button 
+                            <button
                               onClick={() => handleDelete(promotion.id)}
                               className="text-red-600 hover:text-red-900"
                             >
@@ -420,11 +419,10 @@ export default function PromotionsPage() {
                     <button
                       key={pageNum}
                       onClick={() => handlePageChange(pageNum)}
-                      className={`px-3 py-2 rounded-lg text-sm ${
-                        pageNum === pagination.page
+                      className={`px-3 py-2 rounded-lg text-sm ${pageNum === pagination.page
                           ? 'bg-yellow-500 text-white'
                           : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-                      }`}
+                        }`}
                     >
                       {pageNum}
                     </button>

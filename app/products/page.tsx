@@ -276,8 +276,8 @@ export default function ProductsPage() {
     <DashboardLayout>
       <div className="space-y-6 p-6 max-w-[1440px] mx-auto font-['Anuphan',sans-serif]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <h1 className="text-[32px] font-bold text-[#101828]">จัดการสินค้า</h1>
-          <DateRangeFilter 
+          <h1 className="text-[32px] font-bold text-[#101828]"></h1>
+          <DateRangeFilter
             startDate={startDate}
             endDate={endDate}
             onStartDateChange={setStartDate}
@@ -289,51 +289,46 @@ export default function ProductsPage() {
         <div className="flex gap-2 border-b border-gray-200">
           <button
             onClick={() => setActiveFilter('all')}
-            className={`px-4 py-2 font-medium ${
-              activeFilter === 'all'
+            className={`px-4 py-2 font-medium ${activeFilter === 'all'
                 ? 'border-b-2 border-yellow-500 text-gray-900'
                 : 'text-gray-600 hover:text-gray-900'
-            }`}
+              }`}
           >
             ทั้งหมด {pagination.total}
           </button>
           <button
             onClick={() => setActiveFilter('lowStock')}
-            className={`px-4 py-2 font-medium ${
-              activeFilter === 'lowStock'
+            className={`px-4 py-2 font-medium ${activeFilter === 'lowStock'
                 ? 'border-b-2 border-yellow-500 text-gray-900'
                 : 'text-gray-600 hover:text-gray-900'
-            }`}
+              }`}
           >
             สต็อกใกล้หมด
           </button>
           <button
             onClick={() => setActiveFilter('outOfStock')}
-            className={`px-4 py-2 font-medium ${
-              activeFilter === 'outOfStock'
+            className={`px-4 py-2 font-medium ${activeFilter === 'outOfStock'
                 ? 'border-b-2 border-yellow-500 text-gray-900'
                 : 'text-gray-600 hover:text-gray-900'
-            }`}
+              }`}
           >
             สินค้าหมด
           </button>
           <button
             onClick={() => setActiveFilter('published')}
-            className={`px-4 py-2 font-medium ${
-              activeFilter === 'published'
+            className={`px-4 py-2 font-medium ${activeFilter === 'published'
                 ? 'border-b-2 border-yellow-500 text-gray-900'
                 : 'text-gray-600 hover:text-gray-900'
-            }`}
+              }`}
           >
             เผยแพร่แล้ว
           </button>
           <button
             onClick={() => setActiveFilter('offline')}
-            className={`px-4 py-2 font-medium ${
-              activeFilter === 'offline'
+            className={`px-4 py-2 font-medium ${activeFilter === 'offline'
                 ? 'border-b-2 border-yellow-500 text-gray-900'
                 : 'text-gray-600 hover:text-gray-900'
-            }`}
+              }`}
           >
             สินค้าออฟไลน์
           </button>
@@ -350,11 +345,11 @@ export default function ProductsPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full px-4 py-2 pl-10 rounded-lg border border-gray-300 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-yellow-400"
               />
-              <svg 
-                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" 
-                fill="none" 
-                stroke="currentColor" 
-                viewBox="0 0 24 24" 
+              <svg
+                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
                 xmlns="http://www.w3.org/2000/svg"
               >
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -579,11 +574,10 @@ export default function ProductsPage() {
                     <button
                       key={pageNum}
                       onClick={() => handlePageChange(pageNum)}
-                      className={`px-3 py-2 rounded-lg text-sm ${
-                        pageNum === pagination.page
+                      className={`px-3 py-2 rounded-lg text-sm ${pageNum === pagination.page
                           ? 'bg-yellow-500 text-white'
                           : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-                      }`}
+                        }`}
                     >
                       {pageNum}
                     </button>

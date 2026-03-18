@@ -63,7 +63,7 @@ export default function CustomersPage() {
       const result = await response.json();
       // API returns data as array directly, not data.items
       const users = Array.isArray(result.data) ? result.data : (result.data?.items || []);
-      
+
       // Client-side search filter if API doesn't support it
       let filteredUsers = users;
       if (search) {
@@ -222,8 +222,8 @@ export default function CustomersPage() {
     <DashboardLayout>
       <div className="p-6 space-y-6 max-w-[1440px] mx-auto font-['Anuphan',sans-serif]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <h1 className="text-[32px] font-bold text-[#101828]">จัดการลูกค้า</h1>
-          <DateRangeFilter 
+          <h1 className="text-[32px] font-bold text-[#101828]"></h1>
+          <DateRangeFilter
             startDate={startDate}
             endDate={endDate}
             onStartDateChange={setStartDate}
@@ -393,11 +393,10 @@ export default function CustomersPage() {
                     <button
                       key={pageNum}
                       onClick={() => handlePageChange(pageNum)}
-                      className={`px-3 py-2 rounded-lg text-sm ${
-                        pageNum === pagination.page
+                      className={`px-3 py-2 rounded-lg text-sm ${pageNum === pagination.page
                           ? 'bg-yellow-500 text-white'
                           : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-                      }`}
+                        }`}
                     >
                       {pageNum}
                     </button>

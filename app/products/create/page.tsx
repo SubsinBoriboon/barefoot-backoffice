@@ -51,7 +51,7 @@ export default function CreateProductPage() {
     
     categoryId: '',
     activityIds: [] as number[],
-    insoleThickness: 'medium',
+    insoleThickness: 'MEDIUM',
     status: 'draft',
     
     basePrice: '',
@@ -637,9 +637,9 @@ export default function CreateProductPage() {
                       onChange={handleInputChange}
                       className="w-full h-[36px] pl-[12px] pr-[32px] border border-[#e5e5e5] rounded-[8px] appearance-none focus:outline-none focus:border-[#ffc627] text-gray-500 bg-white"
                     >
-                      <option value="medium">medium</option>
-                      <option value="thin">thin</option>
-                      <option value="thick">thick</option>
+                      <option value="MAXIMUM">MAXIMUM</option>
+                      <option value="MEDIUM">MEDIUM</option>
+                      <option value="MODERATE">MODERATE</option>
                     </select>
                     <ChevronDownIcon className="absolute right-[8px] top-[8px] w-4 h-4 text-gray-500 pointer-events-none" />
                   </div>
