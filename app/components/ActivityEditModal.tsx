@@ -1,5 +1,7 @@
 'use client';
 
+import { withBasePath } from '@/utils/basePath';
+
 import { useState, useEffect, useRef } from 'react';
 
 interface Activity {
@@ -114,7 +116,7 @@ export default function ActivityEditModal({ activity, isOpen, onClose, onSave }:
       const form = new FormData();
       form.append('file', file);
       
-      const res = await fetch('/api/upload', {
+      const res = await fetch(withBasePath('/api/upload'), {
         method: 'POST',
         body: form,
       });

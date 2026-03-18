@@ -1,5 +1,7 @@
 'use client';
 
+import { withBasePath } from '@/utils/basePath';
+
 import { useState, useEffect, useCallback } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import DateRangeFilter from '../components/DateRangeFilter';
@@ -50,7 +52,7 @@ export default function AnalyticsPage() {
         startDate,
         endDate,
       });
-      const response = await fetch(`/api/analytics/dashboard?${params}`, {
+      const response = await fetch(withBasePath(`/api/analytics/dashboard?${params}`), {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch data');

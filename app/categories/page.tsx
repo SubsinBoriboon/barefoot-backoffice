@@ -1,5 +1,7 @@
 'use client';
 
+import { withBasePath } from '@/utils/basePath';
+
 import { useState, useEffect, useCallback } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import CategoryEditModal from '../components/CategoryEditModal';
@@ -53,13 +55,13 @@ export default function CategoriesPage() {
       if (start) params.append('startDate', start);
       if (end) params.append('endDate', end);
 
-      const response = await fetch(`/api/categories?${params}`, {
+      const response = await fetch(withBasePath(`/api/categories?${params}`), {
         credentials: 'include',
       });
 
       if (!response.ok) {
         if (response.status === 401) {
-          window.location.href = '/login';
+          window.location.href = withBasePath('/login');
           return;
         }
         throw new Error('Failed to fetch categories');
@@ -125,7 +127,7 @@ export default function CategoriesPage() {
 
     setDeleteLoading(id);
     try {
-      const response = await fetch(`/api/categories/${id}`, {
+      const response = await fetch(withBasePath(`/api/categories/${id}`), {
         method: 'DELETE',
         credentials: 'include',
       });

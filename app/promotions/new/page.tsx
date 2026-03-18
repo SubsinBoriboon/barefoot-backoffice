@@ -1,5 +1,7 @@
 'use client';
 
+import { withBasePath } from '@/utils/basePath';
+
 import DashboardLayout from '../../components/DashboardLayout';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -51,7 +53,7 @@ export default function NewPromotionPage() {
         isActive: formData.isActive,
       };
 
-      const response = await fetch('/api/promotions', {
+      const response = await fetch(withBasePath('/api/promotions'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

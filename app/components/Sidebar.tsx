@@ -16,6 +16,7 @@ import {
   ChatIcon,
   ExternalLinkIcon,
 } from './icons';
+import { withBasePath } from '@/utils/basePath';
 
 interface MenuItem {
   name: string;
@@ -66,7 +67,7 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }: SidebarPr
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        const res = await fetch('/api/auth/me');
+        const res = await fetch(withBasePath('/api/auth/me'));
         if (res.ok) {
           const data = await res.json();
           setUser(data.user);
@@ -81,7 +82,7 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }: SidebarPr
 
   const handleLogout = async () => {
     try {
-      const res = await fetch('/api/auth/logout', {
+      const res = await fetch(withBasePath('/api/auth/logout'), {
         method: 'POST',
       });
       if (res.ok) {

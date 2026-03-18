@@ -1,5 +1,7 @@
 'use client';
 
+import { withBasePath } from '@/utils/basePath';
+
 import { useState, useEffect, useCallback } from 'react';
 import Input from './ui/Input';
 import Button from './ui/Button';
@@ -48,7 +50,7 @@ export default function VariantManageModal({ isOpen, productId, onClose, onSucce
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`/api/products/${productId}`, { credentials: 'include' });
+      const response = await fetch(withBasePath(`/api/products/${productId}`), { credentials: 'include' });
       if (!response.ok) throw new Error('Failed to fetch product');
       const data = await response.json();
       setProduct(data.data);
@@ -73,7 +75,7 @@ export default function VariantManageModal({ isOpen, productId, onClose, onSucce
     setError(null);
 
     try {
-      const response = await fetch(`/api/products/${productId}/variants`, {
+      const response = await fetch(withBasePath(`/api/products/${productId}/variants`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -115,7 +117,7 @@ export default function VariantManageModal({ isOpen, productId, onClose, onSucce
     if (!confirm('ต้องการลบ variant นี้หรือไม่?')) return;
 
     try {
-      const response = await fetch(`/api/products/${productId}/variants/${variantId}`, {
+      const response = await fetch(withBasePath(`/api/products/${productId}/variants/${variantId}`), {
         method: 'DELETE',
         credentials: 'include',
       });

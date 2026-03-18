@@ -1,5 +1,7 @@
 'use client';
 
+import { withBasePath } from '@/utils/basePath';
+
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import DashboardLayout from '../components/DashboardLayout';
@@ -36,7 +38,7 @@ export default function HomepagePage() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch('/api/banners', {
+      const response = await fetch(withBasePath('/api/banners'), {
         credentials: 'include',
       });
 
@@ -91,7 +93,7 @@ export default function HomepagePage() {
     setError(null);
 
     try {
-      const response = await fetch('/api/banners', {
+      const response = await fetch(withBasePath('/api/banners'), {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -120,7 +122,7 @@ export default function HomepagePage() {
     if (!confirm('คุณต้องการลบ banner นี้หรือไม่?')) return;
 
     try {
-      const response = await fetch(`/api/banners/${id}`, {
+      const response = await fetch(withBasePath(`/api/banners/${id}`), {
         method: 'DELETE',
         credentials: 'include',
       });
@@ -138,7 +140,7 @@ export default function HomepagePage() {
 
   const handleToggleActive = async (banner: Banner) => {
     try {
-      const response = await fetch(`/api/banners/${banner.id}`, {
+      const response = await fetch(withBasePath(`/api/banners/${banner.id}`), {
         method: 'PUT',
         credentials: 'include',
         headers: {

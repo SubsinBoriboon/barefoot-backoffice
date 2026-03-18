@@ -1,5 +1,7 @@
 'use client';
 
+import { withBasePath } from '@/utils/basePath';
+
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import DashboardLayout from '../../components/DashboardLayout';
@@ -68,7 +70,7 @@ export default function NewCategoryPage() {
         const uploadFormData = new FormData();
         uploadFormData.append('file', imageFile);
         
-        const res = await fetch('/api/upload', {
+        const res = await fetch(withBasePath('/api/upload'), {
           method: 'POST',
           body: uploadFormData,
         });
@@ -85,7 +87,7 @@ export default function NewCategoryPage() {
         imgUrl,
       };
 
-      const response = await fetch('/api/categories', {
+      const response = await fetch(withBasePath('/api/categories'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

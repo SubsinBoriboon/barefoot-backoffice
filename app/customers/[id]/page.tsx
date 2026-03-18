@@ -1,5 +1,7 @@
 'use client';
 
+import { withBasePath } from '@/utils/basePath';
+
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import DashboardLayout from '../../components/DashboardLayout';
@@ -60,7 +62,7 @@ export default function CustomerDetailPage() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`/api/users/${customerId}`, {
+      const response = await fetch(withBasePath(`/api/users/${customerId}`), {
         credentials: 'include',
       });
 
@@ -114,7 +116,7 @@ export default function CustomerDetailPage() {
     setError(null);
 
     try {
-      const response = await fetch(`/api/users/${customerId}`, {
+      const response = await fetch(withBasePath(`/api/users/${customerId}`), {
         method: 'PUT',
         credentials: 'include',
         headers: {

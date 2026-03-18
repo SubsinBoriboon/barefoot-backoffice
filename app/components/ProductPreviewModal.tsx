@@ -1,5 +1,7 @@
 'use client';
 
+import { withBasePath } from '@/utils/basePath';
+
 import { useState, useEffect } from 'react';
 
 interface Category {
@@ -68,7 +70,7 @@ export default function ProductPreviewModal({ isOpen, productId, onClose, onEdit
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`/api/products/${id}`, {
+      const response = await fetch(withBasePath(`/api/products/${id}`), {
         credentials: 'include',
       });
 

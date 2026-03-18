@@ -1,5 +1,7 @@
 'use client';
 
+import { withBasePath } from '@/utils/basePath';
+
 import { useState, useEffect } from 'react';
 import Input from './ui/Input';
 import Button from './ui/Button';
@@ -60,7 +62,7 @@ export default function AddProductModal({ isOpen, onClose, onSuccess }: AddProdu
 
   const fetchCategories = async () => {
     try {
-      const response = await fetch('/api/categories', {
+      const response = await fetch(withBasePath('/api/categories'), {
         credentials: 'include',
       });
       if (response.ok) {
@@ -116,7 +118,7 @@ export default function AddProductModal({ isOpen, onClose, onSuccess }: AddProdu
         },
       ];
 
-      const response = await fetch('/api/products', {
+      const response = await fetch(withBasePath('/api/products'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

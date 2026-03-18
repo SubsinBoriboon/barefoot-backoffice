@@ -1,5 +1,7 @@
 'use client';
 
+import { withBasePath } from '@/utils/basePath';
+
 import { useState, useEffect } from 'react';
 import Input from './ui/Input';
 import Button from './ui/Button';
@@ -74,7 +76,7 @@ export default function ProductEditModal({ isOpen, productId, onClose, onSuccess
 
   const fetchCategories = async () => {
     try {
-      const response = await fetch('/api/categories', { credentials: 'include' });
+      const response = await fetch(withBasePath('/api/categories'), { credentials: 'include' });
       if (response.ok) {
         const data = await response.json();
         setCategories(data.data || []);
@@ -88,7 +90,7 @@ export default function ProductEditModal({ isOpen, productId, onClose, onSuccess
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`/api/products/${id}`, { credentials: 'include' });
+      const response = await fetch(withBasePath(`/api/products/${id}`), { credentials: 'include' });
 
       if (!response.ok) {
         throw new Error('Failed to fetch product');
@@ -155,7 +157,7 @@ export default function ProductEditModal({ isOpen, productId, onClose, onSuccess
         },
       ];
 
-      const response = await fetch(`/api/products/${productId}`, {
+      const response = await fetch(withBasePath(`/api/products/${productId}`), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
