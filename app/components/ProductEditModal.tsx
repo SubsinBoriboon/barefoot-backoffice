@@ -76,7 +76,7 @@ export default function ProductEditModal({ isOpen, productId, onClose, onSuccess
 
   const fetchCategories = async () => {
     try {
-      const response = await fetch(withBasePath('/api/categories'), { credentials: 'include' });
+      const response = await fetch('/api/categories', { credentials: 'include' });
       if (response.ok) {
         const data = await response.json();
         setCategories(data.data || []);

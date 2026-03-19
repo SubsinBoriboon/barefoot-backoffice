@@ -89,8 +89,8 @@ export default function CreateProductPage() {
     const fetchData = async () => {
       try {
         const [catRes, actRes] = await Promise.all([
-          fetch(withBasePath('/api/categories'), { credentials: 'include' }),
-          fetch(withBasePath('/api/activities'), { credentials: 'include' })
+          fetch('/api/categories', { credentials: 'include' }),
+          fetch('/api/activities', { credentials: 'include' })
         ]);
 
         if (catRes.ok) {
@@ -246,7 +246,7 @@ export default function CreateProductPage() {
             const uploadFormData = new FormData();
             uploadFormData.append('file', file);
             
-            const res = await fetch(withBasePath('/api/upload'), {
+            const res = await fetch('/api/upload', {
               method: 'POST',
               body: uploadFormData,
             });
@@ -311,7 +311,7 @@ export default function CreateProductPage() {
         images: uploadedImages
       };
 
-      const response = await fetch(withBasePath('/api/products'), {
+      const response = await fetch('/api/products', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

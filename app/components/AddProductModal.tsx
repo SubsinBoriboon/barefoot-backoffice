@@ -62,7 +62,7 @@ export default function AddProductModal({ isOpen, onClose, onSuccess }: AddProdu
 
   const fetchCategories = async () => {
     try {
-      const response = await fetch(withBasePath('/api/categories'), {
+      const response = await fetch('/api/categories', {
         credentials: 'include',
       });
       if (response.ok) {
@@ -118,7 +118,7 @@ export default function AddProductModal({ isOpen, onClose, onSuccess }: AddProdu
         },
       ];
 
-      const response = await fetch(withBasePath('/api/products'), {
+      const response = await fetch('/api/products', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
