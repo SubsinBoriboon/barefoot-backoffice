@@ -269,7 +269,7 @@ export default function ProductsPage() {
     <DashboardLayout>
       <div className="space-y-6 p-6 max-w-[1440px] mx-auto font-['Anuphan',sans-serif]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <h1 className="text-[32px] font-bold text-[#101828]">จัดการสินค้า</h1>
+          <h5 className="text-[32px] font-bold text-[#101828]">เเสดงรายการสินค้า</h5>
           <DateRangeFilter
             startDate={startDate}
             endDate={endDate}

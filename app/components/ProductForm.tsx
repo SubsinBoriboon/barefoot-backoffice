@@ -45,6 +45,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(mode !== 'create' && !initialData);
   const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'th' | 'en'>('th');
 
   // Master data
   const [categories, setCategories] = useState<Category[]>([]);
@@ -403,246 +404,270 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
         <div className="max-w-[1200px] mx-auto flex flex-col gap-[24px]">
 
           <div className="flex items-center justify-between">
-            <h1 className="text-[24px] font-bold text-[#1a1c21]">{title}</h1>
+            <h1 className="text-[28px] font-bold text-[#1a1c21]">{title}</h1>
           </div>
 
-          <div className="w-full flex flex-col md:flex-row gap-[24px]">
+          <div className="w-full flex flex-col lg:flex-row gap-[24px]">
             {/* Left Column */}
             <div className="flex-1 flex flex-col gap-[24px]">
 
-              <div className="bg-white border border-[#e0e2e7] rounded-[8px] p-[24px] shadow-sm">
-                <h2 className="text-[20px] font-semibold text-[#1a1c21] mb-[12px]">ข้อมูลทั่วไป</h2>
-                <div className="flex flex-col gap-[20px]">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-[20px]">
-                    <div className="flex flex-col gap-[4px]">
-                      <label className="text-[16px] text-[#0a0a0a] font-medium flex items-center gap-2">
-                        <span>ชื่อสินค้า (ภาษาไทย)</span>
-                        {!isView && <span className="text-red-500 font-bold">*</span>}
+              <div className="bg-white border border-[#e0e2e7] rounded-[12px] overflow-hidden shadow-sm transition-shadow hover:shadow-md">
+                <div className="border-b border-[#f0f1f3] px-[24px] py-[16px] flex items-center justify-between bg-[#fafbfc]">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-yellow-400/10 flex items-center justify-center">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#eab308" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                      </svg>
+                    </div>
+                    <h2 className="text-[18px] font-bold text-[#1a1c21]">ข้อมูลพื้นฐาน</h2>
+                  </div>
+                  
+                  <div className="flex bg-[#f1f2f4] p-1 rounded-lg">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('th')}
+                      className={`px-4 py-1.5 rounded-md text-sm font-semibold transition-all ${activeTab === 'th' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+                    >
+                      TH
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('en')}
+                      className={`px-4 py-1.5 rounded-md text-sm font-semibold transition-all ${activeTab === 'en' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+                    >
+                      EN
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-[24px] space-y-6">
+                  {/* Localized Fields Wrapper */}
+                  <div className="space-y-6 animate-in fade-in slide-in-from-top-1 duration-300">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[14px] text-[#344054] font-semibold flex items-center gap-1.5">
+                        ชื่อสินค้า ({activeTab === 'th' ? 'ภาษาไทย' : 'English'})
+                        {!isView && <span className="text-red-500">*</span>}
                       </label>
                       <input
                         type="text"
-                        name="name_th"
-                        value={formData.name_th}
+                        name={activeTab === 'th' ? "name_th" : "name_en"}
+                        value={activeTab === 'th' ? formData.name_th : formData.name_en}
                         onChange={handleInputChange}
                         disabled={isView}
-                        className="w-full h-[36px] px-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] focus:outline-none focus:border-[#ffc627] disabled:bg-gray-50"
+                        placeholder={activeTab === 'th' ? "เช่น รองเท้าแตะสุขภาพ" : "e.g. Health Sandal"}
+                        className="w-full h-[44px] px-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[16px] shadow-sm transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb] disabled:text-[#667085]"
                         required={!isView}
                       />
                     </div>
-                    <div className="flex flex-col gap-[4px]">
-                      <label className="text-[16px] text-[#0a0a0a] font-medium flex items-center gap-2">
-                        <span>Product Name (English)</span>
-                        {!isView && <span className="text-red-500 font-bold">*</span>}
-                      </label>
-                      <input
-                        type="text"
-                        name="name_en"
-                        value={formData.name_en}
-                        onChange={handleInputChange}
-                        disabled={isView}
-                        className="w-full h-[36px] px-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] focus:outline-none focus:border-[#ffc627] disabled:bg-gray-50"
-                        required={!isView}
-                      />
-                    </div>
-                  </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-[20px]">
-                    <div className="flex flex-col gap-[4px]">
-                      <label className="text-[16px] text-[#0a0a0a] font-medium">รายละเอียดสินค้า (ภาษาไทย)</label>
-                      <textarea
-                        name="descriptionFeel_th"
-                        placeholder="ความรู้สึกเมื่อสวมใส่..."
-                        value={formData.descriptionFeel_th}
-                        onChange={handleInputChange}
-                        disabled={isView}
-                        className="w-full h-[100px] p-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] resize-y focus:outline-none focus:border-[#ffc627] disabled:bg-gray-50"
-                      />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[14px] text-[#344054] font-semibold">ความรู้สึกเมื่อสวมใส่</label>
+                        <textarea
+                          name={activeTab === 'th' ? "descriptionFeel_th" : "descriptionFeel_en"}
+                          value={activeTab === 'th' ? formData.descriptionFeel_th : formData.descriptionFeel_en}
+                          onChange={handleInputChange}
+                          disabled={isView}
+                          placeholder={activeTab === 'th' ? "นุ่มสบาย เหมือนเดินบนปุยเมฆ..." : "Soft and comfortable..."}
+                          className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] shadow-sm resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[14px] text-[#344054] font-semibold">คุณสมบัติเฉพาะ</label>
+                        <textarea
+                          name={activeTab === 'th' ? "descriptionSpecs_th" : "descriptionSpecs_en"}
+                          value={activeTab === 'th' ? formData.descriptionSpecs_th : formData.descriptionSpecs_en}
+                          onChange={handleInputChange}
+                          disabled={isView}
+                          placeholder={activeTab === 'th' ? "วัสดุ EVA เกรดพรีเมียม..." : "Premium EVA material..."}
+                          className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] shadow-sm resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
+                        />
+                      </div>
                     </div>
-                    <div className="flex flex-col gap-[4px]">
-                      <label className="text-[16px] text-[#0a0a0a] font-medium">Product Description (English)</label>
-                      <textarea
-                        name="descriptionFeel_en"
-                        placeholder="Feel when wearing..."
-                        value={formData.descriptionFeel_en}
-                        onChange={handleInputChange}
-                        disabled={isView}
-                        className="w-full h-[100px] p-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] resize-y focus:outline-none focus:border-[#ffc627] disabled:bg-gray-50"
-                      />
-                    </div>
-                  </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-[20px]">
-                    <div className="flex flex-col gap-[4px]">
-                      <label className="text-[16px] text-[#0a0a0a] font-medium">คุณสมบัติเฉพาะ (ภาษาไทย)</label>
-                      <textarea
-                        name="descriptionSpecs_th"
-                        placeholder="วัสดุ, นวัตกรรม..."
-                        value={formData.descriptionSpecs_th}
-                        onChange={handleInputChange}
-                        disabled={isView}
-                        className="w-full h-[100px] p-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] resize-y focus:outline-none focus:border-[#ffc627] disabled:bg-gray-50"
-                      />
-                    </div>
-                    <div className="flex flex-col gap-[4px]">
-                      <label className="text-[16px] text-[#0a0a0a] font-medium">Technical Specs (English)</label>
-                      <textarea
-                        name="descriptionSpecs_en"
-                        placeholder="Materials, Innovation..."
-                        value={formData.descriptionSpecs_en}
-                        onChange={handleInputChange}
-                        disabled={isView}
-                        className="w-full h-[100px] p-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] resize-y focus:outline-none focus:border-[#ffc627] disabled:bg-gray-50"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-[20px]">
-                    <div className="flex flex-col gap-[4px]">
-                      <label className="text-[16px] text-[#0a0a0a] font-medium">ประโยชน์ที่ได้รับ (ภาษาไทย)</label>
-                      <textarea
-                        name="descriptionBenefits_th"
-                        placeholder="ทำไมควรเลือกคู่นี้..."
-                        value={formData.descriptionBenefits_th}
-                        onChange={handleInputChange}
-                        disabled={isView}
-                        className="w-full h-[100px] p-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] resize-y focus:outline-none focus:border-[#ffc627] disabled:bg-gray-50"
-                      />
-                    </div>
-                    <div className="flex flex-col gap-[4px]">
-                      <label className="text-[16px] text-[#0a0a0a] font-medium">Key Benefits (English)</label>
-                      <textarea
-                        name="descriptionBenefits_en"
-                        placeholder="Why choose this pair..."
-                        value={formData.descriptionBenefits_en}
-                        onChange={handleInputChange}
-                        disabled={isView}
-                        className="w-full h-[100px] p-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] resize-y focus:outline-none focus:border-[#ffc627] disabled:bg-gray-50"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-[20px]">
-                    <div className="flex flex-col gap-[4px]">
-                      <label className="text-[16px] text-[#0a0a0a] font-medium">การดูแลรักษา (ภาษาไทย)</label>
-                      <textarea
-                        name="descriptionCare_th"
-                        placeholder="วิธีทำความสะอาด..."
-                        value={formData.descriptionCare_th}
-                        onChange={handleInputChange}
-                        disabled={isView}
-                        className="w-full h-[100px] p-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] resize-y focus:outline-none focus:border-[#ffc627] disabled:bg-gray-50"
-                      />
-                    </div>
-                    <div className="flex flex-col gap-[4px]">
-                      <label className="text-[16px] text-[#0a0a0a] font-medium">Care Instructions (English)</label>
-                      <textarea
-                        name="descriptionCare_en"
-                        placeholder="How to clean..."
-                        value={formData.descriptionCare_en}
-                        onChange={handleInputChange}
-                        disabled={isView}
-                        className="w-full h-[100px] p-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] resize-y focus:outline-none focus:border-[#ffc627] disabled:bg-gray-50"
-                      />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[14px] text-[#344054] font-semibold">ประโยชน์ที่ได้รับ</label>
+                        <textarea
+                          name={activeTab === 'th' ? "descriptionBenefits_th" : "descriptionBenefits_en"}
+                          value={activeTab === 'th' ? formData.descriptionBenefits_th : formData.descriptionBenefits_en}
+                          onChange={handleInputChange}
+                          disabled={isView}
+                          placeholder={activeTab === 'th' ? "ช่วยลดแรงกดทับที่ส้นเท้า..." : "Reduces heel pressure..."}
+                          className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] shadow-sm resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[14px] text-[#344054] font-semibold">การดูแลรักษา</label>
+                        <textarea
+                          name={activeTab === 'th' ? "descriptionCare_th" : "descriptionCare_en"}
+                          value={activeTab === 'th' ? formData.descriptionCare_th : formData.descriptionCare_en}
+                          onChange={handleInputChange}
+                          disabled={isView}
+                          placeholder={activeTab === 'th' ? "เช็ดด้วยผ้าชุบน้ำหมาดๆ..." : "Wipe with a damp cloth..."}
+                          className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] shadow-sm resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="bg-white border border-[#e0e2e7] rounded-[8px] p-[24px] shadow-sm">
-                <div className="flex justify-between items-center mb-[16px]">
-                  <h2 className="text-[20px] font-semibold text-[#1a1c21]">ตัวเลือกสินค้า จำแนกตามสี</h2>
+              <div className="bg-white border border-[#e0e2e7] rounded-[12px] overflow-hidden shadow-sm transition-shadow hover:shadow-md">
+                <div className="border-b border-[#f0f1f3] px-[24px] py-[16px] flex items-center justify-between bg-[#fafbfc]">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6366f1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+                        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+                      </svg>
+                    </div>
+                    <h2 className="text-[18px] font-bold text-[#1a1c21]">ตัวเลือกสินค้าตามสี</h2>
+                  </div>
                   {!isView && (
-                    <button type="button" onClick={addColorGroup} className="text-[#ffc627] font-semibold flex items-center gap-1">
-                      + เพิ่มสีใหม่
+                    <button 
+                      type="button" 
+                      onClick={addColorGroup} 
+                      className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-bold text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors"
+                    >
+                      <span className="text-lg">+</span> เพิ่มสีใหม่
                     </button>
                   )}
                 </div>
 
-                <div className="flex flex-col gap-[24px]">
+                <div className="p-[24px] flex flex-col gap-[32px]">
                   {colorGroups.map((group, groupIndex) => (
-                    <div key={group.id} className="border border-[#e0e2e7] rounded-[8px] p-[20px] relative">
+                    <div key={group.id} className="bg-[#f9fafb]/50 border border-[#e0e2e7] rounded-[12px] p-[20px] relative group/card transition-all hover:border-yellow-400 hover:bg-white">
                       {!isView && (
-                        <button type="button" onClick={() => removeColorGroup(group.id)} className="absolute top-4 right-4 text-red-400 hover:text-red-600">
+                        <button 
+                          type="button" 
+                          onClick={() => removeColorGroup(group.id)} 
+                          className="absolute top-4 right-4 p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                          title="ลบตัวเลือกสีนี้"
+                        >
                           <TrashIcon className="w-5 h-5" />
                         </button>
                       )}
 
-                      <div className="flex flex-col gap-[16px]">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="flex flex-col gap-1">
-                            <label className="text-sm font-medium">ชื่อสี *</label>
-                            <input
-                              type="text"
-                              value={group.colorName}
-                              onChange={(e) => updateColorGroupName(group.id, e.target.value)}
-                              disabled={isView}
-                              className="w-full h-[36px] px-3 border border-gray-200 rounded-lg disabled:bg-gray-50"
-                              required={!isView}
-                            />
+                      <div className="flex flex-col gap-6">
+                        <div className="max-w-[400px]">
+                          <label className="text-[14px] font-semibold text-[#344054] mb-1.5 block">ชื่อสี / รุ่น (เช่น Black, White Crimson) *</label>
+                          <input
+                            type="text"
+                            value={group.colorName}
+                            onChange={(e) => updateColorGroupName(group.id, e.target.value)}
+                            disabled={isView}
+                            placeholder="ระบุชื่อสีของสินค้า"
+                            className="w-full h-[40px] px-3 bg-white border border-[#d0d5dd] rounded-lg shadow-sm focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 transition-all disabled:bg-[#f9fafb]"
+                            required={!isView}
+                          />
+                        </div>
+
+                        <div className="space-y-4">
+                          <label className="text-[14px] font-semibold text-[#344054]">ขนาดและจำนวนสต็อก</label>
+                          <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                            <table className="w-full text-left">
+                              <thead className="bg-gray-50 border-b border-gray-200">
+                                <tr>
+                                  <th className="px-4 py-2 text-[12px] font-bold text-gray-500 uppercase tracking-wider">ขนาด *</th>
+                                  <th className="px-4 py-2 text-[12px] font-bold text-gray-500 uppercase tracking-wider">สต็อก *</th>
+                                  <th className="px-4 py-2 text-[12px] font-bold text-gray-500 uppercase tracking-wider">SKU / รหัสสินค้า</th>
+                                  {!isView && <th className="px-4 py-2 w-[50px]"></th>}
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-gray-100">
+                                {group.sizes.map((size) => (
+                                  <tr key={size.id} className="group/row bg-white hover:bg-gray-50/50 transition-colors">
+                                    <td className="px-4 py-3">
+                                      <input
+                                        type="text"
+                                        value={size.size}
+                                        onChange={(e) => updateSizeInGroup(group.id, size.id, 'size', e.target.value)}
+                                        disabled={isView}
+                                        placeholder="เช่น 39, M, 10US"
+                                        className="w-full h-[32px] px-2 bg-transparent border-transparent border-b border-gray-100 focus:border-yellow-400 focus:outline-none transition-colors disabled:bg-transparent"
+                                        required={!isView}
+                                      />
+                                    </td>
+                                    <td className="px-4 py-3">
+                                      <input
+                                        type="number"
+                                        value={size.stock}
+                                        onChange={(e) => updateSizeInGroup(group.id, size.id, 'stock', e.target.value)}
+                                        disabled={isView}
+                                        placeholder="0"
+                                        className="w-full h-[32px] px-2 bg-transparent border-transparent border-b border-gray-100 focus:border-yellow-400 focus:outline-none transition-colors disabled:bg-transparent"
+                                        required={!isView}
+                                      />
+                                    </td>
+                                    <td className="px-4 py-3">
+                                      <input
+                                        type="text"
+                                        value={size.sku}
+                                        onChange={(e) => updateSizeInGroup(group.id, size.id, 'sku', e.target.value)}
+                                        disabled={isView}
+                                        placeholder="ถ้าไม่มีจะใช้ SKU หลัก"
+                                        className="w-full h-[32px] px-2 bg-transparent border-transparent border-b border-gray-100 focus:border-yellow-400 focus:outline-none transition-colors disabled:bg-transparent text-sm font-mono"
+                                      />
+                                    </td>
+                                    {!isView && (
+                                      <td className="px-4 py-3 text-right">
+                                        {group.sizes.length > 1 && (
+                                          <button 
+                                            type="button" 
+                                            onClick={() => removeSizeFromGroup(group.id, size.id)} 
+                                            className="p-1 text-gray-300 hover:text-red-500 opacity-0 group-hover/row:opacity-100 transition-opacity"
+                                          >
+                                            ✕
+                                          </button>
+                                        )}
+                                      </td>
+                                    )}
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                            {!isView && (
+                              <div className="p-2 bg-gray-50/50">
+                                <button 
+                                  type="button" 
+                                  onClick={() => addSizeToGroup(group.id)} 
+                                  className="w-full py-2 flex items-center justify-center gap-1.5 text-sm font-bold text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50 rounded-md transition-all border border-dashed border-yellow-200"
+                                >
+                                  <span>+</span> เพิ่มขนาดเพิ่มเติม
+                                </button>
+                              </div>
+                            )}
                           </div>
                         </div>
 
-                        <div className="space-y-3">
-                          <label className="text-sm font-medium">ขนาดและสต็อก</label>
-                          {group.sizes.map((size) => (
-                            <div key={size.id} className="flex flex-wrap gap-3 items-end">
-                              <div className="flex-1 min-w-[80px]">
-                                <label className="text-xs text-gray-500">ขนาด *</label>
-
-                                <input
-                                  type="text"
-                                  value={size.size}
-                                  onChange={(e) => updateSizeInGroup(group.id, size.id, 'size', e.target.value)}
-                                  disabled={isView}
-                                  className="w-full h-[36px] px-3 border border-gray-200 rounded-lg disabled:bg-gray-50"
-                                  required={!isView}
-                                />
-                              </div>
-                              <div className="flex-1 min-w-[80px]">
-                                <label className="text-xs text-gray-500">สต็อก *</label>
-                                <input
-                                  type="number"
-                                  value={size.stock}
-                                  onChange={(e) => updateSizeInGroup(group.id, size.id, 'stock', e.target.value)}
-                                  disabled={isView}
-                                  className="w-full h-[36px] px-3 border border-gray-200 rounded-lg disabled:bg-gray-50"
-                                  required={!isView}
-                                />
-                              </div>
-                              <div className="flex-[2] min-w-[150px]">
-                                <label className="text-xs text-gray-500">SKU</label>
-                                <input
-                                  type="text"
-                                  value={size.sku}
-                                  onChange={(e) => updateSizeInGroup(group.id, size.id, 'sku', e.target.value)}
-                                  disabled={isView}
-                                  className="w-full h-[36px] px-3 border border-gray-200 rounded-lg disabled:bg-gray-50"
-                                />
-                              </div>
-                              {!isView && group.sizes.length > 1 && (
-                                <button type="button" onClick={() => removeSizeFromGroup(group.id, size.id)} className="p-2 text-red-400">✕</button>
-                              )}
-                            </div>
-                          ))}
-                          {!isView && (
-                            <button type="button" onClick={() => addSizeToGroup(group.id)} className="text-sm text-yellow-600 font-medium">+ เพิ่มขนาด</button>
-                          )}
-                        </div>
-
-                        <div className="mt-4">
-                          <label className="text-sm font-medium">รูปภาพสินค้า *</label>
-                          <div className="grid grid-cols-4 sm:grid-cols-6 gap-3 mt-2">
+                        <div>
+                          <label className="text-[14px] font-semibold text-[#344054] mb-3 block">รูปภาพสินค้าสำหรับสีนี้ (อย่างน้อย 1 รูป) *</label>
+                          <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-4">
                             {group.imagePreviews.map((preview, i) => (
-                              <div key={i} className="relative aspect-square border border-gray-100 rounded-lg overflow-hidden group">
+                              <div key={i} className="relative aspect-square border-2 border-gray-100 rounded-xl overflow-hidden group/img shadow-sm hover:shadow-md transition-all">
                                 <img src={preview} className="w-full h-full object-cover" alt="" />
                                 {!isView && (
-                                  <button type="button" onClick={() => removeColorImage(group.id, i)} className="absolute top-1 right-1 bg-black/50 text-white rounded-full w-5 h-5 flex items-center justify-center text-[10px] opacity-0 group-hover:opacity-100 transition-opacity">✕</button>
+                                  <button 
+                                    type="button" 
+                                    onClick={() => removeColorImage(group.id, i)} 
+                                    className="absolute top-1.5 right-1.5 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center shadow-lg transform scale-0 group-hover/img:scale-100 transition-transform hover:bg-red-600"
+                                  >
+                                    <span className="text-xs">✕</span>
+                                  </button>
                                 )}
                               </div>
                             ))}
                             {!isView && (
-                              <label className="aspect-square border-2 border-dashed border-gray-200 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50 transition">
-                                <span className="text-2xl text-gray-400">+</span>
+                              <label className="aspect-square border-2 border-dashed border-[#eaecf0] rounded-xl flex flex-col items-center justify-center cursor-pointer bg-white hover:bg-[#f9fafb] hover:border-yellow-400 transition-all group/upload">
+                                <div className="p-2 bg-gray-50 rounded-lg group-hover/upload:bg-yellow-50 transition-colors">
+                                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#667085" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="group-hover/upload:stroke-yellow-600 transition-colors">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                    <polyline points="17 8 12 3 7 8" />
+                                    <line x1="12" y1="3" x2="12" y2="15" />
+                                  </svg>
+                                </div>
+                                <span className="text-[12px] font-bold text-gray-500 mt-2">อัปโหลด</span>
                                 <input type="file" multiple accept="image/*" className="hidden" onChange={(e) => handleColorImageChange(group.id, e)} />
                               </label>
                             )}
@@ -651,71 +676,109 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                       </div>
                     </div>
                   ))}
+
+                  {colorGroups.length === 0 && (
+                    <div className="text-center py-12 border-2 border-dashed border-gray-100 rounded-2xl bg-gray-50/50">
+                      <p className="text-gray-500">ยังไม่มีตัวเลือกสินค้า คลิก "เพิ่มสีใหม่" เพื่อเริ่มปรับแต่ง</p>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
 
-            {/* Right Column */}
-            <div className="w-full md:w-[320px] flex flex-col gap-[24px]">
-              <div className="bg-white border border-[#e0e2e7] rounded-[8px] p-[24px] shadow-sm">
-                <h2 className="text-[18px] font-semibold text-[#1a1c21] mb-[16px]">ประเภทและสถานะ</h2>
-                <div className="space-y-4">
-                  <div>
-                    <label className="text-sm font-medium">หมวดหมู่สินค้า
-                      {!isView && <span className="text-red-500 font-bold">*</span>}
-                    </label>
-                    <div className="relative mt-1">
-                      <select
-                        name="categoryId"
-                        value={formData.categoryId}
-                        onChange={handleInputChange}
-                        disabled={isView}
-                        className="w-full h-[36px] pl-3 pr-8 border border-gray-200 rounded-lg appearance-none bg-white focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:bg-gray-50 text-sm"
-                        required={!isView}
-                      >
-                        <option value="">เลือกหมวดหมู่</option>
-                        {categories.map(cat => (
-                          <option key={cat.id} value={cat.id}>{cat.name}</option>
-                        ))}
-                      </select>
-                      <ChevronDownIcon className="absolute right-2 top-2 w-4 h-4 text-gray-400 pointer-events-none" />
-                    </div>
+            {/* Right Column (Metadata) */}
+            <div className="w-full lg:w-[360px] flex flex-col gap-[24px]">
+              <div className="bg-white border border-[#e0e2e7] rounded-[12px] overflow-hidden shadow-sm transition-shadow hover:shadow-md sticky top-[16px]">
+                <div className="border-b border-[#f0f1f3] px-[20px] py-[16px] flex items-center gap-2 bg-[#fafbfc]">
+                  <div className="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 20V10" />
+                      <path d="M18 20V4" />
+                      <path d="M6 20v-4" />
+                    </svg>
                   </div>
+                  <h2 className="text-[18px] font-bold text-[#1a1c21]">การจัดการข้อมูล</h2>
+                </div>
 
-                  <div>
-                    <label className="text-sm font-medium">ราคา
-                      {!isView && <span className="text-red-500 font-bold">*</span>}
-                    </label>
-                    <input
-                      type="text"
-                      name="basePrice"
-                      value={formData.basePrice ? Number(formData.basePrice).toLocaleString() : ''}
-                      onChange={handleInputChange}
-                      disabled={isView}
-                      className="w-full h-[36px] px-3 mt-1 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:bg-gray-50 text-sm"
-                      required={!isView}
-                    />
-                  </div>
-
-                  {!hideStatusSelector && (
-                    <div>
-                      <label className="text-sm font-medium">สถานะสินค้า</label>
-                      <div className="relative mt-1">
+                <div className="p-[20px] space-y-6">
+                  <div className="space-y-4">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[14px] font-semibold text-[#344054] flex items-center gap-1.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                        หมวดหมู่สินค้า
+                        {!isView && <span className="text-red-500">*</span>}
+                      </label>
+                      <div className="relative">
                         <select
-                          name="status"
-                          value={formData.status}
+                          name="categoryId"
+                          value={formData.categoryId}
                           onChange={handleInputChange}
                           disabled={isView}
-                          className="w-full h-[36px] pl-3 pr-8 border border-gray-200 rounded-lg appearance-none bg-white focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:bg-gray-50 text-sm"
+                          className="w-full h-[40px] pl-3 pr-10 border border-[#d0d5dd] rounded-lg appearance-none bg-white focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb] text-sm font-medium text-[#1a1c21] transition-all"
+                          required={!isView}
                         >
-                          <option value="DRAFT">ฉบับร่าง</option>
-                          <option value="PUBLISHED">เผยแพร่แล้ว</option>
-                          <option value="OFFLINE">สินค้าออฟไลน์</option>
+                          <option value="">เลือกหมวดหมู่</option>
+                          {categories.map(cat => (
+                            <option key={cat.id} value={cat.id}>{cat.name}</option>
+                          ))}
                         </select>
-                        <ChevronDownIcon className="absolute right-2 top-2 w-4 h-4 text-gray-400 pointer-events-none" />
+                        <ChevronDownIcon className="absolute right-3 top-3 w-4 h-4 text-[#667085] pointer-events-none" />
                       </div>
                     </div>
-                  )}
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[14px] font-semibold text-[#344054] flex items-center gap-1.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                        ราคาเริ่มต้น (บาท)
+                        {!isView && <span className="text-red-500">*</span>}
+                      </label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-2.5 text-gray-400 text-sm">฿</span>
+                        <input
+                          type="text"
+                          name="basePrice"
+                          value={formData.basePrice ? Number(formData.basePrice).toLocaleString() : ''}
+                          onChange={handleInputChange}
+                          disabled={isView}
+                          placeholder="0.00"
+                          className="w-full h-[40px] pl-7 pr-3 border border-[#d0d5dd] rounded-lg focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb] text-sm font-bold text-[#1a1c21] transition-all"
+                          required={!isView}
+                        />
+                      </div>
+                    </div>
+
+                    {!hideStatusSelector && (
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[14px] font-semibold text-[#344054] flex items-center gap-1.5">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                          สถานะสินค้า
+                        </label>
+                        <div className="relative">
+                          <select
+                            name="status"
+                            value={formData.status}
+                            onChange={handleInputChange}
+                            disabled={isView}
+                            className={`w-full h-[40px] pl-3 pr-10 border rounded-lg appearance-none bg-white focus:outline-none focus:ring-4 transition-all text-sm font-bold
+                              ${formData.status === 'PUBLISHED' ? 'border-green-200 text-green-700 focus:ring-green-400/20 focus:border-green-400' : 'border-[#d0d5dd] text-gray-700 focus:ring-yellow-400/20 focus:border-yellow-400'}`}
+                          >
+                            <option value="DRAFT">ฉบับร่าง (Draft)</option>
+                            <option value="PUBLISHED">เผยแพร่ (Published)</option>
+                            <option value="OFFLINE">สินค้าออฟไลน์ (Offline)</option>
+                          </select>
+                          <ChevronDownIcon className="absolute right-3 top-3 w-4 h-4 text-[#667085] pointer-events-none" />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  
+                  <div className="pt-4 border-t border-gray-100">
+                    <div className="p-3 bg-blue-50/50 rounded-lg border border-blue-100/50">
+                      <p className="text-[12px] text-blue-600 leading-relaxed">
+                        <span className="font-bold">เคล็ดลับ:</span> การเผยแพร่สินค้าจะทำให้สินค้าแสดงบนหน้าเว็บไซต์ทันที กรุณาตรวจสอบข้อมูลให้ครบถ้วนก่อนบันทึก
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -724,22 +787,39 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
       </div>
 
       {/* Footer */}
-      <div className="bg-white border-t border-[#e0e2e7] p-[16px] flex justify-end items-center sticky bottom-0 z-10 w-full mt-auto">
-        {error && <span className="text-red-500 text-sm my-auto mr-4">{error}</span>}
+      <div className="bg-white/80 backdrop-blur-md border-t border-[#e0e2e7] p-[16px] flex flex-col md:flex-row justify-between items-center sticky bottom-0 z-10 w-full mt-auto gap-4">
+        <div className="flex-1">
+          {error && (
+            <div className="inline-flex items-center gap-2 px-4 py-2 bg-red-50 border border-red-100 rounded-full text-red-600 animate-in fade-in slide-in-from-left-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <span className="text-sm font-medium">{error}</span>
+            </div>
+          )}
+        </div>
         <div className="flex gap-[12px]">
           <Link
             href="/products"
-            className="px-[20px] h-[40px] flex items-center justify-center bg-white border border-gray-300 rounded-[8px] text-[15px] font-medium text-gray-700 hover:bg-gray-50"
+            className="px-[24px] h-[44px] flex items-center justify-center bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] font-bold text-[#344054] hover:bg-[#f9fafb] hover:border-gray-400 transition-all shadow-sm"
           >
-            {isView ? 'กลับ' : 'ยกเลิก'}
+            {isView ? 'กลับหน้ารายการ' : 'ยกเลิกการแก้ไข'}
           </Link>
           {!isView && (
             <button
               type="submit"
               disabled={loading}
-              className="px-[24px] h-[40px] bg-[#ffc627] rounded-[8px] text-[15px] font-semibold text-[#0a0a0a] hover:bg-yellow-500 transition-colors disabled:opacity-50"
+              className="px-[32px] h-[44px] bg-yellow-400 border border-yellow-500 rounded-[10px] text-[15px] font-bold text-[#0a0a0a] hover:bg-yellow-500 hover:shadow-lg hover:shadow-yellow-400/20 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-yellow-400/10 flex items-center gap-2"
             >
-              {loading ? 'กำลังบันทึก...' : 'บันทึก'}
+              {loading ? (
+                <>
+                  <svg className="animate-spin h-4 w-4 text-[#0a0a0a]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  <span>กำลังบันทึก...</span>
+                </>
+              ) : (
+                <> บันทึกข้อมูลสินค้า </>
+              )}
             </button>
           )}
         </div>
