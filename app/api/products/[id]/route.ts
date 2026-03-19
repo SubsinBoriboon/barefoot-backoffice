@@ -169,6 +169,9 @@ export async function PUT(
       isActive,
       status,
       activityIds,
+      insoleThickness,
+      variants,
+      images,
     } = body;
 
     // Check if product exists
@@ -204,8 +207,11 @@ export async function PUT(
 
     // If slug is being changed, check if new slug already exists
     if (slug && slug !== existingProduct.slug) {
-      const slugExists = await prisma.product.findUnique({
-        where: { slug },
+      const slugExists = await prisma.product.findFirst({
+        where: { 
+          slug,
+          NOT: { id: productId }
+        },
       });
 
       if (slugExists) {
@@ -220,8 +226,11 @@ export async function PUT(
 
     // If SKU is being changed, check if new SKU already exists
     if (sku && sku !== existingProduct.sku) {
-      const skuExists = await prisma.product.findUnique({
-        where: { sku },
+      const skuExists = await prisma.product.findFirst({
+        where: { 
+          sku,
+          NOT: { id: productId }
+        },
       });
 
       if (skuExists) {
@@ -245,12 +254,46 @@ export async function PUT(
       ...(isNewArrival !== undefined && { isNewArrival }),
       ...(isActive !== undefined && { isActive }),
       ...(status && { status }),
-      ...(activityIds && {
+      ...(activityIds !== undefined && {
         activities: {
-          set: activityIds.map((id) => ({ id })),
+          set: activityIds.map((id: number) => ({ id })),
         },
       }),
+      ...(insoleThickness && { insoleThickness }),
     };
+
+    // Update Variants if provided
+    if (variants && variants.length > 0) {
+      await prisma.productVariant.deleteMany({
+        where: { productId },
+      });
+
+      updateData.variants = {
+        create: variants.map((v: any) => ({
+          color: v.color,
+          size: v.size,
+          variantSku: v.variantSku || `${sku}-${v.color}-${v.size}`,
+          stockQuantity: v.stockQuantity,
+          isActive: v.isActive !== undefined ? v.isActive : true,
+        })),
+      };
+    }
+
+    // Update Images if provided
+    if (images && images.length > 0) {
+      await prisma.productImage.deleteMany({
+        where: { productId },
+      });
+
+      updateData.images = {
+        create: images.map((img: any) => ({
+          imageUrl: img.imageUrl,
+          color: img.color,
+          sortOrder: img.sortOrder || 0,
+          imageType: img.imageType || "GALLERY",
+        })),
+      };
+    }
 
     // Update translations if provided
     if (translations && translations.length > 0) {
@@ -272,15 +315,10 @@ export async function PUT(
 
       // Validate each translation has required fields
       for (const translation of translations) {
-        if (
-          !translation.name ||
-          !translation.descriptionFeel ||
-          !translation.descriptionSpecs ||
-          !translation.descriptionBenefits
-        ) {
+        if (!translation.name) {
           const response: ApiResponse<null> = {
             message: "Validation error",
-            error: `Translation for locale '${translation.locale}' is missing required fields`,
+            error: `Translation for locale '${translation.locale}' is missing required field: name`,
             data: null,
           };
           return NextResponse.json(response, { status: 400 });
@@ -300,6 +338,7 @@ export async function PUT(
           descriptionFeel: t.descriptionFeel,
           descriptionSpecs: t.descriptionSpecs,
           descriptionBenefits: t.descriptionBenefits,
+          descriptionCare: t.descriptionCare,
         })),
       };
     }
