@@ -2,7 +2,19 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronDownIcon, TrashIcon } from './icons';
+import {
+  ChevronDownIcon,
+  SolidTrashIcon as TrashIcon,
+  SolidPlusIcon as PlusIcon,
+  InfoIcon,
+  SolidUploadIcon as UploadIcon,
+  DollarIcon,
+  GlobeIcon,
+  SolidCheckIcon as CheckIcon,
+  FoldersIcon,
+  FootprintsIcon,
+  DocumentIcon
+} from './icons';
 import Link from 'next/link';
 import { withBasePath } from '@/utils/basePath';
 
@@ -414,14 +426,12 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
               <div className="bg-white border border-[#e0e2e7] rounded-[12px] overflow-hidden shadow-sm transition-shadow hover:shadow-md">
                 <div className="border-b border-[#f0f1f3] px-[24px] py-[16px] flex items-center justify-between bg-[#fafbfc]">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-yellow-400/10 flex items-center justify-center">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#eab308" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                      </svg>
+                    <div className="w-8 h-8 rounded-lg bg-yellow-400/10 flex items-center justify-center border border-yellow-400/20">
+                      <DocumentIcon className="text-yellow-600" size={18} />
                     </div>
                     <h2 className="text-[18px] font-bold text-[#1a1c21]">ข้อมูลพื้นฐาน</h2>
                   </div>
-                  
+
                   <div className="flex bg-[#f1f2f4] p-1 rounded-lg">
                     <button
                       type="button"
@@ -454,7 +464,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                         value={activeTab === 'th' ? formData.name_th : formData.name_en}
                         onChange={handleInputChange}
                         disabled={isView}
-                        placeholder={activeTab === 'th' ? "เช่น รองเท้าแตะสุขภาพ" : "e.g. Health Sandal"}
+                        placeholder={activeTab === 'th' ? "เช่น รองเท้าสุขภาพ" : "e.g. Health Sandal"}
                         className="w-full h-[44px] px-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[16px] shadow-sm transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb] disabled:text-[#667085]"
                         required={!isView}
                       />
@@ -516,32 +526,29 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
               <div className="bg-white border border-[#e0e2e7] rounded-[12px] overflow-hidden shadow-sm transition-shadow hover:shadow-md">
                 <div className="border-b border-[#f0f1f3] px-[24px] py-[16px] flex items-center justify-between bg-[#fafbfc]">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6366f1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
-                        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-                      </svg>
+                    <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center border border-indigo-100">
+                      <FootprintsIcon className="text-indigo-600" size={18} />
                     </div>
                     <h2 className="text-[18px] font-bold text-[#1a1c21]">ตัวเลือกสินค้าตามสี</h2>
                   </div>
                   {!isView && (
-                    <button 
-                      type="button" 
-                      onClick={addColorGroup} 
+                    <button
+                      type="button"
+                      onClick={addColorGroup}
                       className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-bold text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors"
                     >
-                      <span className="text-lg">+</span> เพิ่มสีใหม่
+                      <PlusIcon size={14} className="text-indigo-600" /> เพิ่มสีใหม่
                     </button>
                   )}
                 </div>
 
                 <div className="p-[24px] flex flex-col gap-[32px]">
                   {colorGroups.map((group, groupIndex) => (
-                    <div key={group.id} className="bg-[#f9fafb]/50 border border-[#e0e2e7] rounded-[12px] p-[20px] relative group/card transition-all hover:border-yellow-400 hover:bg-white">
+                    <div key={group.id} className="bg-[#f9fafb]/50 border-2 border-[#eaecf0] rounded-[12px] p-[20px] relative group/card transition-all hover:border-yellow-400 hover:bg-white">
                       {!isView && (
-                        <button 
-                          type="button" 
-                          onClick={() => removeColorGroup(group.id)} 
+                        <button
+                          type="button"
+                          onClick={() => removeColorGroup(group.id)}
                           className="absolute top-4 right-4 p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                           title="ลบตัวเลือกสีนี้"
                         >
@@ -585,7 +592,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                                         onChange={(e) => updateSizeInGroup(group.id, size.id, 'size', e.target.value)}
                                         disabled={isView}
                                         placeholder="เช่น 39, M, 10US"
-                                        className="w-full h-[32px] px-2 bg-transparent border-transparent border-b border-gray-100 focus:border-yellow-400 focus:outline-none transition-colors disabled:bg-transparent"
+                                        className="w-full h-[32px] px-2 bg-white border border-gray-200 rounded focus:border-yellow-400 focus:outline-none transition-colors disabled:bg-transparent"
                                         required={!isView}
                                       />
                                     </td>
@@ -596,7 +603,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                                         onChange={(e) => updateSizeInGroup(group.id, size.id, 'stock', e.target.value)}
                                         disabled={isView}
                                         placeholder="0"
-                                        className="w-full h-[32px] px-2 bg-transparent border-transparent border-b border-gray-100 focus:border-yellow-400 focus:outline-none transition-colors disabled:bg-transparent"
+                                        className="w-full h-[32px] px-2 bg-white border border-gray-200 rounded focus:border-yellow-400 focus:outline-none transition-colors disabled:bg-transparent"
                                         required={!isView}
                                       />
                                     </td>
@@ -607,15 +614,15 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                                         onChange={(e) => updateSizeInGroup(group.id, size.id, 'sku', e.target.value)}
                                         disabled={isView}
                                         placeholder="ถ้าไม่มีจะใช้ SKU หลัก"
-                                        className="w-full h-[32px] px-2 bg-transparent border-transparent border-b border-gray-100 focus:border-yellow-400 focus:outline-none transition-colors disabled:bg-transparent text-sm font-mono"
+                                        className="w-full h-[32px] px-2 bg-white border border-gray-200 rounded focus:border-yellow-400 focus:outline-none transition-colors disabled:bg-transparent text-sm font-mono"
                                       />
                                     </td>
                                     {!isView && (
                                       <td className="px-4 py-3 text-right">
                                         {group.sizes.length > 1 && (
-                                          <button 
-                                            type="button" 
-                                            onClick={() => removeSizeFromGroup(group.id, size.id)} 
+                                          <button
+                                            type="button"
+                                            onClick={() => removeSizeFromGroup(group.id, size.id)}
                                             className="p-1 text-gray-300 hover:text-red-500 opacity-0 group-hover/row:opacity-100 transition-opacity"
                                           >
                                             ✕
@@ -629,12 +636,12 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                             </table>
                             {!isView && (
                               <div className="p-2 bg-gray-50/50">
-                                <button 
-                                  type="button" 
-                                  onClick={() => addSizeToGroup(group.id)} 
-                                  className="w-full py-2 flex items-center justify-center gap-1.5 text-sm font-bold text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50 rounded-md transition-all border border-dashed border-yellow-200"
+                                <button
+                                  type="button"
+                                  onClick={() => addSizeToGroup(group.id)}
+                                  className="w-full py-2 flex items-center justify-center gap-1.5 text-sm font-bold text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50 rounded-md transition-all border-2 border-dashed border-yellow-300 shadow-sm"
                                 >
-                                  <span>+</span> เพิ่มขนาดเพิ่มเติม
+                                  <PlusIcon size={14} className="text-yellow-600" /> เพิ่มขนาดเพิ่มเติม
                                 </button>
                               </div>
                             )}
@@ -648,9 +655,9 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                               <div key={i} className="relative aspect-square border-2 border-gray-100 rounded-xl overflow-hidden group/img shadow-sm hover:shadow-md transition-all">
                                 <img src={preview} className="w-full h-full object-cover" alt="" />
                                 {!isView && (
-                                  <button 
-                                    type="button" 
-                                    onClick={() => removeColorImage(group.id, i)} 
+                                  <button
+                                    type="button"
+                                    onClick={() => removeColorImage(group.id, i)}
                                     className="absolute top-1.5 right-1.5 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center shadow-lg transform scale-0 group-hover/img:scale-100 transition-transform hover:bg-red-600"
                                   >
                                     <span className="text-xs">✕</span>
@@ -661,11 +668,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                             {!isView && (
                               <label className="aspect-square border-2 border-dashed border-[#eaecf0] rounded-xl flex flex-col items-center justify-center cursor-pointer bg-white hover:bg-[#f9fafb] hover:border-yellow-400 transition-all group/upload">
                                 <div className="p-2 bg-gray-50 rounded-lg group-hover/upload:bg-yellow-50 transition-colors">
-                                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#667085" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="group-hover/upload:stroke-yellow-600 transition-colors">
-                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                    <polyline points="17 8 12 3 7 8" />
-                                    <line x1="12" y1="3" x2="12" y2="15" />
-                                  </svg>
+                                  <UploadIcon className="text-gray-500 group-hover/upload:text-yellow-600" size={20} />
                                 </div>
                                 <span className="text-[12px] font-bold text-gray-500 mt-2">อัปโหลด</span>
                                 <input type="file" multiple accept="image/*" className="hidden" onChange={(e) => handleColorImageChange(group.id, e)} />
@@ -691,11 +694,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
               <div className="bg-white border border-[#e0e2e7] rounded-[12px] overflow-hidden shadow-sm transition-shadow hover:shadow-md sticky top-[16px]">
                 <div className="border-b border-[#f0f1f3] px-[20px] py-[16px] flex items-center gap-2 bg-[#fafbfc]">
                   <div className="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M12 20V10" />
-                      <path d="M18 20V4" />
-                      <path d="M6 20v-4" />
-                    </svg>
+                    <FoldersIcon className="text-green-600" size={18} />
                   </div>
                   <h2 className="text-[18px] font-bold text-[#1a1c21]">การจัดการข้อมูล</h2>
                 </div>
@@ -704,7 +703,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                   <div className="space-y-4">
                     <div className="flex flex-col gap-1.5">
                       <label className="text-[14px] font-semibold text-[#344054] flex items-center gap-1.5">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                        <FoldersIcon size={14} className="text-[#344054]" />
                         หมวดหมู่สินค้า
                         {!isView && <span className="text-red-500">*</span>}
                       </label>
@@ -728,8 +727,8 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
 
                     <div className="flex flex-col gap-1.5">
                       <label className="text-[14px] font-semibold text-[#344054] flex items-center gap-1.5">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                        ราคาเริ่มต้น (บาท)
+                        <DollarIcon size={14} className="text-[#344054]" />
+                        ราคา (บาท)
                         {!isView && <span className="text-red-500">*</span>}
                       </label>
                       <div className="relative">
@@ -750,7 +749,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                     {!hideStatusSelector && (
                       <div className="flex flex-col gap-1.5">
                         <label className="text-[14px] font-semibold text-[#344054] flex items-center gap-1.5">
-                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                          <GlobeIcon size={14} className="text-[#344054]" />
                           สถานะสินค้า
                         </label>
                         <div className="relative">
@@ -771,14 +770,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                       </div>
                     )}
                   </div>
-                  
-                  <div className="pt-4 border-t border-gray-100">
-                    <div className="p-3 bg-blue-50/50 rounded-lg border border-blue-100/50">
-                      <p className="text-[12px] text-blue-600 leading-relaxed">
-                        <span className="font-bold">เคล็ดลับ:</span> การเผยแพร่สินค้าจะทำให้สินค้าแสดงบนหน้าเว็บไซต์ทันที กรุณาตรวจสอบข้อมูลให้ครบถ้วนก่อนบันทึก
-                      </p>
-                    </div>
-                  </div>
+
                 </div>
               </div>
             </div>
@@ -791,7 +783,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
         <div className="flex-1">
           {error && (
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-red-50 border border-red-100 rounded-full text-red-600 animate-in fade-in slide-in-from-left-2">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
               <span className="text-sm font-medium">{error}</span>
             </div>
           )}
@@ -818,7 +810,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                   <span>กำลังบันทึก...</span>
                 </>
               ) : (
-                <> บันทึกข้อมูลสินค้า </>
+                <> <CheckIcon size={18} className="text-[#0a0a0a]" /> บันทึกข้อมูลสินค้า </>
               )}
             </button>
           )}
