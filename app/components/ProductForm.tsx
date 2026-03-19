@@ -36,9 +36,11 @@ interface ProductFormProps {
   mode: 'create' | 'edit' | 'view';
   productId?: number;
   initialData?: any;
+  hideStatusSelector?: boolean;
+  onDataLoaded?: (data: any) => void;
 }
 
-export default function ProductForm({ mode, productId, initialData }: ProductFormProps) {
+export default function ProductForm({ mode, productId, initialData, hideStatusSelector = false, onDataLoaded }: ProductFormProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(mode !== 'create' && !initialData);
@@ -96,7 +98,7 @@ export default function ProductForm({ mode, productId, initialData }: ProductFor
         const [catRes, actRes] = await Promise.all([
           fetch(withBasePath('/api/categories'), { credentials: 'include' }),
           fetch(withBasePath('/api/activities'), { credentials: 'include' }),
-        ]); 
+        ]);
 
         if (catRes.ok) {
           const data = await catRes.json();
@@ -114,14 +116,24 @@ export default function ProductForm({ mode, productId, initialData }: ProductFor
     fetchData();
   }, []);
 
-  // Populate data if editing or viewing
+  // Populate data if editing or viewing or if initialData is provided
   useEffect(() => {
-    if ((mode === 'edit' || mode === 'view') && initialData) {
-      populateForm(initialData);
-    } else if ((mode === 'edit' || mode === 'view') && productId) {
+    if (initialData) {
+      populateFormData(initialData);
+    }
+
+    if ((mode === 'edit' || mode === 'view') && productId) {
       fetchProduct(productId);
     }
   }, [mode, initialData, productId]);
+
+  const populateFormData = (data: any) => {
+    setFormData(prev => ({
+      ...prev,
+      ...data
+    }));
+    if (onDataLoaded) onDataLoaded(data);
+  };
 
   const fetchProduct = async (id: number) => {
     setFetching(true);
@@ -130,6 +142,7 @@ export default function ProductForm({ mode, productId, initialData }: ProductFor
       if (res.ok) {
         const data = await res.json();
         populateForm(data.data);
+        if (onDataLoaded) onDataLoaded(data.data);
       } else {
         setError('ไม่สามารถโหลดข้อมูลสินค้าได้');
       }
@@ -168,7 +181,7 @@ export default function ProductForm({ mode, productId, initialData }: ProductFor
     // Group variants by color
     if (product.variants && product.variants.length > 0) {
       const groups: Record<string, ColorGroup> = {};
-      
+
       product.variants.forEach((v: any) => {
         if (!groups[v.color]) {
           groups[v.color] = {
@@ -204,7 +217,13 @@ export default function ProductForm({ mode, productId, initialData }: ProductFor
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     if (mode === 'view') return;
-    const { name, value } = e.target;
+    let { name, value } = e.target;
+
+    if (name === 'basePrice') {
+      value = value.replace(/,/g, '');
+      if (value !== '' && value !== '.' && isNaN(Number(value))) return;
+    }
+
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
@@ -363,7 +382,7 @@ export default function ProductForm({ mode, productId, initialData }: ProductFor
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.message || 'เกิดข้อผิดพลาดในการบันทึกสินค้า');
+        throw new Error(data.error || data.message || 'เกิดข้อผิดพลาดในการบันทึกสินค้า');
       }
 
       router.push('/products');
@@ -382,7 +401,7 @@ export default function ProductForm({ mode, productId, initialData }: ProductFor
     <form onSubmit={handleSubmit} className="flex flex-col h-full font-['Anuphan',sans-serif] bg-[#f9fafb] min-h-screen">
       <div className="flex-1 p-[16px] overflow-y-auto w-full">
         <div className="max-w-[1200px] mx-auto flex flex-col gap-[24px]">
-          
+
           <div className="flex items-center justify-between">
             <h1 className="text-[24px] font-bold text-[#1a1c21]">{title}</h1>
           </div>
@@ -390,7 +409,7 @@ export default function ProductForm({ mode, productId, initialData }: ProductFor
           <div className="w-full flex flex-col md:flex-row gap-[24px]">
             {/* Left Column */}
             <div className="flex-1 flex flex-col gap-[24px]">
-              
+
               <div className="bg-white border border-[#e0e2e7] rounded-[8px] p-[24px] shadow-sm">
                 <h2 className="text-[20px] font-semibold text-[#1a1c21] mb-[12px]">ข้อมูลทั่วไป</h2>
                 <div className="flex flex-col gap-[20px]">
@@ -432,20 +451,97 @@ export default function ProductForm({ mode, productId, initialData }: ProductFor
                       <label className="text-[16px] text-[#0a0a0a] font-medium">รายละเอียดสินค้า (ภาษาไทย)</label>
                       <textarea
                         name="descriptionFeel_th"
+                        placeholder="ความรู้สึกเมื่อสวมใส่..."
                         value={formData.descriptionFeel_th}
                         onChange={handleInputChange}
                         disabled={isView}
-                        className="w-full h-[150px] p-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] resize-y focus:outline-none focus:border-[#ffc627] disabled:bg-gray-50"
+                        className="w-full h-[100px] p-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] resize-y focus:outline-none focus:border-[#ffc627] disabled:bg-gray-50"
                       />
                     </div>
                     <div className="flex flex-col gap-[4px]">
                       <label className="text-[16px] text-[#0a0a0a] font-medium">Product Description (English)</label>
                       <textarea
                         name="descriptionFeel_en"
+                        placeholder="Feel when wearing..."
                         value={formData.descriptionFeel_en}
                         onChange={handleInputChange}
                         disabled={isView}
-                        className="w-full h-[150px] p-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] resize-y focus:outline-none focus:border-[#ffc627] disabled:bg-gray-50"
+                        className="w-full h-[100px] p-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] resize-y focus:outline-none focus:border-[#ffc627] disabled:bg-gray-50"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-[20px]">
+                    <div className="flex flex-col gap-[4px]">
+                      <label className="text-[16px] text-[#0a0a0a] font-medium">คุณสมบัติเฉพาะ (ภาษาไทย)</label>
+                      <textarea
+                        name="descriptionSpecs_th"
+                        placeholder="วัสดุ, นวัตกรรม..."
+                        value={formData.descriptionSpecs_th}
+                        onChange={handleInputChange}
+                        disabled={isView}
+                        className="w-full h-[100px] p-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] resize-y focus:outline-none focus:border-[#ffc627] disabled:bg-gray-50"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-[4px]">
+                      <label className="text-[16px] text-[#0a0a0a] font-medium">Technical Specs (English)</label>
+                      <textarea
+                        name="descriptionSpecs_en"
+                        placeholder="Materials, Innovation..."
+                        value={formData.descriptionSpecs_en}
+                        onChange={handleInputChange}
+                        disabled={isView}
+                        className="w-full h-[100px] p-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] resize-y focus:outline-none focus:border-[#ffc627] disabled:bg-gray-50"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-[20px]">
+                    <div className="flex flex-col gap-[4px]">
+                      <label className="text-[16px] text-[#0a0a0a] font-medium">ประโยชน์ที่ได้รับ (ภาษาไทย)</label>
+                      <textarea
+                        name="descriptionBenefits_th"
+                        placeholder="ทำไมควรเลือกคู่นี้..."
+                        value={formData.descriptionBenefits_th}
+                        onChange={handleInputChange}
+                        disabled={isView}
+                        className="w-full h-[100px] p-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] resize-y focus:outline-none focus:border-[#ffc627] disabled:bg-gray-50"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-[4px]">
+                      <label className="text-[16px] text-[#0a0a0a] font-medium">Key Benefits (English)</label>
+                      <textarea
+                        name="descriptionBenefits_en"
+                        placeholder="Why choose this pair..."
+                        value={formData.descriptionBenefits_en}
+                        onChange={handleInputChange}
+                        disabled={isView}
+                        className="w-full h-[100px] p-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] resize-y focus:outline-none focus:border-[#ffc627] disabled:bg-gray-50"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-[20px]">
+                    <div className="flex flex-col gap-[4px]">
+                      <label className="text-[16px] text-[#0a0a0a] font-medium">การดูแลรักษา (ภาษาไทย)</label>
+                      <textarea
+                        name="descriptionCare_th"
+                        placeholder="วิธีทำความสะอาด..."
+                        value={formData.descriptionCare_th}
+                        onChange={handleInputChange}
+                        disabled={isView}
+                        className="w-full h-[100px] p-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] resize-y focus:outline-none focus:border-[#ffc627] disabled:bg-gray-50"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-[4px]">
+                      <label className="text-[16px] text-[#0a0a0a] font-medium">Care Instructions (English)</label>
+                      <textarea
+                        name="descriptionCare_en"
+                        placeholder="How to clean..."
+                        value={formData.descriptionCare_en}
+                        onChange={handleInputChange}
+                        disabled={isView}
+                        className="w-full h-[100px] p-[12px] bg-white border border-[#e5e5e5] rounded-[8px] text-[16px] resize-y focus:outline-none focus:border-[#ffc627] disabled:bg-gray-50"
                       />
                     </div>
                   </div>
@@ -470,7 +566,7 @@ export default function ProductForm({ mode, productId, initialData }: ProductFor
                           <TrashIcon className="w-5 h-5" />
                         </button>
                       )}
-                      
+
                       <div className="flex flex-col gap-[16px]">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div className="flex flex-col gap-1">
@@ -492,6 +588,7 @@ export default function ProductForm({ mode, productId, initialData }: ProductFor
                             <div key={size.id} className="flex flex-wrap gap-3 items-end">
                               <div className="flex-1 min-w-[80px]">
                                 <label className="text-xs text-gray-500">ขนาด *</label>
+
                                 <input
                                   type="text"
                                   value={size.size}
@@ -564,7 +661,9 @@ export default function ProductForm({ mode, productId, initialData }: ProductFor
                 <h2 className="text-[18px] font-semibold text-[#1a1c21] mb-[16px]">ประเภทและสถานะ</h2>
                 <div className="space-y-4">
                   <div>
-                    <label className="text-sm font-medium">หมวดหมู่สินค้า *</label>
+                    <label className="text-sm font-medium">หมวดหมู่สินค้า
+                      {!isView && <span className="text-red-500 font-bold">*</span>}
+                    </label>
                     <div className="relative mt-1">
                       <select
                         name="categoryId"
@@ -584,11 +683,13 @@ export default function ProductForm({ mode, productId, initialData }: ProductFor
                   </div>
 
                   <div>
-                    <label className="text-sm font-medium">ราคาพื้นฐาน *</label>
+                    <label className="text-sm font-medium">ราคา
+                      {!isView && <span className="text-red-500 font-bold">*</span>}
+                    </label>
                     <input
-                      type="number"
+                      type="text"
                       name="basePrice"
-                      value={formData.basePrice}
+                      value={formData.basePrice ? Number(formData.basePrice).toLocaleString() : ''}
                       onChange={handleInputChange}
                       disabled={isView}
                       className="w-full h-[36px] px-3 mt-1 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:bg-gray-50 text-sm"
@@ -596,23 +697,25 @@ export default function ProductForm({ mode, productId, initialData }: ProductFor
                     />
                   </div>
 
-                  <div>
-                    <label className="text-sm font-medium">สถานะสินค้า</label>
-                    <div className="relative mt-1">
-                      <select
-                        name="status"
-                        value={formData.status}
-                        onChange={handleInputChange}
-                        disabled={isView}
-                        className="w-full h-[36px] pl-3 pr-8 border border-gray-200 rounded-lg appearance-none bg-white focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:bg-gray-50 text-sm"
-                      >
-                        <option value="DRAFT">ฉบับร่าง</option>
-                        <option value="PUBLISHED">เผยแพร่แล้ว</option>
-                        <option value="OFFLINE">สินค้าออฟไลน์</option>
-                      </select>
-                      <ChevronDownIcon className="absolute right-2 top-2 w-4 h-4 text-gray-400 pointer-events-none" />
+                  {!hideStatusSelector && (
+                    <div>
+                      <label className="text-sm font-medium">สถานะสินค้า</label>
+                      <div className="relative mt-1">
+                        <select
+                          name="status"
+                          value={formData.status}
+                          onChange={handleInputChange}
+                          disabled={isView}
+                          className="w-full h-[36px] pl-3 pr-8 border border-gray-200 rounded-lg appearance-none bg-white focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:bg-gray-50 text-sm"
+                        >
+                          <option value="DRAFT">ฉบับร่าง</option>
+                          <option value="PUBLISHED">เผยแพร่แล้ว</option>
+                          <option value="OFFLINE">สินค้าออฟไลน์</option>
+                        </select>
+                        <ChevronDownIcon className="absolute right-2 top-2 w-4 h-4 text-gray-400 pointer-events-none" />
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               </div>
             </div>
