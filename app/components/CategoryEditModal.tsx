@@ -1,5 +1,7 @@
 'use client';
 
+import { withBasePath } from '@/utils/basePath';
+
 import { useState, useEffect, useRef } from 'react';
 
 interface Category {
@@ -85,7 +87,7 @@ export default function CategoryEditModal({ category, isOpen, onClose, onSave }:
     setError(null);
 
     try {
-      const response = await fetch(`/api/categories/${category.id}`, {
+      const response = await fetch(withBasePath(`/api/categories/${category.id}`), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

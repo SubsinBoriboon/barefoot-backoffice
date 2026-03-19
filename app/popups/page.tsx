@@ -1,5 +1,7 @@
 'use client';
 
+import { withBasePath } from '@/utils/basePath';
+
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import DashboardLayout from '../components/DashboardLayout';
@@ -121,7 +123,7 @@ export default function PopupsPage() {
     if (!confirm('คุณต้องการลบ popup นี้หรือไม่?')) return;
 
     try {
-      const response = await fetch(`/api/popups/${id}`, {
+      const response = await fetch(withBasePath(`/api/popups/${id}`), {
         method: 'DELETE',
         credentials: 'include',
       });
@@ -139,7 +141,7 @@ export default function PopupsPage() {
 
   const handleToggleActive = async (popup: Popup) => {
     try {
-      const response = await fetch(`/api/popups/${popup.id}`, {
+      const response = await fetch(withBasePath(`/api/popups/${popup.id}`), {
         method: 'PUT',
         credentials: 'include',
         headers: {

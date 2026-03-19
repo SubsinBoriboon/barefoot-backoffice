@@ -11,6 +11,7 @@ export interface ProductTranslation {
   descriptionFeel: string;
   descriptionSpecs: string;
   descriptionBenefits: string;
+  descriptionCare?: string;
 }
 
 export interface CreateProductRequest {
@@ -23,6 +24,7 @@ export interface CreateProductRequest {
   isBestseller?: boolean;
   isNewArrival?: boolean;
   isActive?: boolean;
+  status?: 'DRAFT' | 'PUBLISHED' | 'OFFLINE';
   activityIds?: number[];
   insoleThickness?: 'MAXIMUM' | 'MEDIUM' | 'MODERATE';
   variants?: CreateProductVariantRequest[];
@@ -46,8 +48,11 @@ export interface UpdateProductRequest {
   isBestseller?: boolean;
   isNewArrival?: boolean;
   isActive?: boolean;
+  status?: 'DRAFT' | 'PUBLISHED' | 'OFFLINE';
   activityIds?: number[];
   insoleThickness?: 'MAXIMUM' | 'MEDIUM' | 'MODERATE' | null;
+  variants?: CreateProductVariantRequest[];
+  images?: { imageUrl: string; color?: string; sortOrder?: number; imageType?: string }[];
 }
 
 export interface ProductQueryParams {

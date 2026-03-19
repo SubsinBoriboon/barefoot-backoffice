@@ -6,7 +6,7 @@ const r2Hostname = process.env.R2_PUBLIC_URL
 
 const nextConfig: NextConfig = {
   /* config options here */
-  basePath: '/backoffice',
+  // basePath: '/backoffice',
   images: {
     remotePatterns: [
       {

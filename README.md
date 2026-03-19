@@ -5,26 +5,26 @@ A modern full-stack backoffice application built with Next.js App Router, React,
 ## 🚀 Tech Stack
 
 ### Core Framework
-- **[Next.js](https://nextjs.org/) (v16.1)** - React framework using the App Router (`app/` directory).
-- **[React](https://react.dev/) (v19)** - Library for web and native user interfaces.
-- **[TypeScript](https://www.typescriptlang.org/)** - For type-safe development.
+- **[Next.js](https://nextjs.org/) (v16.2.0)** - React framework using the App Router (`app/` directory).
+- **[React](https://react.dev/) (v19.2.3)** - Library for web and native user interfaces.
+- **[TypeScript](https://www.typescriptlang.org/) (v5.9.3)** - For type-safe development.
 
 ### Styling
-- **[Tailwind CSS](https://tailwindcss.com/) (v4)** - Utility-first CSS framework for rapid UI development.
+- **[Tailwind CSS](https://tailwindcss.com/) (v4.1.18)** - Utility-first CSS framework for rapid UI development.
 
 ### Database & ORM
-- **[Prisma](https://www.prisma.io/) (v6)** - Next-generation Node.js and TypeScript ORM for database interaction.
+- **[Prisma](https://www.prisma.io/) (v6.19.2)** - Next-generation Node.js and TypeScript ORM for database interaction.
 
 ### Authentication & Security
-- **JWT (`jsonwebtoken`)** - Secure token-based authentication.
-- **`bcryptjs`** - Password hashing for secure credential storage.
+- **[JWT `jsonwebtoken`](https://github.com/auth0/node-jsonwebtoken) (v9.0.3)** - Secure token-based authentication.
+- **[`bcryptjs`](https://github.com/dcodeIO/bcrypt.js) (v2.4.3)** - Password hashing for secure credential storage.
 
 ### Cloud & External Services
-- **[AWS S3](https://aws.amazon.com/s3/) (`@aws-sdk/client-s3`)** - Object storage for managing file and image uploads.
+- **[AWS S3](https://aws.amazon.com/s3/) (`@aws-sdk/client-s3` v3.980.0)** - Object storage for managing file and image uploads.
 
 ### Utilities
-- **[Zod](https://zod.dev/)** - TypeScript-first schema declaration and validation.
-- **UUID** - For generating unique identifiers.
+- **[Zod](https://zod.dev/) (v3.25.76)** - TypeScript-first schema declaration and validation.
+- **[UUID](https://github.com/uuidjs/uuid) (v13.0.0)** - For generating unique identifiers.
 
 ---
 

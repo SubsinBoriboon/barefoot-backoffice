@@ -1,5 +1,7 @@
 'use client';
 
+import { withBasePath } from '@/utils/basePath';
+
 import { useState, useEffect, useCallback } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import { TrashIcon } from '../components/icons';

@@ -1,5 +1,7 @@
 'use client';
 
+import { withBasePath } from '@/utils/basePath';
+
 import DashboardLayout from '../../components/DashboardLayout';
 import Link from 'next/link';
 import { useState } from 'react';

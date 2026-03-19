@@ -1,5 +1,7 @@
 'use client';
 
+import { withBasePath } from '@/utils/basePath';
+
 import { useState, useEffect, useCallback } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import Link from 'next/link';
@@ -83,13 +85,13 @@ export default function OrdersPage() {
 
       if (apiStatus && apiStatus !== 'all') params.append('status', apiStatus.toUpperCase());
 
-      const response = await fetch(`/api/orders?${params}`, {
+      const response = await fetch(withBasePath(`/api/orders?${params}`), {
         credentials: 'include',
       });
 
       if (!response.ok) {
         if (response.status === 401) {
-          window.location.href = '/login';
+          window.location.href = withBasePath('/login');
           return;
         }
         throw new Error('Failed to fetch orders');
@@ -148,7 +150,7 @@ export default function OrdersPage() {
       if (searchQuery) params.append('search', searchQuery);
       if (activeFilter !== 'all') params.append('status', activeFilter.toUpperCase());
 
-      const response = await fetch(`/api/orders?${params}`, { credentials: 'include' });
+      const response = await fetch(withBasePath(`/api/orders?${params}`), { credentials: 'include' });
       if (!response.ok) throw new Error('Failed to fetch orders for export');
 
       const data = await response.json();

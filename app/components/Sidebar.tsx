@@ -16,6 +16,7 @@ import {
   ChatIcon,
   ExternalLinkIcon,
 } from './icons';
+import { withBasePath } from '@/utils/basePath';
 
 interface MenuItem {
   name: string;

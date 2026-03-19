@@ -1,5 +1,7 @@
 'use client';
 
+import { withBasePath } from '@/utils/basePath';
+
 import { useState, useEffect, useCallback } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import ActivityEditModal from '../components/ActivityEditModal';
@@ -48,13 +50,13 @@ export default function ActivitiesPage() {
       if (end) params.append('endDate', end);
       if (search) params.append('search', search);
 
-      const response = await fetch(`/api/activities?${params}`, {
+      const response = await fetch(withBasePath(`/api/activities?${params}`), {
         credentials: 'include',
       });
 
       if (!response.ok) {
         if (response.status === 401) {
-          window.location.href = '/login';
+          window.location.href = withBasePath('/login');
           return;
         }
         throw new Error('Failed to fetch activities');
@@ -108,7 +110,7 @@ export default function ActivitiesPage() {
 
     setDeleteLoading(id);
     try {
-      const response = await fetch(`/api/activities/${id}`, {
+      const response = await fetch(withBasePath(`/api/activities/${id}`), {
         method: 'DELETE',
         credentials: 'include',
       });

@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { DashboardData } from '@/app/types/api/dashboard';
 import { ApiResponse } from '@/app/types/api/response';
 
+import { withBasePath } from '@/utils/basePath';
+
 interface UseDashboardReturn {
   data: DashboardData | null;
   loading: boolean;
@@ -41,7 +43,7 @@ export function useDashboard(): UseDashboardReturn {
       if (!response.ok) {
         if (response.status === 401) {
           // Redirect to login on unauthorized
-          window.location.href = '/login';
+          window.location.href = withBasePath('/login');
           return;
         }
         if (response.status === 403) {

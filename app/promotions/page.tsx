@@ -1,5 +1,7 @@
 'use client';
 
+import { withBasePath } from '@/utils/basePath';
+
 import { useState, useEffect, useCallback } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import Link from 'next/link';
@@ -49,13 +51,13 @@ export default function PromotionsPage() {
       if (start) params.append('startDate', start);
       if (end) params.append('endDate', end);
 
-      const response = await fetch(`/api/promotions?${params}`, {
+      const response = await fetch(withBasePath(`/api/promotions?${params}`), {
         credentials: 'include',
       });
 
       if (!response.ok) {
         if (response.status === 401) {
-          window.location.href = '/login';
+          window.location.href = withBasePath('/login');
           return;
         }
         throw new Error('Failed to fetch promotions');
@@ -89,7 +91,7 @@ export default function PromotionsPage() {
     if (!confirm('คุณต้องการลบโปรโมชั่นนี้หรือไม่?')) return;
 
     try {
-      const response = await fetch(`/api/promotions/${id}`, {
+      const response = await fetch(withBasePath(`/api/promotions/${id}`), {
         method: 'DELETE',
         credentials: 'include',
       });
@@ -145,7 +147,7 @@ export default function PromotionsPage() {
       });
       if (searchQuery) params.append('search', searchQuery);
 
-      const response = await fetch(`/api/promotions?${params}`, {
+      const response = await fetch(withBasePath(`/api/promotions?${params}`), {
         credentials: 'include',
       });
 
