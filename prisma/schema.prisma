@@ -129,6 +129,12 @@ enum InsoleThickness {
   MODERATE
 }
 
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  OFFLINE
+}
+
 // Products table
 model Product {
   id           Int      @id @default(autoincrement())
@@ -140,6 +146,7 @@ model Product {
   isBestseller Boolean  @default(false) @map("is_bestseller")
   isNewArrival Boolean  @default(false) @map("is_new_arrival")
   isActive     Boolean  @default(true) @map("is_active")
+  status       ProductStatus @default(DRAFT)
   insoleThickness InsoleThickness? @map("insole_thickness")
   viewCount    Int      @default(0) @map("view_count")
   createdAt    DateTime @default(now()) @map("created_at")
