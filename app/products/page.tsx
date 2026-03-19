@@ -4,19 +4,14 @@ import { useState, useEffect, useCallback } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import PromotionModal from '../components/PromotionModal';
 import VariantManageModal from '../components/VariantManageModal';
+import SkeletonProductTable from '../components/SkeletonProductTable';
 import Link from 'next/link';
 import DateRangeFilter from '../components/DateRangeFilter';
 import { withBasePath } from '@/utils/basePath';
+import { ProductDisplayStatus, STATUS_LABELS, STATUS_COLORS } from '@/utils/constants';
 
 type FilterTab = 'all' | 'lowStock' | 'outOfStock' | 'published' | 'offline' | 'draft';
 
-const statusColors: Record<string, string> = {
-  'ฉบับร่าง': 'bg-gray-100 text-gray-700',
-  'สต็อกใกล้หมด': 'bg-orange-100 text-orange-700',
-  'เผยแพร่แล้ว': 'bg-green-100 text-green-700',
-  'สินค้าหมด': 'bg-red-100 text-red-700',
-  'สินค้าออฟไลน์': 'bg-gray-200 text-gray-600',
-};
 
 interface ProductVariant {
   id: number;
@@ -146,13 +141,13 @@ export default function ProductsPage() {
     return variants.reduce((sum, v) => sum + v.stockQuantity, 0);
   };
 
-  const getProductStatus = (product: Product) => {
+  const getProductStatus = (product: Product): ProductDisplayStatus => {
     const totalStock = getTotalStock(product.variants);
-    if (product.status === 'DRAFT') return 'ฉบับร่าง';
-    if (product.status === 'OFFLINE') return 'สินค้าออฟไลน์';
-    if (totalStock === 0) return 'สินค้าหมด';
-    if (totalStock < 5) return 'สต็อกใกล้หมด';
-    return 'เผยแพร่แล้ว';
+    if (product.status === 'DRAFT') return ProductDisplayStatus.DRAFT;
+    if (product.status === 'OFFLINE') return ProductDisplayStatus.OFFLINE;
+    if (totalStock === 0) return ProductDisplayStatus.OUT_OF_STOCK;
+    if (totalStock < 5) return ProductDisplayStatus.LOW_STOCK;
+    return ProductDisplayStatus.PUBLISHED;
   };
 
   const formatPrice = (price: number) => {
@@ -216,7 +211,8 @@ export default function ProductsPage() {
         const thName = product.translations.find(t => t.locale === 'th')?.name || '';
         const enName = product.translations.find(t => t.locale === 'en')?.name || '';
         const totalStock = getTotalStock(product.variants);
-        const status = getProductStatus(product);
+        const statusEnum = getProductStatus(product);
+        const status = STATUS_LABELS[statusEnum];
         const dateStr = new Date(product.createdAt).toLocaleDateString('th-TH');
 
         return [
@@ -273,7 +269,7 @@ export default function ProductsPage() {
     <DashboardLayout>
       <div className="space-y-6 p-6 max-w-[1440px] mx-auto font-['Anuphan',sans-serif]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <h1 className="text-[32px] font-bold text-[#101828]"></h1>
+          <h1 className="text-[32px] font-bold text-[#101828]">จัดการสินค้า</h1>
           <DateRangeFilter
             startDate={startDate}
             endDate={endDate}
@@ -414,11 +410,7 @@ export default function ProductsPage() {
         )}
 
         {/* Loading State */}
-        {loading && (
-          <div className="bg-white rounded-lg shadow border border-gray-200 p-8 text-center text-gray-500">
-            กำลังโหลดข้อมูล...
-          </div>
-        )}
+        {loading && <SkeletonProductTable />}
 
         {/* Products Table */}
         {!loading && !error && (
@@ -446,7 +438,7 @@ export default function ProductsPage() {
                       </div>
                     </th>
                     <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">หมวดหมู่สินค้า</th>
-                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">คงคลัง</th>
+                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">สต็อก</th>
                     <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">ราคา</th>
                     <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
                       <div className="flex items-center gap-1">
@@ -502,8 +494,8 @@ export default function ProductsPage() {
                           <td className="px-4 py-4 text-sm text-gray-600">{formatPrice(Number(product.basePrice))}</td>
                           <td className="px-4 py-4 text-sm text-gray-600">{formatDate(product.createdAt)}</td>
                           <td className="px-4 py-4">
-                            <span className={`px-2 py-1 rounded text-xs font-medium ${statusColors[status] || 'bg-gray-100 text-gray-700'}`}>
-                              {status}
+                            <span className={`px-2 py-1 rounded text-xs font-medium ${STATUS_COLORS[status] || 'bg-gray-100 text-gray-700'}`}>
+                              {STATUS_LABELS[status]}
                             </span>
                           </td>
                           <td className="px-4 py-4">
@@ -572,7 +564,7 @@ export default function ProductsPage() {
                   disabled={pagination.page <= 1}
                   className="px-3 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  &lt; Previous
+                  &lt; ก่อนหน้า
                 </button>
                 {Array.from({ length: Math.min(5, pagination.totalPages) }, (_, i) => {
                   const pageNum = i + 1;
@@ -594,7 +586,7 @@ export default function ProductsPage() {
                   disabled={pagination.page >= pagination.totalPages}
                   className="px-3 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Next &gt;
+                  ถัดไป &gt;
                 </button>
               </div>
             </div>
