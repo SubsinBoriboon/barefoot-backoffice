@@ -36,6 +36,7 @@ interface Product {
   slug: string;
   basePrice: number;
   isActive: boolean;
+  status: 'DRAFT' | 'PUBLISHED' | 'OFFLINE';
   isFeatured: boolean;
   isBestseller: boolean;
   isNewArrival: boolean;
@@ -200,11 +201,14 @@ export default function ProductPreviewModal({ isOpen, productId, onClose, onEdit
                   </div>
                   <div className="bg-gray-50 rounded-lg p-4 text-center">
                     <p className="text-sm text-gray-500">สถานะ</p>
-                    <span className={`px-2 py-1 rounded text-sm font-medium ${
-                      product.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'
-                    }`}>
-                      {product.isActive ? 'เผยแพร่' : 'ปิดใช้งาน'}
-                    </span>
+                      <span className={`px-2 py-1 rounded text-sm font-medium ${
+                        product.status === 'PUBLISHED' ? 'bg-green-100 text-green-700' :
+                        product.status === 'OFFLINE' ? 'bg-gray-100 text-gray-600' :
+                        'bg-blue-100 text-blue-700'
+                      }`}>
+                        {product.status === 'PUBLISHED' ? 'เผยแพร่แล้ว' :
+                         product.status === 'OFFLINE' ? 'สินค้าออฟไลน์' : 'ฉบับร่าง'}
+                      </span>
                   </div>
                 </div>
 

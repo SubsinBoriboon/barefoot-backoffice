@@ -167,6 +167,7 @@ export async function PUT(
       isNewArrival,
 
       isActive,
+      status,
       activityIds,
     } = body;
 
@@ -243,6 +244,7 @@ export async function PUT(
       ...(isBestseller !== undefined && { isBestseller }),
       ...(isNewArrival !== undefined && { isNewArrival }),
       ...(isActive !== undefined && { isActive }),
+      ...(status && { status }),
       ...(activityIds && {
         activities: {
           set: activityIds.map((id) => ({ id })),

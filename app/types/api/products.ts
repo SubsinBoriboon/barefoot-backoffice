@@ -23,6 +23,7 @@ export interface CreateProductRequest {
   isBestseller?: boolean;
   isNewArrival?: boolean;
   isActive?: boolean;
+  status?: 'DRAFT' | 'PUBLISHED' | 'OFFLINE';
   activityIds?: number[];
   insoleThickness?: 'MAXIMUM' | 'MEDIUM' | 'MODERATE';
   variants?: CreateProductVariantRequest[];
@@ -46,6 +47,7 @@ export interface UpdateProductRequest {
   isBestseller?: boolean;
   isNewArrival?: boolean;
   isActive?: boolean;
+  status?: 'DRAFT' | 'PUBLISHED' | 'OFFLINE';
   activityIds?: number[];
   insoleThickness?: 'MAXIMUM' | 'MEDIUM' | 'MODERATE' | null;
 }

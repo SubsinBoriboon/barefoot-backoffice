@@ -11,14 +11,14 @@ import Link from 'next/link';
 import DateRangeFilter from '../components/DateRangeFilter';
 import { withBasePath } from '@/utils/basePath';
 
-type FilterTab = 'all' | 'lowStock' | 'outOfStock' | 'published' | 'offline';
+type FilterTab = 'all' | 'lowStock' | 'outOfStock' | 'published' | 'offline' | 'draft';
 
 const statusColors: Record<string, string> = {
   'ฉบับร่าง': 'bg-gray-100 text-gray-700',
-  'สต็อกใกล้หมด': 'bg-yellow-100 text-yellow-700',
+  'สต็อกใกล้หมด': 'bg-orange-100 text-orange-700',
   'เผยแพร่แล้ว': 'bg-green-100 text-green-700',
   'สินค้าหมด': 'bg-red-100 text-red-700',
-  'จัดเก็บ': 'bg-gray-200 text-gray-600',
+  'สินค้าออฟไลน์': 'bg-gray-200 text-gray-600',
 };
 
 interface ProductVariant {
@@ -39,6 +39,7 @@ interface Product {
   sku: string;
   basePrice: number;
   isActive: boolean;
+  status: 'DRAFT' | 'PUBLISHED' | 'OFFLINE';
   createdAt: string;
   translations: ProductTranslation[];
   variants: ProductVariant[];
@@ -153,9 +154,10 @@ export default function ProductsPage() {
 
   const getProductStatus = (product: Product) => {
     const totalStock = getTotalStock(product.variants);
-    if (!product.isActive) return 'จัดเก็บ';
+    if (product.status === 'DRAFT') return 'ฉบับร่าง';
+    if (product.status === 'OFFLINE') return 'สินค้าออฟไลน์';
     if (totalStock === 0) return 'สินค้าหมด';
-    if (totalStock < 10) return 'สต็อกใกล้หมด';
+    if (totalStock < 5) return 'สต็อกใกล้หมด';
     return 'เผยแพร่แล้ว';
   };
 
@@ -332,6 +334,15 @@ export default function ProductsPage() {
               }`}
           >
             สินค้าออฟไลน์
+          </button>
+          <button
+            onClick={() => setActiveFilter('draft')}
+            className={`px-4 py-2 font-medium ${activeFilter === 'draft'
+                ? 'border-b-2 border-yellow-500 text-gray-900'
+                : 'text-gray-600 hover:text-gray-900'
+              }`}
+          >
+            ฉบับร่าง
           </button>
         </div>
 

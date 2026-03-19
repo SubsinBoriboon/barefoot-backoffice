@@ -1,7 +1,5 @@
 'use client';
 
-import { withBasePath } from '@/utils/basePath';
-
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import DashboardLayout from '../../components/DashboardLayout';
@@ -59,7 +57,7 @@ export default function CreateProductPage() {
     categoryId: '',
     activityIds: [] as number[],
     insoleThickness: 'MEDIUM',
-    status: 'draft',
+    status: 'DRAFT',
 
     basePrice: '',
     discountType: '',
@@ -90,8 +88,8 @@ export default function CreateProductPage() {
       try {
         const [catRes, actRes] = await Promise.all([
           fetch('/api/categories', { credentials: 'include' }),
-          fetch('/api/activities', { credentials: 'include' })
-        ]);
+          fetch('/api/activities', { credentials: 'include' }),
+        ]); 
 
         if (catRes.ok) {
           const data = await catRes.json();
@@ -249,6 +247,7 @@ export default function CreateProductPage() {
             const res = await fetch('/api/upload', {
               method: 'POST',
               body: uploadFormData,
+              credentials: 'include',
             });
             
             if (!res.ok) {
@@ -297,7 +296,8 @@ export default function CreateProductPage() {
         slug,
         sku: colorGroups[0]?.sizes[0]?.sku || 'SKU-' + Date.now(),
         basePrice: Number(formData.basePrice) || 0,
-        isActive: formData.status === 'published',
+        isActive: formData.status === 'PUBLISHED',
+        status: formData.status,
         insoleThickness: formData.insoleThickness.toUpperCase(),
         translations: [thData, enData],
         variants: colorGroups.flatMap(group =>
@@ -420,10 +420,10 @@ export default function CreateProductPage() {
                 </div>
               </div>
 
-              {/* สต็อกสินค้าและตัวเลือกแบบแบ่งตามสี */}
+              {/* สต็อกสินค้า และตัวเลือก แบบแบ่งตามสี */}
               <div className="bg-white border border-[#e0e2e7] rounded-[8px] p-[24px] shadow-[0px_1.5px_2px_0px_rgba(16,24,40,0.1)]">
                 <div className="flex justify-between items-center mb-[16px]">
-                  <h2 className="text-[20px] font-semibold text-[#1a1c21]">ตัวเลือกสินค้าจำแนกตามสี</h2>
+                  <h2 className="text-[20px] font-semibold text-[#1a1c21]">ตัวเลือกสินค้า จำแนกตามสี</h2>
                   <button
                     type="button"
                     onClick={addColorGroup}
@@ -857,15 +857,33 @@ export default function CreateProductPage() {
               <div className="bg-white border border-[#e0e2e7] rounded-[8px] p-[24px] shadow-[0px_1.5px_2px_0px_rgba(16,24,40,0.1)]">
                 <h2 className="text-[20px] font-semibold text-[#1a1c21] mb-[12px] uppercase">ประเภทสินค้า</h2>
                 <div className="flex flex-col gap-[4px]">
-                  <label className="text-[16px] text-[#0a0a0a]">ประเภทสินค้า</label>
+                  <label className="text-[16px] text-[#0a0a0a] flex items-center gap-1">
+                    <span>หมวดหมู่สินค้า</span>
+                    <span className="text-red-500 font-bold">*</span>
+                  </label>
                   <div className="relative">
-                    <select className="w-full h-[36px] pl-[12px] pr-[32px] border border-[#e5e5e5] rounded-[8px] appearance-none focus:outline-none focus:border-[#ffc627] text-gray-500 bg-white">
-                      <option value="">เลือกประเภทสินค้า</option>
+                    <select
+                      name="categoryId"
+                      value={formData.categoryId}
+                      onChange={handleInputChange}
+                      className="w-full h-[36px] pl-[12px] pr-[32px] border border-[#e5e5e5] rounded-[8px] appearance-none focus:outline-none focus:border-[#ffc627] bg-white text-[16px] text-[#0a0a0a]"
+                      required
+                    >
+                      <option value="">-- เลือกหมวดหมู่ --</option>
+                      {categories.map((cat) => (
+                        <option key={cat.id} value={cat.id}>
+                          {cat.name}
+                        </option>
+                      ))}
                     </select>
                     <ChevronDownIcon className="absolute right-[8px] top-[8px] w-4 h-4 text-gray-500 pointer-events-none" />
                   </div>
+                  {categories.length === 0 && (
+                    <p className="text-[13px] text-gray-400 mt-1">กำลังโหลดหมวดหมู่...</p>
+                  )}
                 </div>
               </div>
+
 
               {/* พื้นรองเท้า */}
               <div className="bg-white border border-[#e0e2e7] rounded-[8px] p-[24px] shadow-[0px_1.5px_2px_0px_rgba(16,24,40,0.1)]">
@@ -917,7 +935,18 @@ export default function CreateProductPage() {
                   <div className="flex flex-col gap-[4px]">
                     <label className="text-[16px] text-[#0a0a0a]">หมวดหมู่กิจกรรม</label>
                     <div className="relative">
-                      <select className="w-full h-[36px] pl-[12px] pr-[32px] border border-[#e5e5e5] rounded-[8px] appearance-none focus:outline-none focus:border-[#ffc627] text-gray-500 bg-white">
+                      <select 
+                        name="activityIds"
+                        className="w-full h-[36px] pl-[12px] pr-[32px] border border-[#e5e5e5] rounded-[8px] appearance-none focus:outline-none focus:border-[#ffc627] text-gray-500 bg-white"
+                        value={formData.activityIds[0] || ""}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setFormData(prev => ({
+                            ...prev,
+                            activityIds: val ? [Number(val)] : []
+                          }));
+                        }}
+                      >
                         <option value="">เลือกหมวดหมู่</option>
                         {activities.map(act => (
                           <option key={act.id} value={act.id}>{act.name}</option>
@@ -934,7 +963,10 @@ export default function CreateProductPage() {
                 <div className="flex justify-between items-center mb-[12px]">
                   <h2 className="text-[20px] font-semibold text-[#1a1c21] uppercase">สถานะ</h2>
                   <div className="bg-white border border-[#d4d4d4] rounded-[8px] px-2 py-1 flex items-center shadow-sm">
-                    <span className="text-[14px]">{formData.status === 'published' ? 'เผยแพร่' : 'ฉบับร่าง'}</span>
+                    <span className="text-[14px]">
+                      {formData.status === 'PUBLISHED' ? 'เผยแพร่แล้ว' : 
+                       formData.status === 'OFFLINE' ? 'สินค้าออฟไลน์' : 'ฉบับร่าง'}
+                    </span>
                   </div>
                 </div>
                 <div className="flex flex-col gap-[4px]">
@@ -946,8 +978,9 @@ export default function CreateProductPage() {
                       onChange={handleInputChange}
                       className="w-full h-[36px] pl-[12px] pr-[32px] border border-[#e5e5e5] rounded-[8px] appearance-none focus:outline-none focus:border-[#ffc627] text-gray-500 bg-white"
                     >
-                      <option value="draft">ฉบับร่าง</option>
-                      <option value="published">เผยแพร่</option>
+                      <option value="DRAFT">ฉบับร่าง</option>
+                      <option value="PUBLISHED">เผยแพร่แล้ว</option>
+                      <option value="OFFLINE">สินค้าออฟไลน์</option>
                     </select>
                     <ChevronDownIcon className="absolute right-[8px] top-[8px] w-4 h-4 text-gray-500 pointer-events-none" />
                   </div>

@@ -25,6 +25,7 @@ interface Product {
   slug: string;
   basePrice: number;
   isActive: boolean;
+  status: 'DRAFT' | 'PUBLISHED' | 'OFFLINE';
   isFeatured: boolean;
   isBestseller: boolean;
   isNewArrival: boolean;
@@ -53,6 +54,7 @@ export default function ProductEditModal({ isOpen, productId, onClose, onSuccess
   const [isFeatured, setIsFeatured] = useState(false);
   const [isBestseller, setIsBestseller] = useState(false);
   const [isNewArrival, setIsNewArrival] = useState(false);
+  const [status, setStatus] = useState<'DRAFT' | 'PUBLISHED' | 'OFFLINE'>('DRAFT');
   const [isActive, setIsActive] = useState(true);
 
   // Thai translation
@@ -108,6 +110,7 @@ export default function ProductEditModal({ isOpen, productId, onClose, onSuccess
       setIsBestseller(product.isBestseller);
       setIsNewArrival(product.isNewArrival);
       setIsActive(product.isActive);
+      setStatus(product.status || 'DRAFT');
 
       // Thai translation
       const thTrans = product.translations.find(t => t.locale === 'th');
@@ -169,7 +172,8 @@ export default function ProductEditModal({ isOpen, productId, onClose, onSuccess
           isFeatured,
           isBestseller,
           isNewArrival,
-          isActive,
+          isActive: status === 'PUBLISHED',
+          status,
           translations,
         }),
       });
@@ -242,8 +246,16 @@ export default function ProductEditModal({ isOpen, productId, onClose, onSuccess
               {/* Flags */}
               <div className="flex flex-wrap gap-6">
                 <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="rounded border-gray-300" />
-                  <span className="text-sm">เผยแพร่</span>
+                  <span className="text-sm font-medium">สถานะ:</span>
+                  <select 
+                    value={status} 
+                    onChange={(e) => setStatus(e.target.value as any)}
+                    className="text-sm border border-gray-300 rounded px-2 py-1"
+                  >
+                    <option value="DRAFT">ฉบับร่าง</option>
+                    <option value="PUBLISHED">เผยแพร่แล้ว</option>
+                    <option value="OFFLINE">สินค้าออฟไลน์</option>
+                  </select>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} className="rounded border-gray-300" />

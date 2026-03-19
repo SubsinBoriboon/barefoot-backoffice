@@ -39,6 +39,7 @@ export default function AddProductModal({ isOpen, onClose, onSuccess }: AddProdu
   const [isFeatured, setIsFeatured] = useState(false);
   const [isBestseller, setIsBestseller] = useState(false);
   const [isNewArrival, setIsNewArrival] = useState(false);
+  const [status, setStatus] = useState<'DRAFT' | 'PUBLISHED' | 'OFFLINE'>('DRAFT');
   const [isActive, setIsActive] = useState(true);
 
   // Thai translation
@@ -132,7 +133,8 @@ export default function AddProductModal({ isOpen, onClose, onSuccess }: AddProdu
           isFeatured,
           isBestseller,
           isNewArrival,
-          isActive,
+          isActive: status === 'PUBLISHED',
+          status,
           translations,
         }),
       });
@@ -164,6 +166,7 @@ export default function AddProductModal({ isOpen, onClose, onSuccess }: AddProdu
     setIsFeatured(false);
     setIsBestseller(false);
     setIsNewArrival(false);
+    setStatus('DRAFT');
     setIsActive(true);
     setNameTh('');
     setDescFeelTh('');
@@ -262,13 +265,16 @@ export default function AddProductModal({ isOpen, onClose, onSuccess }: AddProdu
             {/* Flags */}
             <div className="flex flex-wrap gap-6">
               <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isActive}
-                  onChange={(e) => setIsActive(e.target.checked)}
-                  className="rounded border-gray-300 text-yellow-500 focus:ring-yellow-400"
-                />
-                <span className="text-sm">เผยแพร่</span>
+                <span className="text-sm font-medium">สถานะ:</span>
+                <select 
+                  value={status} 
+                  onChange={(e) => setStatus(e.target.value as any)}
+                  className="text-sm border border-gray-300 rounded px-2 py-1"
+                >
+                  <option value="DRAFT">ฉบับร่าง</option>
+                  <option value="PUBLISHED">เผยแพร่แล้ว</option>
+                  <option value="OFFLINE">สินค้าออฟไลน์</option>
+                </select>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
