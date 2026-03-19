@@ -3,9 +3,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import PromotionModal from '../components/PromotionModal';
-import AddProductModal from '../components/AddProductModal';
-import ProductPreviewModal from '../components/ProductPreviewModal';
-import ProductEditModal from '../components/ProductEditModal';
 import VariantManageModal from '../components/VariantManageModal';
 import Link from 'next/link';
 import DateRangeFilter from '../components/DateRangeFilter';
@@ -62,9 +59,6 @@ export default function ProductsPage() {
   const [pagination, setPagination] = useState<PaginationInfo>({ total: 0, page: 1, limit: 10, totalPages: 0 });
   const [selectedProducts, setSelectedProducts] = useState<number[]>([]);
   const [isPromotionModalOpen, setIsPromotionModalOpen] = useState(false);
-  const [isAddProductModalOpen, setIsAddProductModalOpen] = useState(false);
-  const [previewProductId, setPreviewProductId] = useState<number | null>(null);
-  const [editProductId, setEditProductId] = useState<number | null>(null);
   const [variantProductId, setVariantProductId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -293,8 +287,8 @@ export default function ProductsPage() {
           <button
             onClick={() => setActiveFilter('all')}
             className={`px-4 py-2 font-medium ${activeFilter === 'all'
-                ? 'border-b-2 border-yellow-500 text-gray-900'
-                : 'text-gray-600 hover:text-gray-900'
+              ? 'border-b-2 border-yellow-500 text-gray-900'
+              : 'text-gray-600 hover:text-gray-900'
               }`}
           >
             ทั้งหมด {pagination.total}
@@ -302,8 +296,8 @@ export default function ProductsPage() {
           <button
             onClick={() => setActiveFilter('lowStock')}
             className={`px-4 py-2 font-medium ${activeFilter === 'lowStock'
-                ? 'border-b-2 border-yellow-500 text-gray-900'
-                : 'text-gray-600 hover:text-gray-900'
+              ? 'border-b-2 border-yellow-500 text-gray-900'
+              : 'text-gray-600 hover:text-gray-900'
               }`}
           >
             สต็อกใกล้หมด
@@ -311,8 +305,8 @@ export default function ProductsPage() {
           <button
             onClick={() => setActiveFilter('outOfStock')}
             className={`px-4 py-2 font-medium ${activeFilter === 'outOfStock'
-                ? 'border-b-2 border-yellow-500 text-gray-900'
-                : 'text-gray-600 hover:text-gray-900'
+              ? 'border-b-2 border-yellow-500 text-gray-900'
+              : 'text-gray-600 hover:text-gray-900'
               }`}
           >
             สินค้าหมด
@@ -320,8 +314,8 @@ export default function ProductsPage() {
           <button
             onClick={() => setActiveFilter('published')}
             className={`px-4 py-2 font-medium ${activeFilter === 'published'
-                ? 'border-b-2 border-yellow-500 text-gray-900'
-                : 'text-gray-600 hover:text-gray-900'
+              ? 'border-b-2 border-yellow-500 text-gray-900'
+              : 'text-gray-600 hover:text-gray-900'
               }`}
           >
             เผยแพร่แล้ว
@@ -329,8 +323,8 @@ export default function ProductsPage() {
           <button
             onClick={() => setActiveFilter('offline')}
             className={`px-4 py-2 font-medium ${activeFilter === 'offline'
-                ? 'border-b-2 border-yellow-500 text-gray-900'
-                : 'text-gray-600 hover:text-gray-900'
+              ? 'border-b-2 border-yellow-500 text-gray-900'
+              : 'text-gray-600 hover:text-gray-900'
               }`}
           >
             สินค้าออฟไลน์
@@ -338,8 +332,8 @@ export default function ProductsPage() {
           <button
             onClick={() => setActiveFilter('draft')}
             className={`px-4 py-2 font-medium ${activeFilter === 'draft'
-                ? 'border-b-2 border-yellow-500 text-gray-900'
-                : 'text-gray-600 hover:text-gray-900'
+              ? 'border-b-2 border-yellow-500 text-gray-900'
+              : 'text-gray-600 hover:text-gray-900'
               }`}
           >
             ฉบับร่าง
@@ -514,8 +508,8 @@ export default function ProductsPage() {
                           </td>
                           <td className="px-4 py-4">
                             <div className="flex items-center gap-2">
-                              <button
-                                onClick={() => setPreviewProductId(product.id)}
+                              <Link
+                                href={`/products/${product.id}`}
                                 className="text-gray-400 hover:text-blue-600 transition-colors"
                                 title="ดูรายละเอียด"
                               >
@@ -523,9 +517,9 @@ export default function ProductsPage() {
                                   <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
                                   <circle cx="12" cy="12" r="3" />
                                 </svg>
-                              </button>
-                              <button
-                                onClick={() => setEditProductId(product.id)}
+                              </Link>
+                              <Link
+                                href={`/products/${product.id}/edit`}
                                 className="text-gray-400 hover:text-orange-500 transition-colors"
                                 title="แก้ไข"
                               >
@@ -533,7 +527,7 @@ export default function ProductsPage() {
                                   <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
                                   <path d="m15 5 4 4" />
                                 </svg>
-                              </button>
+                              </Link>
                               <button
                                 onClick={() => setVariantProductId(product.id)}
                                 className="text-gray-400 hover:text-indigo-600 transition-colors"
@@ -587,8 +581,8 @@ export default function ProductsPage() {
                       key={pageNum}
                       onClick={() => handlePageChange(pageNum)}
                       className={`px-3 py-2 rounded-lg text-sm ${pageNum === pagination.page
-                          ? 'bg-yellow-500 text-white'
-                          : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                        ? 'bg-yellow-500 text-white'
+                        : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
                         }`}
                     >
                       {pageNum}
@@ -608,37 +602,11 @@ export default function ProductsPage() {
         )}
       </div>
 
-      {/* Promotion Modal */}
+
       <PromotionModal
         isOpen={isPromotionModalOpen}
         onClose={() => setIsPromotionModalOpen(false)}
         selectedProducts={selectedProducts}
-      />
-
-      {/* Add Product Modal */}
-      <AddProductModal
-        isOpen={isAddProductModalOpen}
-        onClose={() => setIsAddProductModalOpen(false)}
-        onSuccess={() => fetchProducts()}
-      />
-
-      {/* Preview Product Modal */}
-      <ProductPreviewModal
-        isOpen={previewProductId !== null}
-        productId={previewProductId}
-        onClose={() => setPreviewProductId(null)}
-        onEdit={(id) => {
-          setPreviewProductId(null);
-          setEditProductId(id);
-        }}
-      />
-
-      {/* Edit Product Modal */}
-      <ProductEditModal
-        isOpen={editProductId !== null}
-        productId={editProductId}
-        onClose={() => setEditProductId(null)}
-        onSuccess={() => fetchProducts()}
       />
 
       {/* Variant Manage Modal */}
