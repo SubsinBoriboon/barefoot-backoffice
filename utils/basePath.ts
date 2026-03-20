@@ -1,4 +1,4 @@
-export const BASE_PATH = '';
+export const BASE_PATH = '/backoffice';
 
 /**
  * Prefixes a path with the base path if it's not already prefixed and is an absolute path from root.
