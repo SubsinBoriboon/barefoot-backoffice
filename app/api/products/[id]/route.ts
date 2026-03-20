@@ -45,6 +45,7 @@ export async function GET(
           where: { isActive: true },
         },
         activities: true,
+        productType: true,
       },
     });
 
@@ -165,11 +166,11 @@ export async function PUT(
       isFeatured,
       isBestseller,
       isNewArrival,
-
       isActive,
       status,
       activityIds,
       insoleThickness,
+      productTypeId,
       variants,
       images,
     } = body;
@@ -260,6 +261,7 @@ export async function PUT(
         },
       }),
       ...(insoleThickness && { insoleThickness }),
+      ...(productTypeId !== undefined && { productTypeId: productTypeId || null }),
     };
 
     // Update Variants if provided
@@ -349,6 +351,8 @@ export async function PUT(
       include: {
         category: true,
         translations: true,
+        productType: true,
+        activities: true,
         images: {
           orderBy: { sortOrder: "asc" },
         },
