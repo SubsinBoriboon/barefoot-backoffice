@@ -27,6 +27,7 @@ export interface CreateProductRequest {
   status?: 'DRAFT' | 'PUBLISHED' | 'OFFLINE';
   activityIds?: number[];
   insoleThickness?: 'MAXIMUM' | 'MEDIUM' | 'MODERATE';
+  productTypeId?: number | null;
   variants?: CreateProductVariantRequest[];
   images?: { imageUrl: string; color?: string; sortOrder?: number; imageType?: string }[];
 }
@@ -51,6 +52,7 @@ export interface UpdateProductRequest {
   status?: 'DRAFT' | 'PUBLISHED' | 'OFFLINE';
   activityIds?: number[];
   insoleThickness?: 'MAXIMUM' | 'MEDIUM' | 'MODERATE' | null;
+  productTypeId?: number | null;
   variants?: CreateProductVariantRequest[];
   images?: { imageUrl: string; color?: string; sortOrder?: number; imageType?: string }[];
 }

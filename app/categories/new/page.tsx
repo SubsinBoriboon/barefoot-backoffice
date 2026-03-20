@@ -98,7 +98,7 @@ const handleSubmit = async (e: React.FormEvent) => {
         sortOrder: parseInt(formData.sortOrder),
       };
 
-      const response = await fetch('/api/categories', {
+      const response = await fetch(withBasePath('/api/categories'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

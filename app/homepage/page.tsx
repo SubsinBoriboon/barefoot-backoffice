@@ -38,7 +38,7 @@ export default function HomepagePage() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch('/api/banners', {
+      const response = await fetch(withBasePath('/api/banners'), {
         credentials: 'include',
       });
 
@@ -93,7 +93,7 @@ export default function HomepagePage() {
     setError(null);
 
     try {
-      const response = await fetch('/api/banners', {
+      const response = await fetch(withBasePath('/api/banners'), {
         method: 'POST',
         credentials: 'include',
         headers: {

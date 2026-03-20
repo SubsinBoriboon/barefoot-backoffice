@@ -53,7 +53,7 @@ export default function NewPromotionPage() {
         isActive: formData.isActive,
       };
 
-      const response = await fetch('/api/promotions', {
+      const response = await fetch(withBasePath('/api/promotions'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
