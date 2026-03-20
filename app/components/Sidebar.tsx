@@ -43,7 +43,8 @@ const menuItems: MenuItem[] = [
     icon: FoldersIcon,
     subItems: [
       { name: 'จัดการหมวดหมู่', href: '/categories' },
-      { name: 'จัดการกิจกรรม', href: '/activities' }
+      { name: 'จัดการกิจกรรม', href: '/activities' },
+      { name: 'จัดการประเภทสินค้า', href: '/product-types' }
     ]
   },
   { name: 'จัดการคำสั่งซื้อ', href: '/orders', icon: HouseIcon },
@@ -67,7 +68,7 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }: SidebarPr
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        const res = await fetch(withBasePath('/api/auth/me'));
+        const res = await fetch('/api/auth/me');
         if (res.ok) {
           const data = await res.json();
           setUser(data.user);
@@ -82,7 +83,7 @@ export default function Sidebar({ mobileMenuOpen, setMobileMenuOpen }: SidebarPr
 
   const handleLogout = async () => {
     try {
-      const res = await fetch(withBasePath('/api/auth/logout'), {
+      const res = await fetch('/api/auth/logout', {
         method: 'POST',
       });
       if (res.ok) {

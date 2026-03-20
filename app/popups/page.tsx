@@ -39,7 +39,7 @@ export default function PopupsPage() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(withBasePath('/api/popups'), {
+      const response = await fetch('/api/popups', {
         credentials: 'include',
       });
 
@@ -94,7 +94,7 @@ export default function PopupsPage() {
     setError(null);
 
     try {
-      const response = await fetch(withBasePath('/api/popups'), {
+      const response = await fetch('/api/popups', {
         method: 'POST',
         credentials: 'include',
         headers: {

@@ -128,7 +128,7 @@ export default function CategoryEditModal({ category, isOpen, onClose, onSave }:
       const file = e.target.files[0];
       const form = new FormData();
       form.append('file', file);
-      const res = await fetch(withBasePath('/api/upload'), {
+      const res = await fetch('/api/upload', {
         method: 'POST',
         body: form,
       });

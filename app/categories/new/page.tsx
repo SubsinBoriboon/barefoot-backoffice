@@ -6,28 +6,70 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import DashboardLayout from '../../components/DashboardLayout';
 import Link from 'next/link';
-import { ChevronDownIcon, TrashIcon } from '../../components/icons';
-import Image from 'next/image';
+import { ChevronDownIcon } from '../../components/icons';
+
+interface ProductType {
+  id: number;
+  name: string;
+  slug: string;
+}
 
 export default function NewCategoryPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [productTypes, setProductTypes] = useState<ProductType[]>([]);
+  const [showCreateType, setShowCreateType] = useState(false);
+  const [newTypeName, setNewTypeName] = useState('');
+  const [creatingType, setCreatingType] = useState(false);
+
   const [formData, setFormData] = useState({
     name: '',
     slug: '',
     description: '',
     gender: 'UNISEX',
-    type: 'RUNNING',
+    type: '',
     sortOrder: '0',
     isActive: true,
   });
 
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  useEffect(() => {
+    fetch(withBasePath('/api/product-types'), { credentials: 'include' })
+      .then(r => r.json())
+      .then(result => {
+        const types: ProductType[] = result.data || [];
+        setProductTypes(types);
+        if (types.length > 0) setFormData(prev => ({ ...prev, type: types[0].name }));
+      })
+      .catch(() => {});
+  }, []);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+  const handleCreateType = async () => {
+    if (!newTypeName.trim()) return;
+    setCreatingType(true);
+    try {
+      const res = await fetch(withBasePath('/api/product-types'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ name: newTypeName.trim() }),
+      });
+      if (!res.ok) throw new Error();
+      const result = await res.json();
+      const created: ProductType = result.data;
+      setProductTypes(prev => [...prev, created]);
+      setFormData(prev => ({ ...prev, type: created.name }));
+      setNewTypeName('');
+      setShowCreateType(false);
+    } catch {
+      alert('ไม่สามารถสร้างประเภทสินค้าได้');
+    } finally {
+      setCreatingType(false);
+    }
+  };
+
+const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     
     setFormData(prev => {
@@ -44,50 +86,19 @@ export default function NewCategoryPage() {
     });
   };
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setImageFile(file);
-      setImagePreview(URL.createObjectURL(file));
-    }
-  };
-
-  const removeImage = () => {
-    setImageFile(null);
-    setImagePreview(null);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
 
     try {
-      let imgUrl = '';
-      
-      // 1. Upload image if exists
-      if (imageFile) {
-        const uploadFormData = new FormData();
-        uploadFormData.append('file', imageFile);
-        
-        const res = await fetch(withBasePath('/api/upload'), {
-          method: 'POST',
-          body: uploadFormData,
-        });
-        
-        if (!res.ok) throw new Error('Failed to upload image');
-        const data = await res.json();
-        imgUrl = data.url;
-      }
-
-      // 2. Create category
+      // Create category
       const payload = {
         ...formData,
         sortOrder: parseInt(formData.sortOrder),
-        imgUrl,
       };
 
-      const response = await fetch(withBasePath('/api/categories'), {
+      const response = await fetch('/api/categories', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -251,22 +262,56 @@ export default function NewCategoryPage() {
                         name="type"
                         value={formData.type}
                         onChange={handleInputChange}
-                        className="w-full px-[16px] py-[12px] border border-gray-300 rounded-[8px] focus:outline-none focus:ring-2 focus:ring-[#ffc627] appearance-none bg-white transition-all capitalize"
+                        className="w-full px-[16px] py-[12px] border border-gray-300 rounded-[8px] focus:outline-none focus:ring-2 focus:ring-[#ffc627] appearance-none bg-white transition-all"
                       >
-                        <option value="RUNNING">RUNNING</option>
-                        <option value="CASUAL">CASUAL</option>
-                        <option value="SANDALS">SANDALS</option>
-                        <option value="BOOTS">BOOTS</option>
-                        <option value="OTHER">OTHER</option>
+                        {productTypes.map(pt => (
+                          <option key={pt.id} value={pt.name}>{pt.name}</option>
+                        ))}
                       </select>
                       <ChevronDownIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                     </div>
+                    {!showCreateType ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowCreateType(true)}
+                        className="mt-[8px] text-[13px] text-[#ffc627] hover:underline"
+                      >
+                        + สร้างประเภทสินค้าใหม่
+                      </button>
+                    ) : (
+                      <div className="mt-[8px] flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={newTypeName}
+                          onChange={e => setNewTypeName(e.target.value)}
+                          placeholder="ชื่อประเภทสินค้า"
+                          className="flex-1 px-[12px] py-[8px] border border-gray-300 rounded-[8px] focus:outline-none focus:ring-2 focus:ring-[#ffc627] text-[14px]"
+                          onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), handleCreateType())}
+                          autoFocus
+                        />
+                        <button
+                          type="button"
+                          onClick={handleCreateType}
+                          disabled={creatingType || !newTypeName.trim()}
+                          className="px-[12px] py-[8px] bg-[#ffc627] text-black rounded-[8px] text-[13px] font-bold disabled:opacity-50"
+                        >
+                          {creatingType ? '...' : 'สร้าง'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setShowCreateType(false); setNewTypeName(''); }}
+                          className="px-[12px] py-[8px] border border-gray-300 rounded-[8px] text-[13px] text-gray-600 hover:bg-gray-50"
+                        >
+                          ยกเลิก
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Right Column: Image & Status */}
+            {/* Right Column: Status */}
             <div className="space-y-[24px]">
               {/* Status Section */}
               <div className="bg-white border border-gray-200 rounded-[8px] p-[24px] shadow-sm">
@@ -288,47 +333,6 @@ export default function NewCategoryPage() {
                       />
                     </button>
                   </div>
-                </div>
-              </div>
-
-              {/* Image Section */}
-              <div className="bg-white border border-gray-200 rounded-[8px] p-[24px] shadow-sm">
-                <h3 className="text-[18px] font-bold text-gray-900 mb-20px]">รูปภาพหมวดหมู่</h3>
-                <p className="text-[13px] text-gray-500 mb-[20px]">รูปภาพจะแสดงในหน้าหมวดหมู่สินค้าบนเว็บไซต์</p>
-                
-                <div className="space-y-4">
-                  {imagePreview ? (
-                    <div className="relative group">
-                      <div className="w-full aspect-square relative rounded-[12px] overflow-hidden border border-gray-100">
-                        <Image
-                          src={imagePreview}
-                          alt="Category preview"
-                          fill
-                          className="object-cover"
-                        />
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                          <button
-                            type="button"
-                            onClick={removeImage}
-                            className="p-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition-all"
-                          >
-                            <TrashIcon className="w-5 h-5" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <label className="flex flex-col items-center justify-center w-full aspect-square border-2 border-dashed border-gray-300 rounded-[12px] cursor-pointer hover:border-[#ffc627] hover:bg-gray-50 transition-all">
-                      <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                        <svg className="w-10 h-10 text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                        </svg>
-                        <p className="text-sm text-gray-500 font-bold">คลิกเพื่ออัพโหลดรูปภาพ</p>
-                        <p className="text-xs text-gray-400 mt-1">PNG, JPG หรืิอ WEBP</p>
-                      </div>
-                      <input type="file" className="hidden" accept="image/*" onChange={handleImageChange} />
-                    </label>
-                  )}
                 </div>
               </div>
             </div>

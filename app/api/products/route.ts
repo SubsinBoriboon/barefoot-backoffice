@@ -94,11 +94,13 @@ export async function GET(request: NextRequest) {
     // Build base where clause
     const where: Prisma.ProductWhereInput = {};
 
-    // Filter by Active Status directly in DB where possible
+    // Filter by Status directly in DB
     if (status === 'published') {
-      where.isActive = true;
+      where.status = 'PUBLISHED';
     } else if (status === 'offline') {
-      where.isActive = false;
+      where.status = 'OFFLINE';
+    } else if (status === 'draft') {
+      where.status = 'DRAFT';
     }
 
     if (startDate || endDate) {
@@ -170,9 +172,10 @@ export async function GET(request: NextRequest) {
       );
       
       let computedStatus = 'published';
-      if (!product.isActive) computedStatus = 'offline';
+      if (product.status === 'DRAFT') computedStatus = 'draft';
+      else if (product.status === 'OFFLINE') computedStatus = 'offline';
       else if (totalStock === 0) computedStatus = 'outOfStock';
-      else if (totalStock < 10) computedStatus = 'lowStock';
+      else if (totalStock < 5) computedStatus = 'lowStock';
       
       return {
         ...product,
@@ -184,8 +187,9 @@ export async function GET(request: NextRequest) {
     // Apply Stock Filters in Memory
     if (status && status !== 'all') {
       processedProducts = processedProducts.filter(p => {
-        if (status === 'published') return p.computedStatus === 'published' || p.computedStatus === 'lowStock'; // Published includes low stock usually, unless strictly separated
+        if (status === 'published') return p.computedStatus === 'published' || p.computedStatus === 'lowStock';
         if (status === 'offline') return p.computedStatus === 'offline';
+        if (status === 'draft') return p.computedStatus === 'draft';
         if (status === 'lowStock') return p.computedStatus === 'lowStock';
         if (status === 'outOfStock') return p.computedStatus === 'outOfStock';
         return true;
@@ -322,6 +326,7 @@ export async function POST(request: NextRequest) {
       isBestseller,
       isNewArrival,
       isActive,
+      status,
       activityIds,
       insoleThickness,
       variants,
@@ -363,15 +368,10 @@ export async function POST(request: NextRequest) {
 
     // Validate each translation has required fields
     for (const translation of translations) {
-      if (
-        !translation.name ||
-        !translation.descriptionFeel ||
-        !translation.descriptionSpecs ||
-        !translation.descriptionBenefits
-      ) {
+      if (!translation.name) {
         const response: ApiResponse<null> = {
           message: "Validation error",
-          error: `Translation for locale '${translation.locale}' is missing required fields`,
+          error: `Translation for locale '${translation.locale}' is missing required field: name`,
           data: null,
         };
         return NextResponse.json(response, { status: 400 });
@@ -430,7 +430,8 @@ export async function POST(request: NextRequest) {
         isFeatured: isFeatured || false,
         isBestseller: isBestseller || false,
         isNewArrival: isNewArrival || false,
-        isActive: isActive !== undefined ? isActive : true,
+        isActive: isActive !== undefined ? isActive : (status === 'PUBLISHED'),
+        status: status || 'DRAFT',
         insoleThickness: insoleThickness || null,
         translations: {
           create: translations.map((t: any) => ({
