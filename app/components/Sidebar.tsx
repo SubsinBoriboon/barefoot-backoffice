@@ -43,7 +43,8 @@ const menuItems: MenuItem[] = [
     icon: FoldersIcon,
     subItems: [
       { name: 'จัดการหมวดหมู่', href: '/categories' },
-      { name: 'จัดการกิจกรรม', href: '/activities' }
+      { name: 'จัดการกิจกรรม', href: '/activities' },
+      { name: 'จัดการประเภทสินค้า', href: '/product-types' }
     ]
   },
   { name: 'จัดการคำสั่งซื้อ', href: '/orders', icon: HouseIcon },

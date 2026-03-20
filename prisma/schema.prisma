@@ -98,7 +98,7 @@ model Category {
   description String?
   imgUrl      String?      @map("img_url")
   gender      Gender
-  type        CategoryType
+  type        String
   sortOrder   Int          @default(0) @map("sort_order")
   isActive    Boolean      @default(true) @map("is_active")
   createdAt   DateTime     @default(now()) @map("created_at")
@@ -131,7 +131,9 @@ enum InsoleThickness {
 
 enum ProductStatus {
   DRAFT
+  LOW_STOCK
   PUBLISHED
+  OUT_OF_STOCK
   OFFLINE
 }
 
@@ -146,13 +148,15 @@ model Product {
   isBestseller Boolean  @default(false) @map("is_bestseller")
   isNewArrival Boolean  @default(false) @map("is_new_arrival")
   isActive     Boolean  @default(true) @map("is_active")
-  status       ProductStatus @default(DRAFT)
+  status          ProductStatus    @default(DRAFT) @map("status")
   insoleThickness InsoleThickness? @map("insole_thickness")
-  viewCount    Int      @default(0) @map("view_count")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  productTypeId   Int?             @map("product_type_id")
+  viewCount       Int              @default(0) @map("view_count")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
 
   category     Category             @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  productType  ProductType?         @relation(fields: [productTypeId], references: [id], onDelete: SetNull)
   translations ProductTranslation[]
   images       ProductImage[]
   videos       ProductVideo[]
@@ -164,6 +168,22 @@ model Product {
   favorites    Favorite[]
 
   @@map("products")
+}
+
+// Product Types table
+model ProductType {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  products Product[]
+
+  @@map("product_types")
 }
 
 // Activities table
@@ -272,6 +292,7 @@ model Order {
   customerNotes  String?     @map("customer_notes")
   guestEmail     String?     @map("guest_email")
   guestPhone     String?     @map("guest_phone")
+  freebie        String?     @map("freebie")
   
   // Tax Invoice Info (Captured at checkout)
   requestTaxInvoice Boolean     @default(false) @map("request_tax_invoice")

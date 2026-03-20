@@ -28,6 +28,11 @@ interface Activity {
   name: string;
 }
 
+interface ProductType {
+  id: number;
+  name: string;
+}
+
 interface VariantSize {
   id: string;
   size: string;
@@ -62,6 +67,8 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
   // Master data
   const [categories, setCategories] = useState<Category[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
+  const [productTypes, setProductTypes] = useState<ProductType[]>([]);
+  const [activityDropdownOpen, setActivityDropdownOpen] = useState(false);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -78,6 +85,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
 
     categoryId: '',
     activityIds: [] as number[],
+    productTypeId: '' as string | number,
     insoleThickness: 'MEDIUM',
     status: 'DRAFT',
 
@@ -108,9 +116,10 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [catRes, actRes] = await Promise.all([
+        const [catRes, actRes, ptRes] = await Promise.all([
           fetch(withBasePath('/api/categories'), { credentials: 'include' }),
           fetch(withBasePath('/api/activities'), { credentials: 'include' }),
+          fetch(withBasePath('/api/product-types'), { credentials: 'include' }),
         ]);
 
         if (catRes.ok) {
@@ -121,6 +130,11 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
         if (actRes.ok) {
           const data = await actRes.json();
           setActivities(data.data || []);
+        }
+
+        if (ptRes.ok) {
+          const data = await ptRes.json();
+          setProductTypes(data.data || []);
         }
       } catch (err) {
         console.error('Error fetching master data:', err);
@@ -182,11 +196,12 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
       descriptionCare_th: thRes.descriptionCare || '',
       descriptionCare_en: enRes.descriptionCare || '',
       categoryId: product.categoryId?.toString() || '',
-      activityIds: product.activities?.map((a: any) => a.activityId) || [],
+      activityIds: product.activities?.map((a: any) => a.id) || [],
+      productTypeId: product.productTypeId?.toString() || '',
       insoleThickness: product.insoleThickness || 'MEDIUM',
       status: product.status || 'DRAFT',
       basePrice: product.basePrice?.toString() || '',
-      discountType: '', // Handle if exists in schema/api
+      discountType: '',
       discountAmount: '',
       promotionDateRange: '',
     });
@@ -362,6 +377,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
       const payload = {
         categoryId: Number(formData.categoryId),
         activityIds: formData.activityIds,
+        productTypeId: formData.productTypeId ? Number(formData.productTypeId) : null,
         slug: (formData.name_en || formData.name_th).trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '') || 'product-' + Date.now(),
         sku: colorGroups[0]?.sizes[0]?.sku || 'SKU-' + Date.now(),
         basePrice: Number(formData.basePrice) || 0,
@@ -413,7 +429,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
   return (
     <form onSubmit={handleSubmit} className="flex flex-col h-full font-['Anuphan',sans-serif] bg-[#f9fafb] min-h-screen">
       <div className="flex-1 p-[16px] overflow-y-auto w-full">
-        <div className="max-w-[1200px] mx-auto flex flex-col gap-[24px]">
+        <div className="max-w-[1500px] mx-auto flex flex-col gap-[24px]">
 
           <div className="flex items-center justify-between">
             <h1 className="text-[28px] font-bold text-[#1a1c21]">{title}</h1>
@@ -423,7 +439,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
             {/* Left Column */}
             <div className="flex-1 flex flex-col gap-[24px]">
 
-              <div className="bg-white border border-[#e0e2e7] rounded-[12px] overflow-hidden shadow-sm transition-shadow hover:shadow-md">
+              <div className="bg-white border border-[#e0e2e7] rounded-[12px] overflow-hidden transition-shadow hover:shadow-md">
                 <div className="border-b border-[#f0f1f3] px-[24px] py-[16px] flex items-center justify-between bg-[#fafbfc]">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-lg bg-yellow-400/10 flex items-center justify-center border border-yellow-400/20">
@@ -465,7 +481,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                         onChange={handleInputChange}
                         disabled={isView}
                         placeholder={activeTab === 'th' ? "เช่น รองเท้าสุขภาพ" : "e.g. Health Sandal"}
-                        className="w-full h-[44px] px-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[16px] shadow-sm transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb] disabled:text-[#667085]"
+                        className="w-full h-[44px] px-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[16px] transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb] disabled:text-[#667085]"
                         required={!isView}
                       />
                     </div>
@@ -479,7 +495,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                           onChange={handleInputChange}
                           disabled={isView}
                           placeholder={activeTab === 'th' ? "นุ่มสบาย เหมือนเดินบนปุยเมฆ..." : "Soft and comfortable..."}
-                          className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] shadow-sm resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
+                          className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
                         />
                       </div>
                       <div className="flex flex-col gap-1.5">
@@ -490,7 +506,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                           onChange={handleInputChange}
                           disabled={isView}
                           placeholder={activeTab === 'th' ? "วัสดุ EVA เกรดพรีเมียม..." : "Premium EVA material..."}
-                          className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] shadow-sm resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
+                          className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
                         />
                       </div>
                     </div>
@@ -504,7 +520,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                           onChange={handleInputChange}
                           disabled={isView}
                           placeholder={activeTab === 'th' ? "ช่วยลดแรงกดทับที่ส้นเท้า..." : "Reduces heel pressure..."}
-                          className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] shadow-sm resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
+                          className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
                         />
                       </div>
                       <div className="flex flex-col gap-1.5">
@@ -515,7 +531,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                           onChange={handleInputChange}
                           disabled={isView}
                           placeholder={activeTab === 'th' ? "เช็ดด้วยผ้าชุบน้ำหมาดๆ..." : "Wipe with a damp cloth..."}
-                          className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] shadow-sm resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
+                          className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
                         />
                       </div>
                     </div>
@@ -523,7 +539,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                 </div>
               </div>
 
-              <div className="bg-white border border-[#e0e2e7] rounded-[12px] overflow-hidden shadow-sm transition-shadow hover:shadow-md">
+              <div className="bg-white border border-[#e0e2e7] rounded-[12px] overflow-hidden transition-shadow hover:shadow-md">
                 <div className="border-b border-[#f0f1f3] px-[24px] py-[16px] flex items-center justify-between bg-[#fafbfc]">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center border border-indigo-100">
@@ -535,9 +551,9 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                     <button
                       type="button"
                       onClick={addColorGroup}
-                      className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-bold text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors"
+                      className="inline-flex items-center gap-2 px-3 py-1.5 border-yellow-400 rounded-mdtext-sm font-bold text-yellow-600 bg-white rounded-lg hover:bg-yellow-50 transition-colors"
                     >
-                      <PlusIcon size={14} className="text-indigo-600" /> เพิ่มสีใหม่
+                      <PlusIcon size={14} className="text-yellow-600" /> เพิ่มสีใหม่
                     </button>
                   )}
                 </div>
@@ -565,7 +581,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                             onChange={(e) => updateColorGroupName(group.id, e.target.value)}
                             disabled={isView}
                             placeholder="ระบุชื่อสีของสินค้า"
-                            className="w-full h-[40px] px-3 bg-white border border-[#d0d5dd] rounded-lg shadow-sm focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 transition-all disabled:bg-[#f9fafb]"
+                            className="w-full h-[40px] px-3 bg-white border border-[#d0d5dd] rounded-lg focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 transition-all disabled:bg-[#f9fafb]"
                             required={!isView}
                           />
                         </div>
@@ -579,6 +595,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                                   <th className="px-4 py-2 text-[12px] font-bold text-gray-500 uppercase tracking-wider">ขนาด *</th>
                                   <th className="px-4 py-2 text-[12px] font-bold text-gray-500 uppercase tracking-wider">สต็อก *</th>
                                   <th className="px-4 py-2 text-[12px] font-bold text-gray-500 uppercase tracking-wider">SKU / รหัสสินค้า</th>
+                                  <th className="px-4 py-2 text-[12px] font-bold text-gray-500 uppercase tracking-wider">Barcode</th>
                                   {!isView && <th className="px-4 py-2 w-[50px]"></th>}
                                 </tr>
                               </thead>
@@ -591,7 +608,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                                         value={size.size}
                                         onChange={(e) => updateSizeInGroup(group.id, size.id, 'size', e.target.value)}
                                         disabled={isView}
-                                        placeholder="เช่น 39, M, 10US"
+                                        placeholder=""
                                         className="w-full h-[32px] px-2 bg-white border border-gray-200 rounded focus:border-yellow-400 focus:outline-none transition-colors disabled:bg-transparent"
                                         required={!isView}
                                       />
@@ -613,7 +630,17 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                                         value={size.sku}
                                         onChange={(e) => updateSizeInGroup(group.id, size.id, 'sku', e.target.value)}
                                         disabled={isView}
-                                        placeholder="ถ้าไม่มีจะใช้ SKU หลัก"
+                                        placeholder=""
+                                        className="w-full h-[32px] px-2 bg-white border border-gray-200 rounded focus:border-yellow-400 focus:outline-none transition-colors disabled:bg-transparent text-sm font-mono"
+                                      />
+                                    </td>
+                                    <td className="px-4 py-3">
+                                      <input
+                                        type="text"
+                                        value={size.barcode}
+                                        onChange={(e) => updateSizeInGroup(group.id, size.id, 'barcode', e.target.value)}
+                                        disabled={isView}
+                                        placeholder=""
                                         className="w-full h-[32px] px-2 bg-white border border-gray-200 rounded focus:border-yellow-400 focus:outline-none transition-colors disabled:bg-transparent text-sm font-mono"
                                       />
                                     </td>
@@ -639,7 +666,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                                 <button
                                   type="button"
                                   onClick={() => addSizeToGroup(group.id)}
-                                  className="w-full py-2 flex items-center justify-center gap-1.5 text-sm font-bold text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50 rounded-md transition-all border-2 border-dashed border-yellow-300 shadow-sm"
+                                  className="w-full py-2 flex items-center justify-center gap-1.5 text-sm text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50 rounded-md transition-all"
                                 >
                                   <PlusIcon size={14} className="text-yellow-600" /> เพิ่มขนาดเพิ่มเติม
                                 </button>
@@ -648,11 +675,39 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                           </div>
                         </div>
 
+                        {!isView && (
+                          <div className="flex flex-col items-center justify-center gap-3 py-6 border-2 border-dashed border-[#eaecf0] rounded-xl bg-gray-50/50 hover:border-yellow-400 hover:bg-yellow-50/30 transition-all">
+                            <div className="text-yellow-500">
+                              <svg className="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                              </svg>
+                            </div>
+                            <div className="space-y-1 text-center">
+                              <p className="text-sm text-gray-600">ลากไฟล์รูปภาพมาวาง หรือคลิกเพื่ออัปโหลด</p>
+                              <p className="text-xs text-gray-500">ขนาดไม่เกิน 2 MB</p>
+                            </div>
+                            <label
+                              htmlFor={`color-image-${group.id}`}
+                              className="inline-block px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 cursor-pointer font-medium text-sm"
+                            >
+                              ↑ เพิ่มรูปภาพ
+                            </label>
+                            <input
+                              type="file"
+                              id={`color-image-${group.id}`}
+                              multiple
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => handleColorImageChange(group.id, e)}
+                            />
+                          </div>
+                        )}
+
                         <div>
                           <label className="text-[14px] font-semibold text-[#344054] mb-3 block">รูปภาพสินค้าสำหรับสีนี้ (อย่างน้อย 1 รูป) *</label>
                           <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-4">
                             {group.imagePreviews.map((preview, i) => (
-                              <div key={i} className="relative aspect-square border-2 border-gray-100 rounded-xl overflow-hidden group/img shadow-sm hover:shadow-md transition-all">
+                              <div key={i} className="relative aspect-square border-2 border-gray-100 rounded-xl overflow-hidden group/img hover:shadow-md transition-all">
                                 <img src={preview} className="w-full h-full object-cover" alt="" />
                                 {!isView && (
                                   <button
@@ -691,7 +746,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
 
             {/* Right Column (Metadata) */}
             <div className="w-full lg:w-[360px] flex flex-col gap-[24px]">
-              <div className="bg-white border border-[#e0e2e7] rounded-[12px] overflow-hidden shadow-sm transition-shadow hover:shadow-md sticky top-[16px]">
+              <div className="bg-white border border-[#e0e2e7] rounded-[12px] overflow-hidden transition-shadow hover:shadow-md sticky top-[16px]">
                 <div className="border-b border-[#f0f1f3] px-[20px] py-[16px] flex items-center gap-2 bg-[#fafbfc]">
                   <div className="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center">
                     <FoldersIcon className="text-green-600" size={18} />
@@ -746,6 +801,93 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                       </div>
                     </div>
 
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[14px] font-semibold text-[#344054] flex items-center gap-1.5">
+                        <FoldersIcon size={14} className="text-[#344054]" />
+                        ประเภทสินค้า
+                      </label>
+                      <div className="relative">
+                        <select
+                          name="productTypeId"
+                          value={formData.productTypeId}
+                          onChange={handleInputChange}
+                          disabled={isView}
+                          className="w-full h-[40px] pl-3 pr-10 border border-[#d0d5dd] rounded-lg appearance-none bg-white focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb] text-sm font-medium text-[#1a1c21] transition-all"
+                        >
+                          <option value="">ไม่ระบุ</option>
+                          {productTypes.map(pt => (
+                            <option key={pt.id} value={pt.id}>{pt.name}</option>
+                          ))}
+                        </select>
+                        <ChevronDownIcon className="absolute right-3 top-3 w-4 h-4 text-[#667085] pointer-events-none" />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[14px] font-semibold text-[#344054] flex items-center gap-1.5">
+                        <FootprintsIcon size={14} className="text-[#344054]" />
+                        พื้นรองเท้า
+                      </label>
+                      <div className="relative">
+                        <select
+                          name="insoleThickness"
+                          value={formData.insoleThickness}
+                          onChange={handleInputChange}
+                          disabled={isView}
+                          className="w-full h-[40px] pl-3 pr-10 border border-[#d0d5dd] rounded-lg appearance-none bg-white focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb] text-sm font-medium text-[#1a1c21] transition-all"
+                        >
+                          <option value="MAXIMUM">หนามาก (Maximum)</option>
+                          <option value="MEDIUM">กลาง (Medium)</option>
+                          <option value="MODERATE">ปานกลาง (Moderate)</option>
+                        </select>
+                        <ChevronDownIcon className="absolute right-3 top-3 w-4 h-4 text-[#667085] pointer-events-none" />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[14px] font-semibold text-[#344054] flex items-center gap-1.5">
+                        <DocumentIcon size={14} className="text-[#344054]" />
+                        หมวดหมู่กิจกรรม
+                      </label>
+                      <div className="relative">
+                        <button
+                          type="button"
+                          disabled={isView}
+                          onClick={() => setActivityDropdownOpen(prev => !prev)}
+                          className="w-full h-[40px] pl-3 pr-10 border border-[#d0d5dd] rounded-lg bg-white focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb] text-sm text-left text-[#1a1c21] transition-all"
+                        >
+                          {formData.activityIds.length === 0
+                            ? <span className="text-gray-400">เลือกกิจกรรม</span>
+                            : <span>{activities.filter(a => formData.activityIds.includes(a.id)).map(a => a.name).join(', ')}</span>
+                          }
+                        </button>
+                        <ChevronDownIcon className="absolute right-3 top-3 w-4 h-4 text-[#667085] pointer-events-none" />
+                        {activityDropdownOpen && (
+                          <div className="absolute z-20 mt-1 w-full bg-white border border-[#d0d5dd] rounded-lg shadow-lg overflow-hidden">
+                            {activities.map(act => (
+                              <label key={act.id} className="flex items-center gap-2 px-3 py-2 hover:bg-yellow-50 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={formData.activityIds.includes(act.id)}
+                                  onChange={() => {
+                                    setFormData(prev => ({
+                                      ...prev,
+                                      activityIds: prev.activityIds.includes(act.id)
+                                        ? prev.activityIds.filter(id => id !== act.id)
+                                        : [...prev.activityIds, act.id],
+                                    }));
+                                  }}
+                                  className="w-4 h-4 accent-yellow-400"
+                                />
+                                <span className="text-sm text-[#344054]">{act.name}</span>
+                              </label>
+                            ))}
+                            {activities.length === 0 && <p className="px-3 py-2 text-sm text-gray-400">ไม่มีกิจกรรม</p>}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
                     {!hideStatusSelector && (
                       <div className="flex flex-col gap-1.5">
                         <label className="text-[14px] font-semibold text-[#344054] flex items-center gap-1.5">
@@ -762,7 +904,9 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                               ${formData.status === 'PUBLISHED' ? 'border-green-200 text-green-700 focus:ring-green-400/20 focus:border-green-400' : 'border-[#d0d5dd] text-gray-700 focus:ring-yellow-400/20 focus:border-yellow-400'}`}
                           >
                             <option value="DRAFT">ฉบับร่าง (Draft)</option>
-                            <option value="PUBLISHED">เผยแพร่ (Published)</option>
+                            <option value="LOW_STOCK">สต็อกใกล้หมด (Low Stock)</option>
+                            <option value="PUBLISHED">เผยแพร่แล้ว (Published)</option>
+                            <option value="OUT_OF_STOCK">สินค้าหมด (Out of Stock)</option>
                             <option value="OFFLINE">สินค้าออฟไลน์ (Offline)</option>
                           </select>
                           <ChevronDownIcon className="absolute right-3 top-3 w-4 h-4 text-[#667085] pointer-events-none" />
