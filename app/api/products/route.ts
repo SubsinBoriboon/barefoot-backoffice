@@ -329,6 +329,7 @@ export async function POST(request: NextRequest) {
       status,
       activityIds,
       insoleThickness,
+      productTypeId,
       variants,
       images,
     } = body;
@@ -433,6 +434,7 @@ export async function POST(request: NextRequest) {
         isActive: isActive !== undefined ? isActive : (status === 'PUBLISHED'),
         status: status || 'DRAFT',
         insoleThickness: insoleThickness || null,
+        productTypeId: productTypeId || null,
         translations: {
           create: translations.map((t: any) => ({
             locale: t.locale,
