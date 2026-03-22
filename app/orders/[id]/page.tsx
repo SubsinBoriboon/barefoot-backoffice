@@ -93,11 +93,50 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const [carrier, setCarrier] = useState('');
   const [trackingNumber, setTrackingNumber] = useState('');
   const [shippedAt, setShippedAt] = useState('');
-  const [freebie, setFreebie] = useState('');
+  
+  // Freebie states
+  const [freebieSearch, setFreebieSearch] = useState('');
+  const [freebieVariantId, setFreebieVariantId] = useState<number | null>(null);
+  const [freebieQuantity, setFreebieQuantity] = useState<number>(1);
+  const [publishedProducts, setPublishedProducts] = useState<any[]>([]);
+  const [showProductDropdown, setShowProductDropdown] = useState(false);
+
+  // New UI states
+  const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
+  const [selectedColor, setSelectedColor] = useState<string>('');
+  const [selectedSize, setSelectedSize] = useState<string>('');
 
   useEffect(() => {
     fetchOrder();
+    fetchPublishedProducts();
   }, [id]);
+
+  useEffect(() => {
+    if (publishedProducts.length > 0 && freebieVariantId && !selectedProductId) {
+      for (const p of publishedProducts) {
+        const v = p.variants.find((v: any) => v.id === freebieVariantId);
+        if (v) {
+          setSelectedProductId(p.id);
+          setSelectedColor(v.color || '');
+          setSelectedSize(v.size || '');
+          setFreebieSearch(p.translations[0]?.name || p.sku || '');
+          break;
+        }
+      }
+    }
+  }, [publishedProducts, freebieVariantId, selectedProductId]);
+
+  const fetchPublishedProducts = async () => {
+    try {
+      const res = await fetch(withBasePath('/api/products?status=published&limit=100'));
+      const data = await res.json();
+      if (res.ok && data.data?.items) {
+        setPublishedProducts(data.data.items);
+      }
+    } catch (err) {
+      console.error('Failed to fetch published products for freebie', err);
+    }
+  };
 
   const fetchOrder = async () => {
     setLoading(true);
@@ -107,10 +146,24 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
       if (!response.ok) throw new Error(data.message || 'Failed to fetch order');
       setOrder(data.data);
       setOrderStatus(data.data.status);
-      setFreebie(data.data.freebie || '');
       setCarrier(data.data.shippingInfo?.carrier || '');
       setTrackingNumber(data.data.shippingInfo?.trackingNumber || '');
       setShippedAt(data.data.shippingInfo?.shippedAt ? new Date(data.data.shippingInfo.shippedAt).toISOString().split('T')[0] : '');
+      
+      let parsedName = data.data.freebie || '';
+      let parsedVariantId = null;
+      let parsedQuantity = 1;
+      if (parsedName.startsWith('{')) {
+        try {
+          const parsed = JSON.parse(parsedName);
+          parsedName = parsed.name || '';
+          parsedVariantId = parsed.variantId || null;
+          parsedQuantity = parsed.quantity || 1;
+        } catch(e) {}
+      }
+      setFreebieSearch(parsedName);
+      setFreebieVariantId(parsedVariantId);
+      setFreebieQuantity(parsedQuantity);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -119,6 +172,12 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   };
 
   const handleSaveAll = async () => {
+    const uneditableStatuses = ["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"];
+    if (order && !uneditableStatuses.includes(order.status) && freebieSearch) {
+      const isConfirmed = window.confirm(`คุณแน่ใจใช่ไหม ? คุณได้เลือกของแถม '${freebieSearch}' ให้กับหมายเลขคำสั่งซื้อ ${order.orderNumber} นี้ (สามารถแก้ไขหรือยกเลิกได้ก่อนที่สถานะจะเปลี่ยนเป็น จัดส่งแล้ว)`);
+      if (!isConfirmed) return;
+    }
+
     setUpdating(true);
     try {
       const promises = [];
@@ -132,12 +191,28 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         })
       );
 
+      // Create freebie payload (JSON if variantId exists, or string)
+      let freebiePayload = freebieSearch;
+      if (freebieVariantId) {
+        let constructedName = freebieSearch;
+        if (selectedColor && selectedSize) {
+           constructedName = `${freebieSearch} (${selectedColor}, ${selectedSize})`;
+        } else if (selectedColor) {
+           constructedName = `${freebieSearch} (${selectedColor})`;
+        } else if (selectedSize) {
+           constructedName = `${freebieSearch} (${selectedSize})`;
+        }
+        freebiePayload = JSON.stringify({ name: constructedName, variantId: freebieVariantId, quantity: freebieQuantity });
+      } else if (!freebieSearch) {
+        freebiePayload = '';
+      }
+
       // Update freebie
       promises.push(
         fetch(withBasePath(`/api/orders/${id}/freebie`), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ freebie }),
+          body: JSON.stringify({ freebie: freebiePayload }),
         })
       );
 
@@ -399,16 +474,174 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             <div className="bg-white border border-[#e0e2e7] rounded-lg p-6 shadow-sm space-y-4">
               <h3 className="text-[20px] font-semibold text-[#1a1c21]">ของแถม</h3>
               
-              <div className="space-y-1.5">
-                <label className="text-[16px] text-[#0a0a0a]">รายละเอียดของแถม</label>
-                <input
+              <div className="space-y-3">
+                <div className="space-y-1.5 relative">
+                  <label className="text-[16px] text-[#0a0a0a]">รายละเอียดของแถม</label>
+                  <input
                   type="text"
-                  value={freebie}
-                  onChange={(e) => setFreebie(e.target.value)}
-                  className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 placeholder:text-gray-400"
-                  placeholder="ระบุชื่อ/ยี่ห้อของแถมที่ลูกค้าจะได้รับ"
+                  value={freebieSearch}
+                  onChange={(e) => {
+                    setFreebieSearch(e.target.value);
+                    setSelectedProductId(null);
+                    setSelectedColor('');
+                    setSelectedSize('');
+                    setFreebieVariantId(null);
+                    setShowProductDropdown(true);
+                  }}
+                  onFocus={() => setShowProductDropdown(true)}
+                  onBlur={() => setTimeout(() => setShowProductDropdown(false), 200)}
+                  disabled={["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus)}
+                  className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 placeholder:text-gray-400 disabled:bg-[#f9fafb] disabled:text-[#667085] disabled:cursor-not-allowed"
+                  placeholder="ระบุชื่อ/ยี่ห้อ หรือค้นหาของแถม"
+                />
+                
+                {showProductDropdown && !["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus) && (
+                  <div className="absolute z-10 w-full mt-1 bg-white border border-[#e5e5e5] rounded-xl shadow-lg max-h-[300px] overflow-y-auto overflow-x-hidden">
+                    {publishedProducts
+                       .filter(p => !freebieSearch || (p.translations[0]?.name || p.sku).toLowerCase().includes(freebieSearch.toLowerCase()))
+                       .map(product => {
+                         const productName = product.translations[0]?.name || product.sku;
+                         
+                         return (
+                           <div 
+                             key={product.id} 
+                             className="p-3 hover:bg-[#fff9e5] cursor-pointer border-b border-[#f2f4f7] last:border-0"
+                             onClick={() => {
+                               setFreebieSearch(productName);
+                               setSelectedProductId(product.id);
+                               setSelectedColor('');
+                               setSelectedSize('');
+                               
+                               if (product.variants.length === 1 && !product.variants[0].color && !product.variants[0].size) {
+                                 setFreebieVariantId(product.variants[0].id);
+                               } else {
+                                 setFreebieVariantId(null);
+                               }
+                               
+                               setFreebieQuantity(1);
+                               setShowProductDropdown(false);
+                             }}
+                           >
+                             <div className="flex items-center gap-3">
+                               {product.images[0]?.imageUrl && (
+                                 <div className="w-10 h-10 relative bg-gray-100 rounded-md overflow-hidden shrink-0">
+                                   <Image src={product.images[0].imageUrl} alt="img" fill className="object-cover" />
+                                 </div>
+                               )}
+                               <div>
+                                 <p className="text-[14px] font-medium text-[#101828] leading-tight">{productName}</p>
+                                 <p className="text-[12px] text-[#667085] mt-1">{product.variants.length} ตัวเลือก</p>
+                               </div>
+                             </div>
+                           </div>
+                         )
+                       })
+                    }
+                    {publishedProducts.length === 0 && (
+                      <div className="p-3 text-sm text-[#667085] text-center">กำลังโหลดสินค้า...</div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {selectedProductId && (() => {
+                const product = publishedProducts.find(p => p.id === selectedProductId);
+                if (!product) return null;
+                
+                const hasColors = product.variants.some((v: any) => v.color);
+                const hasSizes = product.variants.some((v: any) => v.size);
+                
+                const colors = Array.from(new Set(product.variants.map((v: any) => v.color).filter(Boolean))) as string[];
+                const availableSizes = Array.from(new Set(
+                  product.variants
+                    .filter((v: any) => !selectedColor || v.color === selectedColor)
+                    .map((v: any) => v.size)
+                    .filter(Boolean)
+                )) as string[];
+
+                const isDisabled = ["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus);
+
+                if (!hasColors && !hasSizes) return null;
+
+                return (
+                  <div className="flex gap-3">
+                    {hasColors && (
+                      <div className="flex-1 space-y-1.5">
+                        <label className="text-[14px] text-[#0a0a0a]">สี</label>
+                        <div className="relative">
+                          <select
+                            value={selectedColor}
+                            onChange={(e) => {
+                              const color = e.target.value;
+                              setSelectedColor(color);
+                              
+                              const newAvailableSizes = Array.from(new Set(
+                                product.variants.filter((v: any) => !color || v.color === color).map((v: any) => v.size).filter(Boolean)
+                              )) as string[];
+                              
+                              let nextSize = selectedSize;
+                              if (hasSizes && nextSize && !newAvailableSizes.includes(nextSize)) {
+                                nextSize = '';
+                                setSelectedSize('');
+                              }
+
+                              const variant = product.variants.find((v: any) => 
+                                v.color === color && (!hasSizes || v.size === nextSize)
+                              );
+                              setFreebieVariantId(variant ? variant.id : null);
+                            }}
+                            disabled={isDisabled}
+                            className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg appearance-none bg-white text-[14px] shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 disabled:bg-[#f9fafb]"
+                          >
+                            <option value="">เลือกสี</option>
+                            {colors.map(c => <option key={c} value={c}>{c}</option>)}
+                          </select>
+                          <ChevronDownIcon className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                        </div>
+                      </div>
+                    )}
+                    
+                    {hasSizes && (
+                      <div className="flex-1 space-y-1.5">
+                        <label className="text-[14px] text-[#0a0a0a]">ขนาด</label>
+                        <div className="relative">
+                          <select
+                            value={selectedSize}
+                            onChange={(e) => {
+                              const size = e.target.value;
+                              setSelectedSize(size);
+                              const variant = product.variants.find((v: any) => 
+                                (!hasColors || v.color === selectedColor) && v.size === size
+                              );
+                              setFreebieVariantId(variant ? variant.id : null);
+                            }}
+                            disabled={isDisabled || (hasColors && !selectedColor)}
+                            className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg appearance-none bg-white text-[14px] shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 disabled:bg-[#f9fafb]"
+                          >
+                            <option value="">เลือกขนาด</option>
+                            {availableSizes.map(s => <option key={s} value={s}>{s}</option>)}
+                          </select>
+                          <ChevronDownIcon className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              <div className="space-y-1.5">
+                <label className="text-[16px] text-[#0a0a0a]">จำนวนของแถม</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={freebieQuantity}
+                  onChange={(e) => setFreebieQuantity(Math.max(1, parseInt(e.target.value) || 1))}
+                  disabled={["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus) || !freebieSearch}
+                  className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 disabled:bg-[#f9fafb] disabled:text-[#667085] disabled:cursor-not-allowed"
+                  placeholder="ระบุจำนวน"
                 />
               </div>
+            </div>
             </div>
 
             {/* Tax Status Card */}
