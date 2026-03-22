@@ -62,7 +62,6 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(mode !== 'create' && !initialData);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'th' | 'en'>('th');
 
   // Master data
   const [categories, setCategories] = useState<Category[]>([]);
@@ -72,10 +71,8 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
 
   // Form State
   const [formData, setFormData] = useState({
-    name_th: '',
-    name_en: '',
-    descriptionSpecs_th: '',
-    descriptionSpecs_en: '',
+    name: '',
+    descriptionSpecs: '',
     sizeChartDesc: '',
     descriptionFeel: '',
     descriptionBenefits: '',
@@ -183,10 +180,8 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
     const enRes = product.translations?.find((t: any) => t.locale === 'en') || {};
 
     setFormData({
-      name_th: thRes.name || '',
-      name_en: enRes.name || '',
-      descriptionSpecs_th: thRes.descriptionSpecs || '',
-      descriptionSpecs_en: enRes.descriptionSpecs || '',
+      name: thRes.name || '',
+      descriptionSpecs: thRes.descriptionSpecs || '',
       sizeChartDesc: thRes.sizeChartDesc || '',
       descriptionFeel: thRes.descriptionFeel || '',
       descriptionBenefits: thRes.descriptionBenefits || '',
@@ -374,15 +369,15 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
         categoryId: Number(formData.categoryId),
         activityIds: formData.activityIds,
         productTypeId: formData.productTypeId ? Number(formData.productTypeId) : null,
-        slug: (formData.name_en || formData.name_th).trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '') || 'product-' + Date.now(),
+        slug: formData.name.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '') || 'product-' + Date.now(),
         sku: colorGroups[0]?.sizes[0]?.sku || 'SKU-' + Date.now(),
         basePrice: Number(formData.basePrice) || 0,
         isActive: formData.status === 'PUBLISHED',
         status: formData.status,
         insoleThickness: formData.insoleThickness.toUpperCase(),
         translations: [
-          { locale: 'th', name: formData.name_th, descriptionSpecs: formData.descriptionSpecs_th, descriptionFeel: formData.descriptionFeel, descriptionBenefits: formData.descriptionBenefits, descriptionCare: formData.descriptionCare },
-          { locale: 'en', name: formData.name_en, descriptionSpecs: formData.descriptionSpecs_en, descriptionFeel: formData.descriptionFeel, descriptionBenefits: formData.descriptionBenefits, descriptionCare: formData.descriptionCare }
+          { locale: 'th', name: formData.name, descriptionSpecs: formData.descriptionSpecs, descriptionFeel: formData.descriptionFeel, descriptionBenefits: formData.descriptionBenefits, descriptionCare: formData.descriptionCare },
+          { locale: 'en', name: formData.name, descriptionSpecs: formData.descriptionSpecs, descriptionFeel: formData.descriptionFeel, descriptionBenefits: formData.descriptionBenefits, descriptionCare: formData.descriptionCare }
         ],
         variants: colorGroups.flatMap(group =>
           group.sizes.map(size => ({
@@ -443,23 +438,6 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                     </div>
                     <h2 className="text-[18px] font-bold text-[#1a1c21]">ข้อมูลทั่วไป</h2>
                   </div>
-
-                  <div className="flex bg-[#f1f2f4] p-1 rounded-lg">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('th')}
-                      className={`px-4 py-1.5 rounded-md text-sm font-semibold transition-all ${activeTab === 'th' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-                    >
-                      TH
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('en')}
-                      className={`px-4 py-1.5 rounded-md text-sm font-semibold transition-all ${activeTab === 'en' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-                    >
-                      EN
-                    </button>
-                  </div>
                 </div>
 
                 <div className="p-[24px] space-y-6">
@@ -467,16 +445,16 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                   <div className="space-y-6 animate-in fade-in slide-in-from-top-1 duration-300">
                     <div className="flex flex-col gap-1.5">
                       <label className="text-[14px] text-[#344054] font-semibold flex items-center gap-1.5">
-                        ชื่อสินค้า ({activeTab === 'th' ? 'ภาษาไทย' : 'English'})
+                        ชื่อสินค้า
                         {!isView && <span className="text-red-500">*</span>}
                       </label>
                       <input
                         type="text"
-                        name={activeTab === 'th' ? "name_th" : "name_en"}
-                        value={activeTab === 'th' ? formData.name_th : formData.name_en}
+                        name="name"
+                        value={formData.name}
                         onChange={handleInputChange}
                         disabled={isView}
-                        placeholder={activeTab === 'th' ? "เช่น รองเท้าสุขภาพ" : "e.g. Health Sandal"}
+                        placeholder="เช่น รองเท้าสุขภาพ"
                         className="w-full h-[44px] px-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[16px] transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb] disabled:text-[#667085]"
                         required={!isView}
                       />
@@ -485,11 +463,11 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                     <div className="flex flex-col gap-1.5">
                       <label className="text-[14px] text-[#344054] font-semibold">รายละเอียดสินค้า</label>
                       <textarea
-                        name={activeTab === 'th' ? "descriptionSpecs_th" : "descriptionSpecs_en"}
-                        value={activeTab === 'th' ? formData.descriptionSpecs_th : formData.descriptionSpecs_en}
+                        name="descriptionSpecs"
+                        value={formData.descriptionSpecs}
                         onChange={handleInputChange}
                         disabled={isView}
-                        placeholder={activeTab === 'th' ? "วัสดุ EVA เกรดพรีเมียม..." : "Premium EVA material..."}
+                        placeholder="วัสดุ EVA เกรดพรีเมียม..."
                         className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
                       />
                     </div>
