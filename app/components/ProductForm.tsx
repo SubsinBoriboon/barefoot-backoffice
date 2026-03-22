@@ -445,7 +445,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                     <div className="w-8 h-8 rounded-lg bg-yellow-400/10 flex items-center justify-center border border-yellow-400/20">
                       <DocumentIcon className="text-yellow-600" size={18} />
                     </div>
-                    <h2 className="text-[18px] font-bold text-[#1a1c21]">ข้อมูลพื้นฐาน</h2>
+                    <h2 className="text-[18px] font-bold text-[#1a1c21]">ข้อมูลทั่วไป</h2>
                   </div>
 
                   <div className="flex bg-[#f1f2f4] p-1 rounded-lg">
@@ -488,7 +488,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="flex flex-col gap-1.5">
-                        <label className="text-[14px] text-[#344054] font-semibold">ความรู้สึกเมื่อสวมใส่</label>
+                        <label className="text-[14px] text-[#344054] font-semibold">รายละเอียดสินค้า</label>
                         <textarea
                           name={activeTab === 'th' ? "descriptionFeel_th" : "descriptionFeel_en"}
                           value={activeTab === 'th' ? formData.descriptionFeel_th : formData.descriptionFeel_en}
