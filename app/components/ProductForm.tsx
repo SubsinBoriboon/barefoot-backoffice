@@ -76,6 +76,10 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
     name_en: '',
     descriptionSpecs_th: '',
     descriptionSpecs_en: '',
+    sizeChartDesc: '',
+    descriptionFeel: '',
+    descriptionBenefits: '',
+    descriptionCare: '',
 
     categoryId: '',
     activityIds: [] as number[],
@@ -183,6 +187,10 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
       name_en: enRes.name || '',
       descriptionSpecs_th: thRes.descriptionSpecs || '',
       descriptionSpecs_en: enRes.descriptionSpecs || '',
+      sizeChartDesc: thRes.sizeChartDesc || '',
+      descriptionFeel: thRes.descriptionFeel || '',
+      descriptionBenefits: thRes.descriptionBenefits || '',
+      descriptionCare: thRes.descriptionCare || '',
       categoryId: product.categoryId?.toString() || '',
       activityIds: product.activities?.map((a: any) => a.id) || [],
       productTypeId: product.productTypeId?.toString() || '',
@@ -373,8 +381,8 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
         status: formData.status,
         insoleThickness: formData.insoleThickness.toUpperCase(),
         translations: [
-          { locale: 'th', name: formData.name_th, descriptionSpecs: formData.descriptionSpecs_th },
-          { locale: 'en', name: formData.name_en, descriptionSpecs: formData.descriptionSpecs_en }
+          { locale: 'th', name: formData.name_th, descriptionSpecs: formData.descriptionSpecs_th, descriptionFeel: formData.descriptionFeel, descriptionBenefits: formData.descriptionBenefits, descriptionCare: formData.descriptionCare },
+          { locale: 'en', name: formData.name_en, descriptionSpecs: formData.descriptionSpecs_en, descriptionFeel: formData.descriptionFeel, descriptionBenefits: formData.descriptionBenefits, descriptionCare: formData.descriptionCare }
         ],
         variants: colorGroups.flatMap(group =>
           group.sizes.map(size => ({
@@ -692,6 +700,95 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                   )}
                 </div>
               </div>
+              
+              {/* ACCORDION Section */}
+              <div className="bg-white border border-[#e0e2e7] rounded-[8px] overflow-hidden">
+                <div className="px-[24px] py-[20px]">
+                  <h2 className="text-[16px] font-bold text-[#1a1c21] tracking-wide">ACCORDION</h2>
+                </div>
+
+                <div className="px-[24px] pb-[24px] flex flex-col gap-8">
+                  {/* ตารางเทียบขนาด */}
+                  <div className="flex flex-col gap-3">
+                    <h3 className="text-[15px] font-bold text-[#1a1c21]">ตารางเทียบขนาด</h3>
+                    
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[14px] text-[#344054]">รูปภาพ</label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={isView}
+                        className="w-full text-sm text-[#667085] file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border file:border-[#e0e2e7] file:text-sm file:font-medium file:bg-white file:text-[#344054] hover:file:bg-gray-50 border border-[#e0e2e7] rounded-lg cursor-pointer bg-white"
+                        onChange={(e) => {
+                          if (e.target.files && e.target.files[0]) {
+                            setSizeChartImage(e.target.files[0]);
+                          }
+                        }}
+                      />
+                    </div>
+                    
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[14px] text-[#344054]">คำบรรยาย</label>
+                      <textarea
+                        name="sizeChartDesc"
+                        value={formData.sizeChartDesc}
+                        onChange={handleInputChange}
+                        disabled={isView}
+                        rows={3}
+                        className="w-full p-3 border border-[#e0e2e7] rounded-lg bg-white focus:outline-none focus:border-gray-400 disabled:bg-[#f9fafb] text-sm text-[#1a1c21] resize-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* ข้อมูลพื้นรองเท้า */}
+                  <div className="flex flex-col gap-3 pt-2">
+                    <h3 className="text-[15px] font-bold text-[#1a1c21]">ข้อมูลพื้นรองเท้า</h3>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[14px] text-[#344054]">คำบรรยาย</label>
+                      <textarea
+                        name="descriptionFeel"
+                        value={formData.descriptionFeel}
+                        onChange={handleInputChange}
+                        disabled={isView}
+                        rows={3}
+                        className="w-full p-3 border border-[#e0e2e7] rounded-lg bg-white focus:outline-none focus:border-gray-400 disabled:bg-[#f9fafb] text-sm text-[#1a1c21] resize-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* การใช้งาน */}
+                  <div className="flex flex-col gap-3 pt-2">
+                    <h3 className="text-[15px] font-bold text-[#1a1c21]">การใช้งาน</h3>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[14px] text-[#344054]">คำบรรยาย</label>
+                      <textarea
+                        name="descriptionBenefits"
+                        value={formData.descriptionBenefits}
+                        onChange={handleInputChange}
+                        disabled={isView}
+                        rows={3}
+                        className="w-full p-3 border border-[#e0e2e7] rounded-lg bg-white focus:outline-none focus:border-gray-400 disabled:bg-[#f9fafb] text-sm text-[#1a1c21] resize-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* การทำความสะอาด */}
+                  <div className="flex flex-col gap-3 pt-2">
+                    <h3 className="text-[15px] font-bold text-[#1a1c21]">การทำความสะอาด</h3>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[14px] text-[#344054]">คำบรรยาย</label>
+                      <textarea
+                        name="descriptionCare"
+                        value={formData.descriptionCare}
+                        onChange={handleInputChange}
+                        disabled={isView}
+                        rows={3}
+                        className="w-full p-3 border border-[#e0e2e7] rounded-lg bg-white focus:outline-none focus:border-gray-400 disabled:bg-[#f9fafb] text-sm text-[#1a1c21] resize-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Right Column (Metadata) */}
@@ -887,7 +984,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
             href="/products"
             className="px-[24px] h-[44px] flex items-center justify-center bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] font-bold text-[#344054] hover:bg-[#f9fafb] hover:border-gray-400 transition-all shadow-sm"
           >
-            {isView ? 'กลับหน้ารายการ' : 'ยกเลิกการแก้ไข'}
+            {isView ? 'กลับหน้ารายการ' : 'ยกเลิก'}
           </Link>
           {!isView && (
             <button
@@ -904,7 +1001,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                   <span>กำลังบันทึก...</span>
                 </>
               ) : (
-                <> <CheckIcon size={18} className="text-[#0a0a0a]" /> บันทึกข้อมูลสินค้า </>
+                <> <CheckIcon size={18} className="text-[#0a0a0a]" /> บันทึก </>
               )}
             </button>
           )}
@@ -913,4 +1010,3 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
     </form>
   );
 }
-
