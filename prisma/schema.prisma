@@ -1,9 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider      = "prisma-client-js"
   binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
@@ -14,46 +8,35 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Users table
 model User {
-  id              Int       @id @default(autoincrement())
-  email           String    @unique
-  passwordHash    String    @map("password_hash")
-  firstName       String    @map("first_name")
-  lastName        String    @map("last_name")
-  phone           String?
-  taxId           String?   @map("tax_id")
-  imgUrl          String?   @map("img_url")
-  role            UserRole  @default(CUSTOMER)
-  emailVerifiedAt DateTime? @map("email_verified_at")
-  footLengthCm    Decimal?  @map("foot_length_cm")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
-
-  // Tax Info
-  taxType      String? @map("tax_type") // 'personal' or 'company'
-  businessType String? @map("business_type") // Added
-  companyName  String? @map("company_name")
-  branch       String? // 'Head Office' or '00001'
-
-  passwordResetTokens  PasswordResetToken[]
-  addresses            UserAddress[]
+  id                   Int                  @id @default(autoincrement())
+  email                String               @unique
+  passwordHash         String               @map("password_hash")
+  firstName            String               @map("first_name")
+  lastName             String               @map("last_name")
+  phone                String?
+  role                 UserRole             @default(CUSTOMER)
+  emailVerifiedAt      DateTime?            @map("email_verified_at")
+  createdAt            DateTime             @default(now()) @map("created_at")
+  updatedAt            DateTime             @updatedAt @map("updated_at")
+  imgUrl               String?              @map("img_url")
+  taxId                String?              @map("tax_id")
+  footLengthCm         Decimal?             @map("foot_length_cm")
+  branch               String?
+  companyName          String?              @map("company_name")
+  taxType              String?              @map("tax_type")
+  businessType         String?              @map("business_type")
   cartItems            CartItem[]
-  orders               Order[]
-  orderStatusHistories OrderStatusHistory[]
-  reviews              Review[]
   favorites            Favorite[]
+  orderStatusHistories OrderStatusHistory[]
+  orders               Order[]
+  passwordResetTokens  PasswordResetToken[]
+  reviews              Review[]
+  addresses            UserAddress[]
 
   @@map("users")
 }
 
-enum UserRole {
-  ADMIN
-  CUSTOMER
-  VENDOR
-}
-
-// Password Reset Tokens table
 model PasswordResetToken {
   id        Int      @id @default(autoincrement())
   userId    Int      @map("user_id")
@@ -61,13 +44,11 @@ model PasswordResetToken {
   expiresAt DateTime @map("expires_at")
   isUsed    Boolean  @default(false) @map("is_used")
   createdAt DateTime @default(now()) @map("created_at")
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("password_reset_tokens")
 }
 
-// User Addresses table
 model UserAddress {
   id            Int      @id @default(autoincrement())
   userId        Int      @map("user_id")
@@ -76,37 +57,393 @@ model UserAddress {
   phone         String
   addressLine1  String   @map("address_line1")
   addressLine2  String?  @map("address_line2")
-  subDistrict   String?  @map("sub_district") // Added sub-district
-  city          String // District
-  state         String // Province
+  city          String
+  state         String
   postalCode    String   @map("postal_code")
   country       String
   isDefault     Boolean  @default(false) @map("is_default")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subDistrict   String?  @map("sub_district")
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("user_addresses")
 }
 
-// Categories table
 model Category {
   id          Int          @id @default(autoincrement())
   name        String
   slug        String       @unique
   description String?
-  imgUrl      String?      @map("img_url")
   gender      Gender
-  type        String
+  type        CategoryType
   sortOrder   Int          @default(0) @map("sort_order")
   isActive    Boolean      @default(true) @map("is_active")
   createdAt   DateTime     @default(now()) @map("created_at")
   updatedAt   DateTime     @updatedAt @map("updated_at")
-
-  products Product[]
+  imgUrl      String?      @map("img_url")
+  products    Product[]
 
   @@map("categories")
+}
+
+model Product {
+  id                Int                  @id @default(autoincrement())
+  categoryId        Int                  @map("category_id")
+  slug              String               @unique
+  sku               String               @unique
+  basePrice         Decimal              @map("base_price")
+  isFeatured        Boolean              @default(false) @map("is_featured")
+  isBestseller      Boolean              @default(false) @map("is_bestseller")
+  isNewArrival      Boolean              @default(false) @map("is_new_arrival")
+  isActive          Boolean              @default(true) @map("is_active")
+  viewCount         Int                  @default(0) @map("view_count")
+  createdAt         DateTime             @default(now()) @map("created_at")
+  updatedAt         DateTime             @updatedAt @map("updated_at")
+  insoleThickness   InsoleThickness?     @map("insole_thickness")
+  productTypeId     Int?                 @map("product_type_id")
+  status            ProductStatus        @default(DRAFT) @map("status")
+  cartItems         CartItem[]
+  favorites         Favorite[]
+  orderItems        OrderItem[]
+  images            ProductImage[]
+  productPromotion  ProductPromotion?
+  translations      ProductTranslation[]
+  variants          ProductVariant[]
+  videos            ProductVideo[]
+  category          Category             @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  productType       ProductType?         @relation(fields: [productTypeId], references: [id])
+  promotionProducts PromotionProduct[]
+  reviews           Review[]
+  activities        Activity[]           @relation("ActivityToProduct")
+
+  @@map("products")
+}
+
+model ProductPromotion {
+  id            Int          @id @default(autoincrement())
+  productId     Int          @unique @map("product_id")
+  discountType  DiscountType @map("discount_type")
+  discountValue Decimal      @map("discount_value")
+  validFrom     DateTime     @map("valid_from")
+  validUntil    DateTime     @map("valid_until")
+  isActive      Boolean      @default(true) @map("is_active")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+  product       Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_promotions")
+}
+
+model ProductType {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  isActive    Boolean   @default(true) @map("is_active")
+  sortOrder   Int       @default(0) @map("sort_order")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  products    Product[]
+
+  @@map("product_types")
+}
+
+model Activity {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  slug        String    @unique
+  imgUrl      String?   @map("img_url")
+  description String?
+  isActive    Boolean   @default(true) @map("is_active")
+  sortOrder   Int       @default(0) @map("sort_order")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  products    Product[] @relation("ActivityToProduct")
+
+  @@map("activities")
+}
+
+model ProductImage {
+  id        Int      @id @default(autoincrement())
+  productId Int      @map("product_id")
+  imageUrl  String   @map("image_url")
+  imageType String   @map("image_type")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  color     String?
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_images")
+}
+
+model ProductVideo {
+  id           Int      @id @default(autoincrement())
+  productId    Int      @map("product_id")
+  videoUrl     String   @map("video_url")
+  videoType    String   @map("video_type")
+  thumbnailUrl String?  @map("thumbnail_url")
+  sortOrder    Int      @default(0) @map("sort_order")
+  createdAt    DateTime @default(now()) @map("created_at")
+  product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_videos")
+}
+
+model ProductVariant {
+  id                Int         @id @default(autoincrement())
+  productId         Int         @map("product_id")
+  color             String
+  size              String
+  variantSku        String      @unique @map("variant_sku")
+  priceAdjustment   Decimal     @default(0) @map("price_adjustment")
+  stockQuantity     Int         @map("stock_quantity")
+  isPreorder        Boolean     @default(false) @map("is_preorder")
+  preorderQuantity  Int         @default(0) @map("preorder_quantity")
+  estimatedShipDate DateTime?   @map("estimated_ship_date")
+  isActive          Boolean     @default(true) @map("is_active")
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @updatedAt @map("updated_at")
+  cartItems         CartItem[]
+  orderItems        OrderItem[]
+  product           Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_variants")
+}
+
+model CartItem {
+  id               Int             @id @default(autoincrement())
+  userId           Int?            @map("user_id")
+  sessionId        String?         @map("session_id")
+  productId        Int             @map("product_id")
+  productVariantId Int?            @map("product_variant_id")
+  quantity         Int
+  isPreorder       Boolean         @default(false) @map("is_preorder")
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        DateTime        @updatedAt @map("updated_at")
+  product          Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productVariant   ProductVariant? @relation(fields: [productVariantId], references: [id])
+  user             User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("cart_items")
+}
+
+model Order {
+  id                   Int                  @id @default(autoincrement())
+  userId               Int?                 @map("user_id")
+  orderNumber          String               @unique @map("order_number")
+  orderType            OrderType            @map("order_type")
+  status               OrderStatus          @default(PENDING)
+  subtotal             Decimal
+  discountAmount       Decimal              @default(0) @map("discount_amount")
+  shippingFee          Decimal              @default(0) @map("shipping_fee")
+  taxAmount            Decimal              @default(0) @map("tax_amount")
+  totalAmount          Decimal              @map("total_amount")
+  promotionId          Int?                 @map("promotion_id")
+  promotionCode        String?              @map("promotion_code")
+  customerNotes        String?              @map("customer_notes")
+  guestEmail           String?              @map("guest_email")
+  guestPhone           String?              @map("guest_phone")
+  createdAt            DateTime             @default(now()) @map("created_at")
+  updatedAt            DateTime             @updatedAt @map("updated_at")
+  freebie              String?              @map("freebie")
+  requestTaxInvoice    Boolean              @default(false) @map("request_tax_invoice")
+  taxEmail             String?              @map("tax_email")
+  taxId                String?              @map("tax_id")
+  taxName              String?              @map("tax_name")
+  taxType              String?              @map("tax_type")
+  orderItems           OrderItem[]
+  orderStatusHistories OrderStatusHistory[]
+  promotion            Promotion?           @relation(fields: [promotionId], references: [id])
+  user                 User?                @relation(fields: [userId], references: [id])
+  paymentTransactions  PaymentTransaction[]
+  shippingInfo         ShippingInfo?
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id                Int             @id @default(autoincrement())
+  orderId           Int             @map("order_id")
+  productId         Int             @map("product_id")
+  productVariantId  Int?            @map("product_variant_id")
+  productName       String          @map("product_name")
+  variantDetails    String          @map("variant_details")
+  unitPrice         Decimal         @map("unit_price")
+  quantity          Int
+  isPreorder        Boolean         @default(false) @map("is_preorder")
+  estimatedShipDate DateTime?       @map("estimated_ship_date")
+  subtotal          Decimal
+  createdAt         DateTime        @default(now()) @map("created_at")
+  order             Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product           Product         @relation(fields: [productId], references: [id])
+  productVariant    ProductVariant? @relation(fields: [productVariantId], references: [id])
+
+  @@map("order_items")
+}
+
+model OrderStatusHistory {
+  id        Int         @id @default(autoincrement())
+  orderId   Int         @map("order_id")
+  status    OrderStatus
+  notes     String?
+  updatedBy Int         @map("updated_by")
+  createdAt DateTime    @default(now()) @map("created_at")
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user      User        @relation(fields: [updatedBy], references: [id])
+
+  @@map("order_status_history")
+}
+
+model ShippingInfo {
+  id             Int       @id @default(autoincrement())
+  orderId        Int       @unique @map("order_id")
+  recipientName  String    @map("recipient_name")
+  phone          String
+  addressLine1   String    @map("address_line1")
+  addressLine2   String?   @map("address_line2")
+  city           String
+  state          String
+  postalCode     String    @map("postal_code")
+  country        String
+  shippingMethod String    @map("shipping_method")
+  trackingNumber String?   @map("tracking_number")
+  carrier        String?
+  shippedAt      DateTime? @map("shipped_at")
+  deliveredAt    DateTime? @map("delivered_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  order          Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("shipping_info")
+}
+
+model Promotion {
+  id                Int                @id @default(autoincrement())
+  code              String             @unique
+  name              String
+  discountType      DiscountType       @map("discount_type")
+  discountValue     Decimal            @map("discount_value")
+  minPurchaseAmount Decimal            @default(0) @map("min_purchase_amount")
+  usageLimit        Int?               @map("usage_limit")
+  usedCount         Int                @default(0) @map("used_count")
+  validFrom         DateTime           @map("valid_from")
+  validUntil        DateTime           @map("valid_until")
+  isActive          Boolean            @default(true) @map("is_active")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+  promotionType     PromotionType      @default(ORDER) @map("promotion_type")
+  orders            Order[]
+  promotionProducts PromotionProduct[]
+
+  @@map("promotions")
+}
+
+model PromotionProduct {
+  id          Int       @id @default(autoincrement())
+  promotionId Int       @map("promotion_id")
+  productId   Int       @map("product_id")
+  minQuantity Int       @default(1) @map("min_quantity")
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  promotion   Promotion @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+
+  @@unique([promotionId, productId])
+  @@map("promotion_products")
+}
+
+model PaymentTransaction {
+  id             Int           @id @default(autoincrement())
+  orderId        Int           @map("order_id")
+  transactionId  String        @unique @map("transaction_id")
+  paymentMethod  PaymentMethod @map("payment_method")
+  cardBrand      String?       @map("card_brand")
+  cardLast4      String?       @map("card_last4")
+  amount         Decimal
+  currency       String        @default("USD")
+  status         PaymentStatus
+  stripeResponse String?       @map("stripe_response")
+  paidAt         DateTime?     @map("paid_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  order          Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("payment_transactions")
+}
+
+model ProductTranslation {
+  id                  Int      @id @default(autoincrement())
+  productId           Int      @map("product_id")
+  locale              String
+  name                String
+  descriptionFeel     String   @map("description_feel")
+  descriptionSpecs    String   @map("description_specs")
+  descriptionBenefits String   @map("description_benefits")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+  descriptionCare     String?  @map("description_care")
+  product             Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, locale])
+  @@map("product_translations")
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  productId Int      @map("product_id")
+  userId    Int      @map("user_id")
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now()) @map("created_at")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("reviews")
+}
+
+model Favorite {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  productId Int      @map("product_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@map("favorites")
+}
+
+model Popup {
+  id        Int       @id @default(autoincrement())
+  title     String?
+  imageUrl  String    @map("image_url")
+  linkUrl   String?   @map("link_url")
+  isActive  Boolean   @default(true) @map("is_active")
+  startDate DateTime? @map("start_date")
+  endDate   DateTime? @map("end_date")
+  sortOrder Int       @default(0) @map("sort_order")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@map("popups")
+}
+
+model Banner {
+  id          Int      @id @default(autoincrement())
+  title       String?
+  description String?
+  imageUrl    String   @map("image_url")
+  linkUrl     String?  @map("link_url")
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("banners")
+}
+
+enum UserRole {
+  ADMIN
+  CUSTOMER
+  VENDOR
 }
 
 enum Gender {
@@ -137,202 +474,6 @@ enum ProductStatus {
   OFFLINE
 }
 
-// Products table
-model Product {
-  id           Int      @id @default(autoincrement())
-  categoryId   Int      @map("category_id")
-  slug         String   @unique
-  sku          String   @unique
-  basePrice    Decimal  @map("base_price")
-  isFeatured   Boolean  @default(false) @map("is_featured")
-  isBestseller Boolean  @default(false) @map("is_bestseller")
-  isNewArrival Boolean  @default(false) @map("is_new_arrival")
-  isActive     Boolean  @default(true) @map("is_active")
-  status          ProductStatus    @default(DRAFT) @map("status")
-  insoleThickness InsoleThickness? @map("insole_thickness")
-  productTypeId   Int?             @map("product_type_id")
-  viewCount       Int              @default(0) @map("view_count")
-  createdAt       DateTime         @default(now()) @map("created_at")
-  updatedAt       DateTime         @updatedAt @map("updated_at")
-
-  category     Category             @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  productType  ProductType?         @relation(fields: [productTypeId], references: [id], onDelete: SetNull)
-  translations ProductTranslation[]
-  images       ProductImage[]
-  videos       ProductVideo[]
-  variants     ProductVariant[]
-  cartItems         CartItem[]
-  orderItems        OrderItem[]
-  activities        Activity[]
-  reviews           Review[]
-  favorites         Favorite[]
-  promotionProducts PromotionProduct[]
-  productPromotion  ProductPromotion?
-
-  @@map("products")
-}
-
-// Product-level price promotion (direct sale price, no code required)
-model ProductPromotion {
-  id            Int          @id @default(autoincrement())
-  productId     Int          @unique @map("product_id")
-  discountType  DiscountType @map("discount_type")
-  discountValue Decimal      @map("discount_value")
-  validFrom     DateTime     @map("valid_from")
-  validUntil    DateTime     @map("valid_until")
-  isActive      Boolean      @default(true) @map("is_active")
-  createdAt     DateTime     @default(now()) @map("created_at")
-  updatedAt     DateTime     @updatedAt @map("updated_at")
-
-  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-
-  @@map("product_promotions")
-}
-
-// Product Types table
-model ProductType {
-  id          Int      @id @default(autoincrement())
-  name        String   @unique
-  slug        String   @unique
-  description String?
-  isActive    Boolean  @default(true) @map("is_active")
-  sortOrder   Int      @default(0) @map("sort_order")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  products Product[]
-
-  @@map("product_types")
-}
-
-// Activities table
-model Activity {
-  id          Int      @id @default(autoincrement())
-  name        String   @unique
-  slug        String   @unique
-  imgUrl      String?  @map("img_url")
-  description String?
-  isActive    Boolean  @default(true) @map("is_active")
-  sortOrder   Int      @default(0) @map("sort_order")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  products Product[]
-
-  @@map("activities")
-}
-
-// Product Images table
-model ProductImage {
-  id        Int      @id @default(autoincrement())
-  productId Int      @map("product_id")
-  imageUrl  String   @map("image_url")
-  imageType String   @map("image_type")
-  color     String?
-  sortOrder Int      @default(0) @map("sort_order")
-  createdAt DateTime @default(now()) @map("created_at")
-
-  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-
-  @@map("product_images")
-}
-
-// Product Videos table
-model ProductVideo {
-  id           Int      @id @default(autoincrement())
-  productId    Int      @map("product_id")
-  videoUrl     String   @map("video_url")
-  videoType    String   @map("video_type")
-  thumbnailUrl String?  @map("thumbnail_url")
-  sortOrder    Int      @default(0) @map("sort_order")
-  createdAt    DateTime @default(now()) @map("created_at")
-
-  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-
-  @@map("product_videos")
-}
-
-// Product Variants table
-model ProductVariant {
-  id                Int       @id @default(autoincrement())
-  productId         Int       @map("product_id")
-  color             String
-  size              String
-  variantSku        String    @unique @map("variant_sku")
-  priceAdjustment   Decimal   @default(0) @map("price_adjustment")
-  stockQuantity     Int       @map("stock_quantity")
-  isPreorder        Boolean   @default(false) @map("is_preorder")
-  preorderQuantity  Int       @default(0) @map("preorder_quantity")
-  estimatedShipDate DateTime? @map("estimated_ship_date")
-  isActive          Boolean   @default(true) @map("is_active")
-  createdAt         DateTime  @default(now()) @map("created_at")
-  updatedAt         DateTime  @updatedAt @map("updated_at")
-
-  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
-  cartItems  CartItem[]
-  orderItems OrderItem[]
-
-  @@map("product_variants")
-}
-
-// Cart Items table
-model CartItem {
-  id               Int      @id @default(autoincrement())
-  userId           Int?     @map("user_id")
-  sessionId        String?  @map("session_id")
-  productId        Int      @map("product_id")
-  productVariantId Int?     @map("product_variant_id")
-  quantity         Int
-  isPreorder       Boolean  @default(false) @map("is_preorder")
-  createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        DateTime @updatedAt @map("updated_at")
-
-  user           User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  product        Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
-  productVariant ProductVariant? @relation(fields: [productVariantId], references: [id], onDelete: SetNull)
-
-  @@map("cart_items")
-}
-
-// Orders table
-model Order {
-  id             Int         @id @default(autoincrement())
-  userId         Int?        @map("user_id")
-  orderNumber    String      @unique @map("order_number")
-  orderType      OrderType   @map("order_type")
-  status         OrderStatus @default(PENDING)
-  subtotal       Decimal
-  discountAmount Decimal     @default(0) @map("discount_amount")
-  shippingFee    Decimal     @default(0) @map("shipping_fee")
-  taxAmount      Decimal     @default(0) @map("tax_amount")
-  totalAmount    Decimal     @map("total_amount")
-  promotionId    Int?        @map("promotion_id")
-  promotionCode  String?     @map("promotion_code")
-  customerNotes  String?     @map("customer_notes")
-  guestEmail     String?     @map("guest_email")
-  guestPhone     String?     @map("guest_phone")
-  freebie        String?     @map("freebie")
-  
-  // Tax Invoice Info (Captured at checkout)
-  requestTaxInvoice Boolean     @default(false) @map("request_tax_invoice")
-  taxType           String?     @map("tax_type")
-  taxName           String?     @map("tax_name")
-  taxId             String?     @map("tax_id")
-  taxEmail          String?     @map("tax_email")
-  
-  createdAt      DateTime    @default(now()) @map("created_at")
-  updatedAt      DateTime    @updatedAt @map("updated_at")
-
-  user                 User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
-  promotion            Promotion?           @relation(fields: [promotionId], references: [id], onDelete: SetNull)
-  orderItems           OrderItem[]
-  orderStatusHistories OrderStatusHistory[]
-  shippingInfo         ShippingInfo?
-  paymentTransactions  PaymentTransaction[]
-
-  @@map("orders")
-}
-
 enum OrderType {
   REGULAR
   PREORDER
@@ -349,105 +490,6 @@ enum OrderStatus {
   REFUNDED
 }
 
-// Order Items table
-model OrderItem {
-  id                Int       @id @default(autoincrement())
-  orderId           Int       @map("order_id")
-  productId         Int       @map("product_id")
-  productVariantId  Int?      @map("product_variant_id")
-  productName       String    @map("product_name")
-  variantDetails    String    @map("variant_details")
-  unitPrice         Decimal   @map("unit_price")
-  quantity          Int
-  isPreorder        Boolean   @default(false) @map("is_preorder")
-  estimatedShipDate DateTime? @map("estimated_ship_date")
-  subtotal          Decimal
-  createdAt         DateTime  @default(now()) @map("created_at")
-
-  order          Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product        Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
-  productVariant ProductVariant? @relation(fields: [productVariantId], references: [id], onDelete: SetNull)
-
-  @@map("order_items")
-}
-
-// Order Status History table
-model OrderStatusHistory {
-  id        Int         @id @default(autoincrement())
-  orderId   Int         @map("order_id")
-  status    OrderStatus
-  notes     String?
-  updatedBy Int         @map("updated_by")
-  createdAt DateTime    @default(now()) @map("created_at")
-
-  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  user  User  @relation(fields: [updatedBy], references: [id], onDelete: Restrict)
-
-  @@map("order_status_history")
-}
-
-// Shipping Info table
-model ShippingInfo {
-  id             Int       @id @default(autoincrement())
-  orderId        Int       @unique @map("order_id")
-  recipientName  String    @map("recipient_name")
-  phone          String
-  addressLine1   String    @map("address_line1")
-  addressLine2   String?   @map("address_line2")
-  city           String
-  state          String
-  postalCode     String    @map("postal_code")
-  country        String
-  shippingMethod String    @map("shipping_method")
-  trackingNumber String?   @map("tracking_number")
-  carrier        String?
-  shippedAt      DateTime? @map("shipped_at")
-  deliveredAt    DateTime? @map("delivered_at")
-  createdAt      DateTime  @default(now()) @map("created_at")
-  updatedAt      DateTime  @updatedAt @map("updated_at")
-
-  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
-
-  @@map("shipping_info")
-}
-
-// Promotions table
-model Promotion {
-  id                Int           @id @default(autoincrement())
-  code              String        @unique
-  name              String
-  promotionType     PromotionType @default(ORDER) @map("promotion_type")
-  discountType      DiscountType  @map("discount_type")
-  discountValue     Decimal       @map("discount_value")
-  minPurchaseAmount Decimal       @default(0) @map("min_purchase_amount")
-  usageLimit        Int?          @map("usage_limit")
-  usedCount         Int           @default(0) @map("used_count")
-  validFrom         DateTime      @map("valid_from")
-  validUntil        DateTime      @map("valid_until")
-  isActive          Boolean       @default(true) @map("is_active")
-  createdAt         DateTime      @default(now()) @map("created_at")
-  updatedAt         DateTime      @updatedAt @map("updated_at")
-
-  orders            Order[]
-  promotionProducts PromotionProduct[]
-
-  @@map("promotions")
-}
-
-// Promotion Products (conditions for PRODUCT-type promotions)
-model PromotionProduct {
-  id          Int @id @default(autoincrement())
-  promotionId Int @map("promotion_id")
-  productId   Int @map("product_id")
-  minQuantity Int @default(1) @map("min_quantity")
-
-  promotion Promotion @relation(fields: [promotionId], references: [id], onDelete: Cascade)
-  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
-
-  @@unique([promotionId, productId])
-  @@map("promotion_products")
-}
-
 enum PromotionType {
   ORDER
   PRODUCT
@@ -456,45 +498,6 @@ enum PromotionType {
 enum DiscountType {
   PERCENTAGE
   FIXED_AMOUNT
-}
-
-// Payment Transactions table
-model PaymentTransaction {
-  id             Int           @id @default(autoincrement())
-  orderId        Int           @map("order_id")
-  transactionId  String        @unique @map("transaction_id")
-  paymentMethod  PaymentMethod @map("payment_method")
-  cardBrand      String?       @map("card_brand")
-  cardLast4      String?       @map("card_last4")
-  amount         Decimal
-  currency       String        @default("USD")
-  status         PaymentStatus
-  stripeResponse String?       @map("stripe_response")
-  paidAt         DateTime?     @map("paid_at")
-  createdAt      DateTime      @default(now()) @map("created_at")
-
-  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
-
-  @@map("payment_transactions")
-}
-
-// Product Translations table
-model ProductTranslation {
-  id                  Int      @id @default(autoincrement())
-  productId           Int      @map("product_id")
-  locale              String // 'th' หรือ 'en'
-  name                String
-  descriptionFeel     String   @map("description_feel")
-  descriptionSpecs    String   @map("description_specs")
-  descriptionBenefits String   @map("description_benefits")
-  descriptionCare     String?  @map("description_care")
-  createdAt           DateTime @default(now()) @map("created_at")
-  updatedAt           DateTime @updatedAt @map("updated_at")
-
-  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-
-  @@unique([productId, locale]) // หนึ่ง product หนึ่ง locale มีได้แค่ 1 record
-  @@map("product_translations")
 }
 
 enum PaymentMethod {
@@ -513,64 +516,4 @@ enum PaymentStatus {
   COD_PENDING
   COD_CONFIRMED
   COD_CANCELLED
-}
-
-// Reviews table
-model Review {
-  id        Int      @id @default(autoincrement())
-  productId Int      @map("product_id")
-  userId    Int      @map("user_id")
-  rating    Int
-  comment   String?
-  createdAt DateTime @default(now()) @map("created_at")
-
-  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("reviews")
-}
-
-// Favorites table
-model Favorite {
-  id        Int      @id @default(autoincrement())
-  userId    Int      @map("user_id")
-  productId Int      @map("product_id")
-  createdAt DateTime @default(now()) @map("created_at")
-
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, productId])
-  @@map("favorites")
-}
-
-// Popups table for managing popup images
-model Popup {
-  id        Int       @id @default(autoincrement())
-  title     String?
-  imageUrl  String    @map("image_url")
-  linkUrl   String?   @map("link_url")
-  isActive  Boolean   @default(true) @map("is_active")
-  startDate DateTime? @map("start_date")
-  endDate   DateTime? @map("end_date")
-  sortOrder Int       @default(0) @map("sort_order")
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
-
-  @@map("popups")
-}
-
-// Banners table for homepage slides
-model Banner {
-  id          Int      @id @default(autoincrement())
-  title       String?
-  description String?
-  imageUrl    String   @map("image_url")
-  linkUrl     String?  @map("link_url")
-  isActive    Boolean  @default(true) @map("is_active")
-  sortOrder   Int      @default(0) @map("sort_order")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  @@map("banners")
 }
