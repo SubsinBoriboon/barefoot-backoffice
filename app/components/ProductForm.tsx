@@ -423,8 +423,8 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
   const title = isView ? 'ดูรายละเอียดสินค้า' : (mode === 'edit' ? 'แก้ไขสินค้า' : 'เพิ่มสินค้าใหม่');
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col h-full font-['Anuphan',sans-serif] bg-[#f9fafb] min-h-screen">
-      <div className="flex-1 p-[16px] overflow-y-auto w-full">
+    <form onSubmit={handleSubmit} className="flex flex-col h-full w-full font-['Anuphan',sans-serif] bg-[#f9fafb]">
+      <div className="flex-1 p-[16px] w-full">
         <div className="max-w-[1500px] mx-auto flex flex-col gap-[24px]">
 
           <div className="flex items-center justify-between">
@@ -793,15 +793,15 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
 
             {/* Right Column (Metadata) */}
             <div className="w-full lg:w-[360px] flex flex-col gap-[24px]">
-              <div className="bg-white border border-[#e0e2e7] rounded-[12px] overflow-hidden transition-shadow hover:shadow-md sticky top-[16px]">
-                <div className="border-b border-[#f0f1f3] px-[20px] py-[16px] flex items-center gap-2 bg-[#fafbfc]">
+              <div className="bg-white border border-[#e0e2e7] rounded-[12px] overflow-hidden transition-shadow hover:shadow-md sticky top-[16px] flex flex-col max-h-[calc(100vh-100px)]">
+                <div className="border-b border-[#f0f1f3] px-[20px] py-[16px] flex items-center gap-2 bg-[#fafbfc] shrink-0">
                   <div className="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center">
                     <FoldersIcon className="text-green-600" size={18} />
                   </div>
                   <h2 className="text-[18px] font-bold text-[#1a1c21]">การจัดการข้อมูล</h2>
                 </div>
 
-                <div className="p-[20px] space-y-6">
+                <div className="p-[20px] space-y-6 overflow-y-auto scrollbar-thin">
                   <div className="space-y-4">
                     <div className="flex flex-col gap-1.5">
                       <label className="text-[14px] font-semibold text-[#344054] flex items-center gap-1.5">
