@@ -74,8 +74,6 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
   const [formData, setFormData] = useState({
     name_th: '',
     name_en: '',
-    descriptionFeel_th: '',
-    descriptionFeel_en: '',
     descriptionSpecs_th: '',
     descriptionSpecs_en: '',
     descriptionBenefits_th: '',
@@ -187,8 +185,6 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
     setFormData({
       name_th: thRes.name || '',
       name_en: enRes.name || '',
-      descriptionFeel_th: thRes.descriptionFeel || '',
-      descriptionFeel_en: enRes.descriptionFeel || '',
       descriptionSpecs_th: thRes.descriptionSpecs || '',
       descriptionSpecs_en: enRes.descriptionSpecs || '',
       descriptionBenefits_th: thRes.descriptionBenefits || '',
@@ -385,8 +381,8 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
         status: formData.status,
         insoleThickness: formData.insoleThickness.toUpperCase(),
         translations: [
-          { locale: 'th', name: formData.name_th, descriptionFeel: formData.descriptionFeel_th, descriptionSpecs: formData.descriptionSpecs_th, descriptionBenefits: formData.descriptionBenefits_th, descriptionCare: formData.descriptionCare_th },
-          { locale: 'en', name: formData.name_en, descriptionFeel: formData.descriptionFeel_en, descriptionSpecs: formData.descriptionSpecs_en, descriptionBenefits: formData.descriptionBenefits_en, descriptionCare: formData.descriptionCare_en }
+          { locale: 'th', name: formData.name_th, descriptionSpecs: formData.descriptionSpecs_th, descriptionBenefits: formData.descriptionBenefits_th, descriptionCare: formData.descriptionCare_th },
+          { locale: 'en', name: formData.name_en, descriptionSpecs: formData.descriptionSpecs_en, descriptionBenefits: formData.descriptionBenefits_en, descriptionCare: formData.descriptionCare_en }
         ],
         variants: colorGroups.flatMap(group =>
           group.sizes.map(size => ({
@@ -486,29 +482,16 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                       />
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-[14px] text-[#344054] font-semibold">รายละเอียดสินค้า</label>
-                        <textarea
-                          name={activeTab === 'th' ? "descriptionFeel_th" : "descriptionFeel_en"}
-                          value={activeTab === 'th' ? formData.descriptionFeel_th : formData.descriptionFeel_en}
-                          onChange={handleInputChange}
-                          disabled={isView}
-                          placeholder={activeTab === 'th' ? "นุ่มสบาย เหมือนเดินบนปุยเมฆ..." : "Soft and comfortable..."}
-                          className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
-                        />
-                      </div>
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-[14px] text-[#344054] font-semibold">คุณสมบัติเฉพาะ</label>
-                        <textarea
-                          name={activeTab === 'th' ? "descriptionSpecs_th" : "descriptionSpecs_en"}
-                          value={activeTab === 'th' ? formData.descriptionSpecs_th : formData.descriptionSpecs_en}
-                          onChange={handleInputChange}
-                          disabled={isView}
-                          placeholder={activeTab === 'th' ? "วัสดุ EVA เกรดพรีเมียม..." : "Premium EVA material..."}
-                          className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
-                        />
-                      </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[14px] text-[#344054] font-semibold">รายละเอียดสินค้า</label>
+                      <textarea
+                        name={activeTab === 'th' ? "descriptionSpecs_th" : "descriptionSpecs_en"}
+                        value={activeTab === 'th' ? formData.descriptionSpecs_th : formData.descriptionSpecs_en}
+                        onChange={handleInputChange}
+                        disabled={isView}
+                        placeholder={activeTab === 'th' ? "วัสดุ EVA เกรดพรีเมียม..." : "Premium EVA material..."}
+                        className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
+                      />
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
