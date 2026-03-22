@@ -148,10 +148,12 @@ export async function GET(request: NextRequest) {
     const viewCountResult = await prisma.product.aggregate({ _sum: { viewCount: true } });
     const totalVisitors = viewCountResult._sum.viewCount || 0;
 
-    // Get top 5 selling products (paid orders only)
-    const topProductsData = await prisma.orderItem.groupBy({
+    const currentPeriodOrderIds = currentPeriodOrders.map((o: any) => o.id);
+
+    // Get top 5 selling products (paid orders only, within period)
+    const topProductsData = currentPeriodOrderIds.length > 0 ? await prisma.orderItem.groupBy({
       by: ["productId"],
-      where: { order: { status: { in: PAID_STATUSES } } },
+      where: { orderId: { in: currentPeriodOrderIds } },
       _sum: {
         quantity: true,
         subtotal: true,
@@ -162,7 +164,7 @@ export async function GET(request: NextRequest) {
         },
       },
       take: 5,
-    });
+    }) : [];
 
     const topProducts = await Promise.all(
       topProductsData.map(async (item) => {
@@ -190,14 +192,14 @@ export async function GET(request: NextRequest) {
       })
     );
 
-    // Get sales by category (paid orders only)
-    const salesByCategoryData = await prisma.orderItem.groupBy({
+    // Get sales by category (paid orders only, within period)
+    const salesByCategoryData = currentPeriodOrderIds.length > 0 ? await prisma.orderItem.groupBy({
       by: ["productId"],
-      where: { order: { status: { in: PAID_STATUSES } } },
+      where: { orderId: { in: currentPeriodOrderIds } },
       _sum: {
         subtotal: true,
       },
-    });
+    }) : [];
 
     const categoryMap = new Map<number, { name: string; sales: number }>();
     for (const item of salesByCategoryData) {
