@@ -10,8 +10,10 @@ interface HeaderProps {
 const pageTitles: Record<string, string> = {
   '/': 'Dashboard',
   '/products': 'จัดการสินค้า',
+  '/products/create': 'จัดการสินค้า',
   '/categories': 'หมวดหมู่สินค้า',
   '/categories/new': 'หมวดหมู่สินค้า',
+  '/activities': 'จัดการกิจกรรม',
   '/orders': 'จัดการคำสั่งซื้อ',
   '/promotions': 'จัดการโปรโมชั่น',
   '/promotions/new': 'จัดการโปรโมชั่น',
@@ -23,10 +25,19 @@ const pageTitles: Record<string, string> = {
 
 export default function Header({ onMenuClick }: HeaderProps) {
   const pathname = usePathname();
-  const pageTitle = pageTitles[pathname || '/'] || 'Dashboard';
+  let pageTitle = pageTitles[pathname || '/'];
+  if (!pageTitle) {
+    if (pathname?.startsWith('/products')) pageTitle = 'จัดการสินค้า';
+    else if (pathname?.startsWith('/categories')) pageTitle = 'หมวดหมู่สินค้า';
+    else if (pathname?.startsWith('/activities')) pageTitle = 'จัดการกิจกรรม';
+    else if (pathname?.startsWith('/orders')) pageTitle = 'จัดการคำสั่งซื้อ';
+    else if (pathname?.startsWith('/promotions')) pageTitle = 'จัดการโปรโมชั่น';
+    else if (pathname?.startsWith('/customers')) pageTitle = 'จัดการลูกค้า';
+    else pageTitle = 'Dashboard';
+  }
 
   return (
-    <header className="bg-white border-b border-gray-200 px-4 md:px-6 py-4">
+    <header className="bg-white border-b border-gray-200 px-4 md:px-6 py-4 font-['Anuphan',sans-serif]">
       <div className="flex items-center justify-between gap-4">
         {/* Page Title */}
         <div className="flex items-center gap-4">
@@ -50,19 +61,6 @@ export default function Header({ onMenuClick }: HeaderProps) {
                 className="w-full px-4 py-2 pl-10 rounded-lg border border-gray-300 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-yellow-400"
               />
               <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-            </div>
-          </div>
-
-          {/* Date Range Selector */}
-          <div className="hidden md:block">
-            <div className="relative">
-              <input
-                type="text"
-                value="Feb 1, 2025 - Feb 20, 2025"
-                readOnly
-                className="w-full px-4 py-2 pl-10 rounded-lg border border-gray-300 bg-white text-gray-600 cursor-pointer focus:outline-none focus:ring-2 focus:ring-yellow-400"
-              />
-              <CalendarIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
             </div>
           </div>
         </div>

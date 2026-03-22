@@ -1,250 +1,431 @@
 'use client';
 
-import { useState } from 'react';
+import { withBasePath } from '@/utils/basePath';
+
+import { useState, useEffect, useCallback } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import Link from 'next/link';
-import { SearchIcon, DownloadIcon } from '../components/icons';
+import Image from 'next/image';
+import { SearchIcon, DownloadIcon, EyeIcon, ChevronDownIcon, CalendarIcon } from '../components/icons';
+import DateRangeFilter from '../components/DateRangeFilter';
 
-type OrderStatus = 'all' | 'pending' | 'preorder' | 'preparing' | 'shipped' | 'completed' | 'canceled' | 'invoice';
+type OrderStatusFilter = 'all' | 'pending' | 'preorder' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
 
-const orders = [
-  { id: 1, orderNumber: '#6707000001', product: 'V-Train 2.0 Men\'s - Black - EU42', image: '👟', date: '1 ธ.ค. 2025 11:00 น.', price: '฿6,200', status: 'รอชำระเงิน', invoice: 'ไม่รับ' },
-  { id: 2, orderNumber: '#6707000002', product: 'V-Train 2.0 Men\'s - Black - EU42', image: '👟', date: '1 ธ.ค. 2025 11:00 น.', price: '฿6,200', status: 'พรีออเดอร์', invoice: 'รับ' },
-  { id: 3, orderNumber: '#6707000003', product: 'V-Train 2.0 Men\'s - Black - EU42', image: '👟', date: '1 ธ.ค. 2025 11:00 น.', price: '฿6,200', status: 'เตรียมจัดส่ง', invoice: 'ส่งแล้ว' },
-  { id: 4, orderNumber: '#6707000004', product: 'V-Train 2.0 Men\'s - Black - EU42', image: '👟', date: '1 ธ.ค. 2025 11:00 น.', price: '฿6,200', status: 'เตรียมจัดส่ง', invoice: 'ไม่รับ' },
-  { id: 5, orderNumber: '#6707000005', product: 'V-Train 2.0 Men\'s - Black - EU42', image: '👟', date: '1 ธ.ค. 2025 11:00 น.', price: '฿6,200', status: 'ยกเลิก', invoice: '-' },
-  { id: 6, orderNumber: '#6707000006', product: 'V-Train 2.0 Men\'s - Black - EU42', image: '👟', date: '1 ธ.ค. 2025 11:00 น.', price: '฿6,200', status: 'เตรียมจัดส่ง', invoice: 'ไม่รับ' },
-  { id: 7, orderNumber: '#6707000007', product: 'V-Train 2.0 Men\'s - Black - EU42', image: '👟', date: '1 ธ.ค. 2025 11:00 น.', price: '฿6,200', status: 'เตรียมจัดส่ง', invoice: 'ไม่รับ' },
-  { id: 8, orderNumber: '#6707000008', product: 'V-Train 2.0 Men\'s - Black - EU42', image: '👟', date: '1 ธ.ค. 2025 11:00 น.', price: '฿6,200', status: 'จัดส่งแล้ว', invoice: 'ส่งแล้ว' },
-  { id: 9, orderNumber: '#6707000009', product: 'V-Train 2.0 Men\'s - Black - EU42', image: '👟', date: '1 ธ.ค. 2025 11:00 น.', price: '฿6,200', status: 'จัดส่งแล้ว', invoice: 'รับ' },
-  { id: 10, orderNumber: '#6707000010', product: 'V-Train 2.0 Men\'s - Black - EU42', image: '👟', date: '1 ธ.ค. 2025 11:00 น.', price: '฿6,200', status: 'สำเร็จ', invoice: 'ไม่รับ' },
-];
+interface OrderItem {
+  productName: string;
+  variantDetails: string;
+  product: {
+    images: { imageUrl: string }[];
+  };
+}
 
-const statusColors: Record<string, string> = {
-  'รอชำระเงิน': 'bg-yellow-100 text-yellow-700',
-  'พรีออเดอร์': 'bg-blue-100 text-blue-700',
-  'เตรียมจัดส่ง': 'bg-orange-100 text-orange-700',
-  'จัดส่งแล้ว': 'bg-green-100 text-green-700',
-  'สำเร็จ': 'bg-green-100 text-green-700',
-  'ยกเลิก': 'bg-red-100 text-red-700',
-};
+interface Order {
+  id: number;
+  orderNumber: string;
+  orderType: string;
+  status: string;
+  totalAmount: number;
+  createdAt: string;
+  orderItems: OrderItem[];
+  user?: {
+    email: string;
+    firstName: string;
+    lastName: string;
+  };
+}
 
-const invoiceColors: Record<string, string> = {
-  'รับ': 'bg-green-100 text-green-700',
-  'ส่งแล้ว': 'bg-blue-100 text-blue-700',
-  'ไม่รับ': 'bg-gray-100 text-gray-700',
-  '-': 'text-gray-400',
+interface PaginationInfo {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+const statusMap: Record<string, { label: string; color: string; bgColor: string }> = {
+  PENDING: { label: 'รอชำระเงิน', color: '#667085', bgColor: '#F2F4F7' },
+  CONFIRMED: { label: 'ยืนยันแล้ว', color: '#FE9A00', bgColor: '#FFF9E5' },
+  PROCESSING: { label: 'เตรียมจัดส่ง', color: '#FE9A00', bgColor: '#FFF9E5' },
+  SHIPPED: { label: 'จัดส่งแล้ว', color: '#12B76A', bgColor: '#ECFDF3' },
+  DELIVERED: { label: 'สำเร็จ', color: '#12B76A', bgColor: '#ECFDF3' },
+  CANCELLED: { label: 'ยกเลิก', color: '#F04438', bgColor: '#FEF3F2' },
+  REFUNDED: { label: 'คืนเงินแล้ว', color: '#667085', bgColor: '#F2F4F7' },
 };
 
 export default function OrdersPage() {
-  const [activeFilter, setActiveFilter] = useState<OrderStatus>('all');
+  const [activeFilter, setActiveFilter] = useState<OrderStatusFilter>('all');
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [pagination, setPagination] = useState<PaginationInfo>({ total: 0, page: 1, limit: 10, totalPages: 0 });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+
+  const fetchOrders = useCallback(async (page = 1, search = '', status?: string, start?: string, end?: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams({
+        page: page.toString(),
+        limit: '10',
+      });
+      if (search) params.append('search', search);
+      if (start) params.append('startDate', start);
+      if (end) params.append('endDate', end);
+
+      // Map filter to API status
+      let apiStatus = status;
+      if (status === 'pending') apiStatus = 'PENDING';
+      if (status === 'processing') apiStatus = 'PROCESSING';
+      if (status === 'shipped') apiStatus = 'SHIPPED';
+      if (status === 'delivered') apiStatus = 'DELIVERED';
+      if (status === 'cancelled') apiStatus = 'CANCELLED';
+      if (status === 'refunded') apiStatus = 'REFUNDED';
+
+      if (apiStatus && apiStatus !== 'all') params.append('status', apiStatus.toUpperCase());
+
+      const response = await fetch(withBasePath(`/api/orders?${params}`), {
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          window.location.href = withBasePath('/login');
+          return;
+        }
+        throw new Error('Failed to fetch orders');
+      }
+
+      const data = await response.json();
+      setOrders(data.data.items);
+      setPagination(data.data.pagination);
+    } catch (err) {
+      console.error('Error fetching orders:', err);
+      setError('ไม่สามารถโหลดข้อมูลคำสั่งซื้อได้');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchOrders(1, searchQuery, activeFilter, startDate, endDate);
+  }, [fetchOrders, activeFilter, startDate, endDate]);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    fetchOrders(1, searchQuery, activeFilter, startDate, endDate);
+  };
+
+  const handleFilterChange = (filter: OrderStatusFilter) => {
+    setActiveFilter(filter);
+    fetchOrders(1, searchQuery, filter);
+  };
+
+  const handlePageChange = (newPage: number) => {
+    fetchOrders(newPage, searchQuery, activeFilter, startDate, endDate);
+  };
+
+  const formatPrice = (price: number) => {
+    return new Intl.NumberFormat('th-TH', {
+      style: 'currency',
+      currency: 'THB',
+    }).format(price).replace('THB', '฿');
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('th-TH', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  const downloadCSV = async () => {
+    setIsDownloading(true);
+    try {
+      const params = new URLSearchParams({ page: '1', limit: '1000' });
+      if (searchQuery) params.append('search', searchQuery);
+      if (activeFilter !== 'all') params.append('status', activeFilter.toUpperCase());
+
+      const response = await fetch(withBasePath(`/api/orders?${params}`), { credentials: 'include' });
+      if (!response.ok) throw new Error('Failed to fetch orders for export');
+
+      const data = await response.json();
+      const ordersToExport: Order[] = data.data.items;
+
+      if (ordersToExport.length === 0) {
+        alert('ไม่มีข้อมูลคำสั่งซื้อสำหรับ export');
+        return;
+      }
+
+      const headers = ['หมายเลขคำสั่งซื้อ', 'วันที่สั่งซื้อ', 'ชื่อลูกค้า', 'สินค้า', 'จำนวนรายการ', 'ราคารวม', 'สถานะ'];
+      const rows = ordersToExport.map((order) => {
+        const customerName = order.user ? `${order.user.firstName} ${order.user.lastName}` : 'Guest';
+        const productName = order.orderItems[0]?.productName || '';
+        const status = statusMap[order.status]?.label || order.status;
+        return [order.orderNumber, new Date(order.createdAt).toLocaleDateString('th-TH'), customerName, productName, order.orderItems.length, order.totalAmount, status];
+      });
+
+      const escapeCSV = (value: string | number) => {
+        const str = String(value);
+        if (str.includes(',') || str.includes('"') || str.includes('\n')) return `"${str.replace(/"/g, '""')}"`;
+        return str;
+      };
+
+      const csvContent = ['\uFEFF', headers.map(escapeCSV).join(','), ...rows.map(row => row.map(escapeCSV).join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `orders_${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Error downloading CSV:', err);
+      alert('เกิดข้อผิดพลาดในการ download CSV');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   return (
     <DashboardLayout>
-      <div className="p-6 space-y-6">
+      <div className="p-6 space-y-6 max-w-[1440px] mx-auto font-['Anuphan',sans-serif]">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <h1 className="text-[32px] font-bold text-[#101828]"></h1>
+          <DateRangeFilter
+            startDate={startDate}
+            endDate={endDate}
+            onStartDateChange={setStartDate}
+            onEndDateChange={setEndDate}
+          />
+        </div>
+
         {/* Filter Tabs */}
-        <div className="flex gap-2 border-b border-gray-200 overflow-x-auto">
-          <button
-            onClick={() => setActiveFilter('all')}
-            className={`px-4 py-2 font-medium whitespace-nowrap ${
-              activeFilter === 'all'
-                ? 'border-b-2 border-yellow-500 text-gray-900'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            ทั้งหมด 441
-          </button>
-          <button
-            onClick={() => setActiveFilter('pending')}
-            className={`px-4 py-2 font-medium whitespace-nowrap ${
-              activeFilter === 'pending'
-                ? 'border-b-2 border-yellow-500 text-gray-900'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            รอชำระเงิน
-          </button>
-          <button
-            onClick={() => setActiveFilter('preorder')}
-            className={`px-4 py-2 font-medium whitespace-nowrap ${
-              activeFilter === 'preorder'
-                ? 'border-b-2 border-yellow-500 text-gray-900'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            พรีออเดอร์
-          </button>
-          <button
-            onClick={() => setActiveFilter('preparing')}
-            className={`px-4 py-2 font-medium whitespace-nowrap ${
-              activeFilter === 'preparing'
-                ? 'border-b-2 border-yellow-500 text-gray-900'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            เตรียมจัดส่ง
-          </button>
-          <button
-            onClick={() => setActiveFilter('shipped')}
-            className={`px-4 py-2 font-medium whitespace-nowrap ${
-              activeFilter === 'shipped'
-                ? 'border-b-2 border-yellow-500 text-gray-900'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            จัดส่งแล้ว
-          </button>
-          <button
-            onClick={() => setActiveFilter('completed')}
-            className={`px-4 py-2 font-medium whitespace-nowrap ${
-              activeFilter === 'completed'
-                ? 'border-b-2 border-yellow-500 text-gray-900'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            สำเร็จ
-          </button>
-          <button
-            onClick={() => setActiveFilter('canceled')}
-            className={`px-4 py-2 font-medium whitespace-nowrap ${
-              activeFilter === 'canceled'
-                ? 'border-b-2 border-yellow-500 text-gray-900'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            ยกเลิก
-          </button>
-          <button
-            onClick={() => setActiveFilter('invoice')}
-            className={`px-4 py-2 font-medium whitespace-nowrap ${
-              activeFilter === 'invoice'
-                ? 'border-b-2 border-yellow-500 text-gray-900'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            ใบกำกับภาษี
-          </button>
+        <div className="flex gap-1 bg-[#f9fafb] p-1 rounded-xl w-fit border border-[#f2f4f7]">
+          {[
+            { id: 'all', label: 'ทั้งหมด' },
+            { id: 'pending', label: 'รอชำระเงิน' },
+            { id: 'processing', label: 'เตรียมจัดส่ง' },
+            { id: 'shipped', label: 'จัดส่งแล้ว' },
+            { id: 'delivered', label: 'สำเร็จ' },
+            { id: 'cancelled', label: 'ยกเลิก' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => handleFilterChange(tab.id as OrderStatusFilter)}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${activeFilter === tab.id
+                  ? 'bg-white text-[#ffc627] shadow-sm'
+                  : 'text-[#667085] hover:text-[#101828] hover:bg-white/50'
+                }`}
+            >
+              {tab.label}
+              {activeFilter === tab.id && pagination.total > 0 && (
+                <span className="ml-2 px-1.5 py-0.5 bg-[#fff9e5] text-[#fe9a00] rounded text-[10px] border border-[#e5e5e5]">
+                  {pagination.total}
+                </span>
+              )}
+            </button>
+          ))}
         </div>
 
         {/* Search and Actions */}
-        <div className="flex items-center gap-4">
-          <div className="flex-1 relative">
+        <div className="flex flex-col xl:flex-row items-center gap-4 bg-white p-4 rounded-xl border border-[#e5e5e5] shadow-sm">
+          <form onSubmit={handleSearch} className="flex-1 w-full relative">
             <input
               type="text"
-              placeholder="ค้นหาจากหมายเลขคำสั่งซื้อ"
-              className="w-full px-4 py-2 pl-10 rounded-lg border border-gray-300 bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+              placeholder="ค้นหาจากหมายเลขคำสั่งซื้อ..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full h-[44px] px-11 rounded-lg border border-[#d0d5dd] bg-white text-[#101828] focus:outline-none focus:ring-2 focus:ring-[#ffc627]/20 focus:border-[#ffc627] transition-all placeholder:text-[#667085]"
             />
-            <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-          </div>
-          <button className="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 flex items-center gap-2">
-            <DownloadIcon className="w-5 h-5" />
-            <span>Download CSV</span>
+            <SearchIcon className="absolute left-4 top-1/2 transform -translate-y-1/2 text-[#667085] w-5 h-5" />
+            <button type="submit" className="hidden">ค้นหา</button>
+          </form>
+
+          <button
+            onClick={downloadCSV}
+            disabled={isDownloading}
+            className="h-[44px] px-4 bg-white border border-[#d0d5dd] rounded-lg hover:bg-[#f9fafb] text-[#344054] flex items-center gap-2 font-semibold transition-all disabled:opacity-50"
+          >
+            {isDownloading ? (
+              <div className="animate-spin rounded-full h-4 w-4 border-2 border-[#ffc627] border-t-transparent"></div>
+            ) : (
+              <DownloadIcon className="w-5 h-5" />
+            )}
+            <span>Export CSV</span>
           </button>
         </div>
 
+        {/* Error State */}
+        {error && (
+          <div className="bg-[#fef3f2] border border-[#fee4e2] rounded-lg p-4 text-[#b42318] flex items-center justify-between">
+            <span className="font-medium">{error}</span>
+            <button onClick={() => fetchOrders()} className="text-[14px] font-bold underline hover:no-underline">
+              ลองใหม่อีกครั้ง
+            </button>
+          </div>
+        )}
+
         {/* Orders Table */}
-        <div className="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+        <div className="bg-white rounded-xl border border-[#e5e5e5] shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50 border-b border-gray-200">
-                <tr>
-                  <th className="px-4 py-3 text-left">
-                    <input type="checkbox" className="rounded border-gray-300" />
-                  </th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
-                    <div className="flex items-center gap-1">
-                      รายละเอียดคำสั่งซื้อ <span className="text-xs">↕</span>
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-[#f9fafb] border-b border-[#eaecf0]">
+                  <th className="px-6 py-4 text-[12px] font-bold text-[#667085] uppercase tracking-wider">
+                    <div className="flex items-center gap-1 cursor-pointer hover:text-[#101828]">
+                      รายละเอียดคำสั่งซื้อ
+                      <ChevronDownIcon className="w-3 h-3" />
                     </div>
                   </th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
-                    <div className="flex items-center gap-1">
-                      วันที่สั่งซื้อ <span className="text-xs">↕</span>
+                  <th className="px-6 py-4 text-[12px] font-bold text-[#667085] uppercase tracking-wider">
+                    <div className="flex items-center gap-1 cursor-pointer hover:text-[#101828]">
+                      วันที่สั่งซื้อ
+                      <ChevronDownIcon className="w-3 h-3" />
                     </div>
                   </th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">ราคารวม</th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">สถานะ</th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">ใบกำกับภาษี</th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700"></th>
+                  <th className="px-6 py-4 text-[12px] font-bold text-[#667085] uppercase tracking-wider">ลูกค้า</th>
+                  <th className="px-6 py-4 text-[12px] font-bold text-[#667085] uppercase tracking-wider">ราคารวม</th>
+                  <th className="px-6 py-4 text-[12px] font-bold text-[#667085] uppercase tracking-wider">สถานะ</th>
+                  <th className="px-6 py-4 text-[12px] font-bold text-[#667085] uppercase tracking-wider"></th>
                 </tr>
               </thead>
-              <tbody>
-                {orders.map((order) => (
-                  <tr key={order.id} className="border-b border-gray-100 hover:bg-gray-50">
-                    <td className="px-4 py-4">
-                      <input type="checkbox" className="rounded border-gray-300" />
-                    </td>
-                    <td className="px-4 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 bg-gray-200 rounded flex items-center justify-center">
-                          <span className="text-xl">{order.image}</span>
+              <tbody className="divide-y divide-[#eaecf0]">
+                {loading ? (
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <tr key={i} className="animate-pulse">
+                      <td colSpan={6} className="px-6 py-8">
+                        <div className="h-10 bg-gray-50 rounded-lg w-full"></div>
+                      </td>
+                    </tr>
+                  ))
+                ) : orders.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-6 py-20 text-center">
+                      <div className="flex flex-col items-center gap-2">
+                        <div className="w-12 h-12 bg-[#f2f4f7] rounded-full flex items-center justify-center text-[#667085]">
+                          <SearchIcon className="w-6 h-6" />
                         </div>
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">{order.orderNumber}</p>
-                          <p className="text-xs text-gray-500">{order.product}</p>
-                        </div>
+                        <p className="text-[#101828] font-bold text-lg mt-2">ไม่พบรายการคำสั่งซื้อ</p>
+                        <p className="text-[#667085]">ลองเปลี่ยนคำค้นหาหรือตัวกรองอื่น</p>
                       </div>
                     </td>
-                    <td className="px-4 py-4 text-sm text-gray-600">{order.date}</td>
-                    <td className="px-4 py-4 text-sm font-medium text-gray-900">{order.price}</td>
-                    <td className="px-4 py-4">
-                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${statusColors[order.status] || 'bg-gray-100 text-gray-700'}`}>
-                        {order.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-4">
-                      {order.invoice !== '-' ? (
-                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${invoiceColors[order.invoice] || 'bg-gray-100 text-gray-700'}`}>
-                          {order.invoice}
-                        </span>
-                      ) : (
-                        <span className="text-gray-400">-</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-4">
-                      <Link
-                        href={`/orders/${order.id}`}
-                        className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-sm font-medium"
-                      >
-                        ดูรายละเอียด
-                      </Link>
-                    </td>
                   </tr>
-                ))}
+                ) : (
+                  orders.map((order) => (
+                    <tr key={order.id} className="group hover:bg-[#f9fafb] transition-all">
+                      <td className="px-6 py-5">
+                        <div className="flex items-center gap-4">
+                          <div className="w-[48px] h-[48px] relative bg-[#f9fafb] rounded-lg border border-[#eaecf0] overflow-hidden flex-shrink-0">
+                            {order.orderItems[0]?.product?.images[0]?.imageUrl ? (
+                              <Image
+                                src={order.orderItems[0].product.images[0].imageUrl}
+                                alt={order.orderItems[0].productName}
+                                fill
+                                className="object-cover"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-[#667085] text-xs">No Img</div>
+                            )}
+                          </div>
+                          <div>
+                            <p className="text-[14px] font-bold text-[#101828]">{order.orderNumber}</p>
+                            <p className="text-[12px] text-[#667085] mt-0.5 line-clamp-1">
+                              {order.orderItems[0]?.productName || 'ไม่มีข้อมูลสินค้า'}
+                              {order.orderItems.length > 1 && <span className="text-[#ffc627] ml-1">+{order.orderItems.length - 1} รายการ</span>}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-5 text-[14px] text-[#475467] font-medium">
+                        {formatDate(order.createdAt)}
+                      </td>
+                      <td className="px-6 py-5">
+                        <p className="text-[14px] font-bold text-[#101828]">
+                          {order.user ? `${order.user.firstName} ${order.user.lastName}` : 'Guest Customer'}
+                        </p>
+                        <p className="text-[12px] text-[#667085]">{order.user?.email || '-'}</p>
+                      </td>
+                      <td className="px-6 py-5 text-[14px] font-bold text-[#101828]">
+                        {formatPrice(Number(order.totalAmount))}
+                      </td>
+                      <td className="px-6 py-5">
+                        <span
+                          className="px-3 py-1 rounded-full text-[12px] font-bold border"
+                          style={{
+                            color: statusMap[order.status]?.color || '#667085',
+                            backgroundColor: statusMap[order.status]?.bgColor || '#F2F4F7',
+                            borderColor: `${statusMap[order.status]?.color}20` || '#f2f4f7'
+                          }}
+                        >
+                          {statusMap[order.status]?.label || order.status}
+                        </span>
+                      </td>
+                      <td className="px-6 py-5 text-right">
+                        <Link
+                          href={`/orders/${order.id}`}
+                          className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#f9fafb] text-[#344054] rounded-lg border border-[#d0d5dd] hover:bg-[#eaecf0] text-[13px] font-bold transition-all"
+                        >
+                          <EyeIcon className="w-4 h-4" />
+                          <span>ดูรายละเอียด</span>
+                        </Link>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
 
           {/* Pagination */}
-          <div className="px-4 py-4 border-t border-gray-200 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <select className="px-3 py-2 rounded-lg border border-gray-300 bg-white text-gray-900 text-sm">
-                <option>10 รายการ</option>
-                <option>20 รายการ</option>
-                <option>50 รายการ</option>
-              </select>
-              <span className="text-sm text-gray-600">Showing 1-10 of 100 products</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button className="px-3 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 text-sm">
-                &lt; Previous
-              </button>
-              {[1, 2, 3, 4, '...', 10].map((page, idx) => (
+          {!loading && orders.length > 0 && (
+            <div className="px-6 py-4 border-t border-[#eaecf0] flex items-center justify-between bg-white">
+              <p className="text-[14px] text-[#475467]">
+                แสดง <span className="font-bold text-[#101828]">{((pagination.page - 1) * pagination.limit) + 1}-{Math.min(pagination.page * pagination.limit, pagination.total)}</span> จาก <span className="font-bold text-[#101828]">{pagination.total}</span> รายการ
+              </p>
+              <div className="flex items-center gap-3">
                 <button
-                  key={idx}
-                  className={`px-3 py-2 rounded-lg text-sm ${
-                    page === 1
-                      ? 'bg-yellow-500 text-white'
-                      : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-                  }`}
+                  onClick={() => handlePageChange(pagination.page - 1)}
+                  disabled={pagination.page <= 1}
+                  className="px-4 py-2 rounded-lg border border-[#d0d5dd] bg-white text-[#344054] text-[14px] font-bold hover:bg-[#f9fafb] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 >
-                  {page}
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M15 19l-7-7 7-7" /></svg>
+                  ก่อนหน้า
                 </button>
-              ))}
-              <button className="px-3 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 text-sm">
-                Next &gt;
-              </button>
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: Math.min(5, pagination.totalPages) }, (_, i) => {
+                    const pageNum = i + 1;
+                    return (
+                      <button
+                        key={pageNum}
+                        onClick={() => handlePageChange(pageNum)}
+                        className={`w-10 h-10 rounded-lg text-[14px] font-bold transition-all ${pageNum === pagination.page
+                            ? 'bg-[#ffc627]/10 text-[#fe9a00] border border-[#ffc627]'
+                            : 'text-[#475467] hover:bg-[#f9fafb]'
+                          }`}
+                      >
+                        {pageNum}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  onClick={() => handlePageChange(pagination.page + 1)}
+                  disabled={pagination.page >= pagination.totalPages}
+                  className="px-4 py-2 rounded-lg border border-[#d0d5dd] bg-white text-[#344054] text-[14px] font-bold hover:bg-[#f9fafb] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                >
+                  ถัดไป
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M9 5l7 7-7 7" /></svg>
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </DashboardLayout>

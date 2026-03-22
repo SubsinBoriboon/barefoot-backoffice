@@ -8,6 +8,50 @@ import { isPrismaUniqueError, PrismaError } from "@/utils/error";
 import prisma from "@/app/lib/db";
 import { logAction, logErrorWithContext } from "@/app/lib/logger";
 
+// GET /api/categories - Get all categories
+export async function GET(request: NextRequest) {
+  try {
+    const auth = requireAdmin(request);
+
+    if (!auth.ok) {
+      return auth.response;
+    }
+
+    const { searchParams } = new URL(request.url);
+    const startDate = searchParams.get("startDate");
+    const endDate = searchParams.get("endDate");
+
+    const where: any = { isActive: true };
+
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) where.createdAt.gte = new Date(startDate);
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        where.createdAt.lte = end;
+      }
+    }
+
+    const categories = await prisma.category.findMany({
+      where,
+      orderBy: { sortOrder: "asc" },
+    });
+
+    return NextResponse.json({
+      message: "Categories retrieved successfully",
+      data: categories,
+    }, { status: 200 });
+  } catch (error) {
+    console.error("Error fetching categories:", error);
+    return NextResponse.json({
+      message: "Internal server error",
+      error: "Failed to retrieve categories",
+      data: null,
+    }, { status: 500 });
+  }
+}
+
 // POST /api/categories
 /**
  * @swagger
@@ -64,7 +108,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body: CreateCategoryRequest = await request.json();
-    const { name, slug, description, gender, type, sortOrder, isActive } = body;
+    const { name, slug, description, gender, type, sortOrder, isActive, imgUrl } = body;
 
     // Validation
     if (!name || !slug || !gender || !type) {
@@ -98,6 +142,7 @@ export async function POST(request: NextRequest) {
         type,
         sortOrder: sortOrder || 0,
         isActive: isActive !== undefined ? isActive : true,
+        imgUrl: imgUrl || null,
       },
     });
 

@@ -29,7 +29,29 @@ export async function GET(request: NextRequest) {
       return auth.response;
     }
 
+    const { searchParams } = new URL(request.url);
+    const role = searchParams.get("role");
+    const startDate = searchParams.get("startDate");
+    const endDate = searchParams.get("endDate");
+    
+    const where: any = {};
+    const validRoles = ["ADMIN", "USER"];
+    if (role && validRoles.includes(role)) {
+      where.role = role as any;
+    }
+
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) where.createdAt.gte = new Date(startDate);
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        where.createdAt.lte = end;
+      }
+    }
+
     const users = await prisma.user.findMany({
+      where,
       select: {
         id: true,
         email: true,

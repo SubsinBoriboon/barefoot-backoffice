@@ -8,6 +8,7 @@ export interface CreateCategoryRequest {
   type: CategoryType;
   sortOrder?: number;
   isActive?: boolean;
+  imgUrl?: string | null;
 }
 
 export interface UpdateCategoryRequest {
@@ -18,6 +19,7 @@ export interface UpdateCategoryRequest {
   type?: CategoryType;
   sortOrder?: number;
   isActive?: boolean;
+  imgUrl?: string | null;
 }
 
 export type CategoryQueryParams = {

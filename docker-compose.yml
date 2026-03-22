@@ -1,0 +1,16 @@
+services:
+  backoffice:
+    container_name: backoffice
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3000"
+    env_file:
+      - .env.production
+    restart: always
+
+networks:
+  default:
+    name: bearfoot-network
+    external: false

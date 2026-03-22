@@ -5,11 +5,13 @@
 // Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
 }
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 // Users table
@@ -96,7 +98,7 @@ model Category {
   description String?
   imgUrl      String?      @map("img_url")
   gender      Gender
-  type        CategoryType
+  type        String
   sortOrder   Int          @default(0) @map("sort_order")
   isActive    Boolean      @default(true) @map("is_active")
   createdAt   DateTime     @default(now()) @map("created_at")
@@ -121,6 +123,20 @@ enum CategoryType {
   OTHER
 }
 
+enum InsoleThickness {
+  MAXIMUM
+  MEDIUM
+  MODERATE
+}
+
+enum ProductStatus {
+  DRAFT
+  LOW_STOCK
+  PUBLISHED
+  OUT_OF_STOCK
+  OFFLINE
+}
+
 // Products table
 model Product {
   id           Int      @id @default(autoincrement())
@@ -132,11 +148,15 @@ model Product {
   isBestseller Boolean  @default(false) @map("is_bestseller")
   isNewArrival Boolean  @default(false) @map("is_new_arrival")
   isActive     Boolean  @default(true) @map("is_active")
-  viewCount    Int      @default(0) @map("view_count")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  status          ProductStatus    @default(DRAFT) @map("status")
+  insoleThickness InsoleThickness? @map("insole_thickness")
+  productTypeId   Int?             @map("product_type_id")
+  viewCount       Int              @default(0) @map("view_count")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
 
   category     Category             @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  productType  ProductType?         @relation(fields: [productTypeId], references: [id], onDelete: SetNull)
   translations ProductTranslation[]
   images       ProductImage[]
   videos       ProductVideo[]
@@ -148,6 +168,22 @@ model Product {
   favorites    Favorite[]
 
   @@map("products")
+}
+
+// Product Types table
+model ProductType {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  products Product[]
+
+  @@map("product_types")
 }
 
 // Activities table
@@ -256,6 +292,15 @@ model Order {
   customerNotes  String?     @map("customer_notes")
   guestEmail     String?     @map("guest_email")
   guestPhone     String?     @map("guest_phone")
+  freebie        String?     @map("freebie")
+  
+  // Tax Invoice Info (Captured at checkout)
+  requestTaxInvoice Boolean     @default(false) @map("request_tax_invoice")
+  taxType           String?     @map("tax_type")
+  taxName           String?     @map("tax_name")
+  taxId             String?     @map("tax_id")
+  taxEmail          String?     @map("tax_email")
+  
   createdAt      DateTime    @default(now()) @map("created_at")
   updatedAt      DateTime    @updatedAt @map("updated_at")
 
@@ -457,4 +502,35 @@ model Favorite {
 
   @@unique([userId, productId])
   @@map("favorites")
+}
+
+// Popups table for managing popup images
+model Popup {
+  id        Int       @id @default(autoincrement())
+  title     String?
+  imageUrl  String    @map("image_url")
+  linkUrl   String?   @map("link_url")
+  isActive  Boolean   @default(true) @map("is_active")
+  startDate DateTime? @map("start_date")
+  endDate   DateTime? @map("end_date")
+  sortOrder Int       @default(0) @map("sort_order")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@map("popups")
+}
+
+// Banners table for homepage slides
+model Banner {
+  id          Int      @id @default(autoincrement())
+  title       String?
+  description String?
+  imageUrl    String   @map("image_url")
+  linkUrl     String?  @map("link_url")
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("banners")
 }

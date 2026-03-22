@@ -46,4 +46,7 @@ export interface OrderQueryParams {
   status?: string;
   orderType?: string;
   userId?: string;
+  search?: string;
+  page?: string;
+  limit?: string;
 }

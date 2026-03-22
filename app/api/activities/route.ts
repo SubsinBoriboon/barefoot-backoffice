@@ -95,3 +95,34 @@ export async function POST(request: NextRequest) {
         );
     }
 }
+
+export async function GET(request: NextRequest) {
+    try {
+        const { searchParams } = new URL(request.url);
+        const search = searchParams.get('search') || '';
+        
+        const activities = await prisma.activity.findMany({
+            where: {
+                OR: [
+                    { name: { contains: search, mode: 'insensitive' } },
+                    { slug: { contains: search, mode: 'insensitive' } }
+                ]
+            },
+            orderBy: [
+                { sortOrder: 'asc' },
+                { createdAt: 'desc' }
+            ]
+        });
+
+        return NextResponse.json({
+            message: "Activities retrieved successfully",
+            data: activities
+        });
+    } catch (error) {
+        console.error("Fetch activities error:", error);
+        return NextResponse.json(
+            { error: "Internal server error" },
+            { status: 500 }
+        );
+    }
+}

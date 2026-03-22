@@ -7,6 +7,70 @@ import { isPrismaUniqueError, PrismaError } from "@/utils/error";
 import prisma from "@/app/lib/db";
 import { logAction, logErrorWithContext } from "@/app/lib/logger";
 
+// GET /api/products/:id - Get a single product
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const auth = requireAdmin(request);
+
+    if (!auth.ok) {
+      return auth.response;
+    }
+
+    const { id } = await params;
+    const productId = parseInt(id);
+
+    if (isNaN(productId)) {
+      return NextResponse.json({
+        message: "Invalid product ID",
+        error: "Product ID must be a valid number",
+        data: null,
+      }, { status: 400 });
+    }
+
+    const product = await prisma.product.findUnique({
+      where: { id: productId },
+      include: {
+        category: true,
+        translations: true,
+        images: {
+          orderBy: { sortOrder: "asc" },
+        },
+        videos: {
+          orderBy: { sortOrder: "asc" },
+        },
+        variants: {
+          where: { isActive: true },
+        },
+        activities: true,
+        productType: true,
+      },
+    });
+
+    if (!product) {
+      return NextResponse.json({
+        message: "Product not found",
+        error: "The specified product does not exist",
+        data: null,
+      }, { status: 404 });
+    }
+
+    return NextResponse.json({
+      message: "Product retrieved successfully",
+      data: product,
+    }, { status: 200 });
+  } catch (error) {
+    console.error("Error fetching product:", error);
+    return NextResponse.json({
+      message: "Internal server error",
+      error: "Failed to retrieve product",
+      data: null,
+    }, { status: 500 });
+  }
+}
+
 // PUT /api/products/:id - Update a product
 /**
  * @swagger
@@ -102,9 +166,13 @@ export async function PUT(
       isFeatured,
       isBestseller,
       isNewArrival,
-
       isActive,
+      status,
       activityIds,
+      insoleThickness,
+      productTypeId,
+      variants,
+      images,
     } = body;
 
     // Check if product exists
@@ -140,8 +208,11 @@ export async function PUT(
 
     // If slug is being changed, check if new slug already exists
     if (slug && slug !== existingProduct.slug) {
-      const slugExists = await prisma.product.findUnique({
-        where: { slug },
+      const slugExists = await prisma.product.findFirst({
+        where: { 
+          slug,
+          NOT: { id: productId }
+        },
       });
 
       if (slugExists) {
@@ -156,8 +227,11 @@ export async function PUT(
 
     // If SKU is being changed, check if new SKU already exists
     if (sku && sku !== existingProduct.sku) {
-      const skuExists = await prisma.product.findUnique({
-        where: { sku },
+      const skuExists = await prisma.product.findFirst({
+        where: { 
+          sku,
+          NOT: { id: productId }
+        },
       });
 
       if (skuExists) {
@@ -180,12 +254,48 @@ export async function PUT(
       ...(isBestseller !== undefined && { isBestseller }),
       ...(isNewArrival !== undefined && { isNewArrival }),
       ...(isActive !== undefined && { isActive }),
-      ...(activityIds && {
+      ...(status && { status }),
+      ...(activityIds !== undefined && {
         activities: {
-          set: activityIds.map((id) => ({ id })),
+          set: activityIds.map((id: number) => ({ id })),
         },
       }),
+      ...(insoleThickness && { insoleThickness }),
+      ...(productTypeId !== undefined && { productTypeId: productTypeId || null }),
     };
+
+    // Update Variants if provided
+    if (variants && variants.length > 0) {
+      await prisma.productVariant.deleteMany({
+        where: { productId },
+      });
+
+      updateData.variants = {
+        create: variants.map((v: any) => ({
+          color: v.color,
+          size: v.size,
+          variantSku: v.variantSku || `${sku}-${v.color}-${v.size}`,
+          stockQuantity: v.stockQuantity,
+          isActive: v.isActive !== undefined ? v.isActive : true,
+        })),
+      };
+    }
+
+    // Update Images if provided
+    if (images && images.length > 0) {
+      await prisma.productImage.deleteMany({
+        where: { productId },
+      });
+
+      updateData.images = {
+        create: images.map((img: any) => ({
+          imageUrl: img.imageUrl,
+          color: img.color,
+          sortOrder: img.sortOrder || 0,
+          imageType: img.imageType || "GALLERY",
+        })),
+      };
+    }
 
     // Update translations if provided
     if (translations && translations.length > 0) {
@@ -207,15 +317,10 @@ export async function PUT(
 
       // Validate each translation has required fields
       for (const translation of translations) {
-        if (
-          !translation.name ||
-          !translation.descriptionFeel ||
-          !translation.descriptionSpecs ||
-          !translation.descriptionBenefits
-        ) {
+        if (!translation.name) {
           const response: ApiResponse<null> = {
             message: "Validation error",
-            error: `Translation for locale '${translation.locale}' is missing required fields`,
+            error: `Translation for locale '${translation.locale}' is missing required field: name`,
             data: null,
           };
           return NextResponse.json(response, { status: 400 });
@@ -235,6 +340,7 @@ export async function PUT(
           descriptionFeel: t.descriptionFeel,
           descriptionSpecs: t.descriptionSpecs,
           descriptionBenefits: t.descriptionBenefits,
+          descriptionCare: t.descriptionCare,
         })),
       };
     }
@@ -245,6 +351,8 @@ export async function PUT(
       include: {
         category: true,
         translations: true,
+        productType: true,
+        activities: true,
         images: {
           orderBy: { sortOrder: "asc" },
         },

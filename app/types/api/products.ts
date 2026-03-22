@@ -11,6 +11,7 @@ export interface ProductTranslation {
   descriptionFeel: string;
   descriptionSpecs: string;
   descriptionBenefits: string;
+  descriptionCare?: string;
 }
 
 export interface CreateProductRequest {
@@ -23,12 +24,24 @@ export interface CreateProductRequest {
   isBestseller?: boolean;
   isNewArrival?: boolean;
   isActive?: boolean;
+  status?: 'DRAFT' | 'PUBLISHED' | 'OFFLINE';
   activityIds?: number[];
+  insoleThickness?: 'MAXIMUM' | 'MEDIUM' | 'MODERATE';
+  productTypeId?: number | null;
+  variants?: CreateProductVariantRequest[];
+  images?: { imageUrl: string; color?: string; sortOrder?: number; imageType?: string }[];
+}
+
+export interface ProductImage {
+  imageUrl: string;
+  color?: string;
+  sortOrder?: number;
+  imageType?: string;
 }
 
 export interface UpdateProductRequest {
   categoryId?: number;
-  translations?: ProductTranslation[]; // สามารถอัปเดต translations ได้
+  translations?: ProductTranslation[];
   slug?: string;
   sku?: string;
   basePrice?: number;
@@ -36,7 +49,12 @@ export interface UpdateProductRequest {
   isBestseller?: boolean;
   isNewArrival?: boolean;
   isActive?: boolean;
+  status?: 'DRAFT' | 'PUBLISHED' | 'OFFLINE';
   activityIds?: number[];
+  insoleThickness?: 'MAXIMUM' | 'MEDIUM' | 'MODERATE' | null;
+  productTypeId?: number | null;
+  variants?: CreateProductVariantRequest[];
+  images?: { imageUrl: string; color?: string; sortOrder?: number; imageType?: string }[];
 }
 
 export interface ProductQueryParams {

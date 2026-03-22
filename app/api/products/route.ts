@@ -5,10 +5,244 @@ import prisma from "@/app/lib/db";
 
 import {
   CreateProductRequest,
+  ProductQueryParams,
+  PaginatedResponse,
 } from "@/app/types/api/products";
 import { ApiResponse } from "@/app/types/api/response";
 import { isPrismaUniqueError, PrismaError } from "@/utils/error";
 import { logAction, logErrorWithContext } from "@/app/lib/logger";
+
+// GET /api/products
+/**
+ * @swagger
+ * /api/products:
+ *   get:
+ *     tags:
+ *       - Products
+ *     description: Get list of products with filtering and pagination (Admin only)
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: categoryId
+ *         schema:
+ *           type: integer
+ *       - in: query
+ *         name: isActive
+ *         schema:
+ *           type: boolean
+ *       - in: query
+ *         name: isFeatured
+ *         schema:
+ *           type: boolean
+ *       - in: query
+ *         name: isBestseller
+ *         schema:
+ *           type: boolean
+ *       - in: query
+ *         name: isNewArrival
+ *         schema:
+ *           type: boolean
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: locale
+ *         schema:
+ *           type: string
+ *           default: en
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *     responses:
+ *       200:
+ *         description: List of products with pagination
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+// GET /api/products
+export async function GET(request: NextRequest) {
+  let auth;
+  try {
+    auth = requireAdmin(request);
+
+    if (!auth.ok) {
+      return auth.response;
+    }
+
+    const { searchParams } = new URL(request.url);
+    const status = searchParams.get("status"); // all, lowStock, outOfStock, published, offline
+    const search = searchParams.get("search");
+    const startDate = searchParams.get("startDate");
+    const endDate = searchParams.get("endDate");
+    const locale = searchParams.get("locale") || "en";
+    const page = Math.max(1, parseInt(searchParams.get("page") || "1"));
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "10")));
+    
+    const targetLocale = locale;
+
+    // Build base where clause
+    const where: Prisma.ProductWhereInput = {};
+
+    // Filter by Status directly in DB
+    if (status === 'published') {
+      where.status = 'PUBLISHED';
+    } else if (status === 'offline') {
+      where.status = 'OFFLINE';
+    } else if (status === 'draft') {
+      where.status = 'DRAFT';
+    }
+
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) where.createdAt.gte = new Date(startDate);
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        where.createdAt.lte = end;
+      }
+    }
+
+    // Search in translations
+    if (search) {
+      where.translations = {
+        some: {
+          OR: [
+            { name: { contains: search, mode: "insensitive" } },
+            { descriptionFeel: { contains: search, mode: "insensitive" } },
+            { descriptionSpecs: { contains: search, mode: "insensitive" } },
+          ],
+        },
+      };
+    }
+
+    // Special handling for Stock-based filters (Low Stock, Out of Stock)
+    // We need to fetch more items to filter them in memory effectively if we can't do it in DB easily
+    // For now, let's fetch matching active/search products and then filter by stock
+    // Note: Pagination with memory filtering is tricky. 
+    // Ideally, we should use Database Raw Query or Aggregate for this.
+    // For simplicity in this iteration: 
+    // 1. If filtering by stock, we might need to fetch all matching products (limitless) then filter & paginate manually.
+    // WARNING: This is not performant for huge datasets, but okay for typical backoffice < few thousand products.
+    
+    const needsStockFiltering = status === 'lowStock' || status === 'outOfStock';
+    
+    // Get all products matching basic criteria
+    const products = await prisma.product.findMany({
+      where,
+      include: {
+        category: true,
+        translations: {
+          where: { locale: targetLocale },
+        },
+        images: {
+          orderBy: { sortOrder: "asc" },
+          take: 1,
+        },
+        variants: {
+          where: { isActive: true },
+        },
+        _count: {
+          select: {
+            variants: true,
+            reviews: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+    // Calculate stock and determine status
+    let processedProducts = products.map((product) => {
+      const totalStock = product.variants.reduce(
+        (sum, variant) => sum + variant.stockQuantity,
+        0
+      );
+      
+      let computedStatus = 'published';
+      if (product.status === 'DRAFT') computedStatus = 'draft';
+      else if (product.status === 'OFFLINE') computedStatus = 'offline';
+      else if (totalStock === 0) computedStatus = 'outOfStock';
+      else if (totalStock < 5) computedStatus = 'lowStock';
+      
+      return {
+        ...product,
+        totalStock,
+        computedStatus,
+      };
+    });
+
+    // Apply Stock Filters in Memory
+    if (status && status !== 'all') {
+      processedProducts = processedProducts.filter(p => {
+        if (status === 'published') return p.computedStatus === 'published' || p.computedStatus === 'lowStock';
+        if (status === 'offline') return p.computedStatus === 'offline';
+        if (status === 'draft') return p.computedStatus === 'draft';
+        if (status === 'lowStock') return p.computedStatus === 'lowStock';
+        if (status === 'outOfStock') return p.computedStatus === 'outOfStock';
+        return true;
+      });
+      
+      // Removed redundant re-mapping logic that caused type error. 
+      // We already calculated computedStatus in the first map.
+      // Prior logic was double-mapping and introduced 'derivedStatus' causing conflict.
+    }
+
+    const totalCount = processedProducts.length;
+    const totalPages = Math.ceil(totalCount / limit);
+    const paginatedProducts = processedProducts.slice((page - 1) * limit, page * limit);
+
+    // Log admin action
+    logAction("PRODUCT", "Listed products", request, {
+      ProductCount: paginatedProducts.length,
+      Page: page,
+      Limit: limit,
+      Status: status,
+      userId: auth.user.id,
+      userEmail: auth.user.email,
+      userRole: auth.user.role,
+    });
+
+    const response: ApiResponse<PaginatedResponse<typeof paginatedProducts[0]>> = {
+      message: "Products retrieved successfully",
+      data: {
+        items: paginatedProducts,
+        pagination: {
+          total: totalCount,
+          page,
+          limit,
+          totalPages,
+        },
+      },
+    };
+
+    return NextResponse.json(response, { status: 200 });
+  } catch (error) {
+    logErrorWithContext("PRODUCT", error, request, {
+      Operation: "List",
+      userId: auth?.ok ? auth.user.id : undefined,
+      userEmail: auth?.ok ? auth.user.email : undefined,
+    });
+    const response: ApiResponse<null> = {
+      message: "Internal server error",
+      error: "Failed to retrieve products",
+      data: null,
+    };
+    return NextResponse.json(response, { status: 500 });
+  }
+}
 
 // POST /api/products
 /**
@@ -92,7 +326,12 @@ export async function POST(request: NextRequest) {
       isBestseller,
       isNewArrival,
       isActive,
+      status,
       activityIds,
+      insoleThickness,
+      productTypeId,
+      variants,
+      images,
     } = body;
 
     // Validation
@@ -130,15 +369,10 @@ export async function POST(request: NextRequest) {
 
     // Validate each translation has required fields
     for (const translation of translations) {
-      if (
-        !translation.name ||
-        !translation.descriptionFeel ||
-        !translation.descriptionSpecs ||
-        !translation.descriptionBenefits
-      ) {
+      if (!translation.name) {
         const response: ApiResponse<null> = {
           message: "Validation error",
-          error: `Translation for locale '${translation.locale}' is missing required fields`,
+          error: `Translation for locale '${translation.locale}' is missing required field: name`,
           data: null,
         };
         return NextResponse.json(response, { status: 400 });
@@ -187,7 +421,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(response, { status: 400 });
     }
 
-    // Create product with translations
+    // Create product with translations and variants
     const product = await prisma.product.create({
       data: {
         categoryId,
@@ -197,23 +431,47 @@ export async function POST(request: NextRequest) {
         isFeatured: isFeatured || false,
         isBestseller: isBestseller || false,
         isNewArrival: isNewArrival || false,
-        isActive: isActive !== undefined ? isActive : true,
+        isActive: isActive !== undefined ? isActive : (status === 'PUBLISHED'),
+        status: status || 'DRAFT',
+        insoleThickness: insoleThickness || null,
+        productTypeId: productTypeId || null,
         translations: {
-          create: translations.map((t) => ({
+          create: translations.map((t: any) => ({
             locale: t.locale,
             name: t.name,
             descriptionFeel: t.descriptionFeel,
             descriptionSpecs: t.descriptionSpecs,
             descriptionBenefits: t.descriptionBenefits,
+            descriptionCare: t.descriptionCare || null,
           })),
         },
         activities: activityIds && activityIds.length > 0 ? {
-          connect: activityIds.map((id) => ({ id })),
+          connect: activityIds.map((id: number) => ({ id })),
+        } : undefined,
+        variants: variants && variants.length > 0 ? {
+          create: variants.map((v) => ({
+            color: v.color,
+            size: v.size,
+            variantSku: v.variantSku || `${sku}-${v.color}-${v.size}`,
+            stockQuantity: v.stockQuantity || 0,
+            priceAdjustment: v.priceAdjustment || 0,
+            isActive: v.isActive !== undefined ? v.isActive : true,
+          })),
+        } : undefined,
+        images: images && images.length > 0 ? {
+          create: images.map((img, index) => ({
+            imageUrl: img.imageUrl,
+            imageType: img.imageType || 'GALLERY',
+            color: img.color || null,
+            sortOrder: img.sortOrder !== undefined ? img.sortOrder : index,
+          }))
         } : undefined,
       },
       include: {
         category: true,
         translations: true,
+        variants: true,
+        images: true,
       },
     });
 
