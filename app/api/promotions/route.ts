@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Prisma, DiscountType } from "@prisma/client";
+import { Prisma, DiscountType, PromotionType } from "@prisma/client";
 import { requireAdmin } from "@/app/middleware/auth";
 import { ApiResponse } from "@/app/types/api/response";
 import { PaginatedResponse } from "@/app/types/api/products";
@@ -13,9 +13,15 @@ interface PromotionQueryParams {
   limit?: string;
 }
 
+interface PromotionProductInput {
+  productId: number;
+  minQuantity: number;
+}
+
 interface CreatePromotionRequest {
   code: string;
   name: string;
+  promotionType?: PromotionType;
   discountType: DiscountType;
   discountValue: number;
   minPurchaseAmount?: number;
@@ -23,6 +29,7 @@ interface CreatePromotionRequest {
   validFrom: string;
   validUntil: string;
   isActive?: boolean;
+  promotionProducts?: PromotionProductInput[];
 }
 
 // GET /api/promotions - Get all promotions (Admin only)
@@ -221,6 +228,7 @@ export async function POST(request: NextRequest) {
     const {
       code,
       name,
+      promotionType = PromotionType.ORDER,
       discountType,
       discountValue,
       minPurchaseAmount = 0,
@@ -228,6 +236,7 @@ export async function POST(request: NextRequest) {
       validFrom,
       validUntil,
       isActive = true,
+      promotionProducts = [],
     } = body;
 
     // Validation
@@ -258,6 +267,7 @@ export async function POST(request: NextRequest) {
       data: {
         code,
         name,
+        promotionType,
         discountType,
         discountValue,
         minPurchaseAmount,
@@ -265,6 +275,25 @@ export async function POST(request: NextRequest) {
         validFrom: new Date(validFrom),
         validUntil: new Date(validUntil),
         isActive,
+        ...(promotionType === PromotionType.PRODUCT && promotionProducts.length > 0
+          ? {
+              promotionProducts: {
+                create: promotionProducts.map((pp) => ({
+                  productId: pp.productId,
+                  minQuantity: pp.minQuantity || 1,
+                })),
+              },
+            }
+          : {}),
+      },
+      include: {
+        promotionProducts: {
+          include: {
+            product: {
+              include: { translations: { where: { locale: "th" }, take: 1 } },
+            },
+          },
+        },
       },
     });
 

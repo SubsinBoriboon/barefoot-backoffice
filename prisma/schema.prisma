@@ -161,13 +161,32 @@ model Product {
   images       ProductImage[]
   videos       ProductVideo[]
   variants     ProductVariant[]
-  cartItems    CartItem[]
-  orderItems   OrderItem[]
-  activities   Activity[]
-  reviews      Review[]
-  favorites    Favorite[]
+  cartItems         CartItem[]
+  orderItems        OrderItem[]
+  activities        Activity[]
+  reviews           Review[]
+  favorites         Favorite[]
+  promotionProducts PromotionProduct[]
+  productPromotion  ProductPromotion?
 
   @@map("products")
+}
+
+// Product-level price promotion (direct sale price, no code required)
+model ProductPromotion {
+  id            Int          @id @default(autoincrement())
+  productId     Int          @unique @map("product_id")
+  discountType  DiscountType @map("discount_type")
+  discountValue Decimal      @map("discount_value")
+  validFrom     DateTime     @map("valid_from")
+  validUntil    DateTime     @map("valid_until")
+  isActive      Boolean      @default(true) @map("is_active")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_promotions")
 }
 
 // Product Types table
@@ -394,23 +413,44 @@ model ShippingInfo {
 
 // Promotions table
 model Promotion {
-  id                Int          @id @default(autoincrement())
-  code              String       @unique
+  id                Int           @id @default(autoincrement())
+  code              String        @unique
   name              String
-  discountType      DiscountType @map("discount_type")
-  discountValue     Decimal      @map("discount_value")
-  minPurchaseAmount Decimal      @default(0) @map("min_purchase_amount")
-  usageLimit        Int?         @map("usage_limit")
-  usedCount         Int          @default(0) @map("used_count")
-  validFrom         DateTime     @map("valid_from")
-  validUntil        DateTime     @map("valid_until")
-  isActive          Boolean      @default(true) @map("is_active")
-  createdAt         DateTime     @default(now()) @map("created_at")
-  updatedAt         DateTime     @updatedAt @map("updated_at")
+  promotionType     PromotionType @default(ORDER) @map("promotion_type")
+  discountType      DiscountType  @map("discount_type")
+  discountValue     Decimal       @map("discount_value")
+  minPurchaseAmount Decimal       @default(0) @map("min_purchase_amount")
+  usageLimit        Int?          @map("usage_limit")
+  usedCount         Int           @default(0) @map("used_count")
+  validFrom         DateTime      @map("valid_from")
+  validUntil        DateTime      @map("valid_until")
+  isActive          Boolean       @default(true) @map("is_active")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
 
-  orders Order[]
+  orders            Order[]
+  promotionProducts PromotionProduct[]
 
   @@map("promotions")
+}
+
+// Promotion Products (conditions for PRODUCT-type promotions)
+model PromotionProduct {
+  id          Int @id @default(autoincrement())
+  promotionId Int @map("promotion_id")
+  productId   Int @map("product_id")
+  minQuantity Int @default(1) @map("min_quantity")
+
+  promotion Promotion @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([promotionId, productId])
+  @@map("promotion_products")
+}
+
+enum PromotionType {
+  ORDER
+  PRODUCT
 }
 
 enum DiscountType {
