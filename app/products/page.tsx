@@ -59,6 +59,8 @@ export default function ProductsPage() {
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isDownloading, setIsDownloading] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
 
@@ -162,6 +164,42 @@ export default function ProductsPage() {
       hour: '2-digit',
       minute: '2-digit',
     });
+  };
+
+  const handleDelete = async (id: number, name: string) => {
+    if (!confirm(`ยืนยันการลบสินค้า "${name}" ?`)) return;
+    setDeletingId(id);
+    try {
+      const res = await fetch(withBasePath(`/api/products/${id}`), {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error('ลบสินค้าไม่สำเร็จ');
+      fetchProducts(pagination.page, searchQuery, pagination.limit, startDate, endDate);
+    } catch (err) {
+      alert('เกิดข้อผิดพลาดในการลบสินค้า');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (!confirm(`ยืนยันการลบสินค้าที่เลือก ${selectedProducts.length} รายการ?`)) return;
+    setIsBulkDeleting(true);
+    try {
+      for (const id of selectedProducts) {
+        await fetch(withBasePath(`/api/products/${id}`), {
+          method: 'DELETE',
+          credentials: 'include',
+        });
+      }
+      setSelectedProducts([]);
+      fetchProducts(pagination.page, searchQuery, pagination.limit, startDate, endDate);
+    } catch (err) {
+      alert('เกิดข้อผิดพลาดในการลบสินค้า');
+    } finally {
+      setIsBulkDeleting(false);
+    }
   };
 
   // Download products as CSV
@@ -335,6 +373,43 @@ export default function ProductsPage() {
             ฉบับร่าง
           </button>
         </div>
+
+        {/* Bulk Action Bar */}
+        {selectedProducts.length > 0 && (
+          <div className="flex items-center gap-3 px-4 py-2.5 bg-red-50 border border-red-200 rounded-lg">
+            <span className="text-sm font-medium text-red-700">เลือกแล้ว {selectedProducts.length} รายการ</span>
+            <button
+              type="button"
+              onClick={handleBulkDelete}
+              disabled={isBulkDeleting}
+              className="px-4 py-1.5 bg-red-500 text-white text-sm font-medium rounded-lg hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            >
+              {isBulkDeleting ? (
+                <>
+                  <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  </svg>
+                  <span>กำลังลบ...</span>
+                </>
+              ) : (
+                <>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                  </svg>
+                  <span>ลบที่เลือก</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedProducts([])}
+              className="text-sm text-red-600 hover:underline"
+            >
+              ยกเลิก
+            </button>
+          </div>
+        )}
 
         {/* Search and Filter Bar */}
         <div className="bg-white rounded-lg shadow p-4 border border-gray-200">
@@ -531,6 +606,25 @@ export default function ProductsPage() {
                                   <path d="m3.3 7 8.7 5 8.7-5" />
                                   <path d="M12 22v-9.75" />
                                 </svg>
+                              </button>
+                              <button
+                                onClick={() => handleDelete(product.id, getProductName(product))}
+                                disabled={deletingId === product.id}
+                                className="text-gray-400 hover:text-red-500 transition-colors disabled:opacity-50"
+                                title="ลบสินค้า"
+                              >
+                                {deletingId === product.id ? (
+                                  <svg className="animate-spin h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none">
+                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                                  </svg>
+                                ) : (
+                                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M3 6h18" />
+                                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                                  </svg>
+                                )}
                               </button>
                             </div>
                           </td>
