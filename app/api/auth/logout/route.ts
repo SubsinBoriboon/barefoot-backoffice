@@ -10,7 +10,7 @@ export async function POST() {
   // Clear the token cookie
   response.cookies.set("token", "", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: process.env.NODE_ENV === "production" && process.env.ALLOW_INSECURE_COOKIES !== "true",
     sameSite: "lax",
     maxAge: 0,
     path: "/",
