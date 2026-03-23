@@ -28,11 +28,6 @@ interface Activity {
   name: string;
 }
 
-interface ProductType {
-  id: number;
-  name: string;
-}
-
 interface VariantSize {
   id: string;
   size: string;
@@ -66,7 +61,6 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
   // Master data
   const [categories, setCategories] = useState<Category[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
-  const [productTypes, setProductTypes] = useState<ProductType[]>([]);
   const [activityDropdownOpen, setActivityDropdownOpen] = useState(false);
 
   // Form State
@@ -80,7 +74,6 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
 
     categoryId: '',
     activityIds: [] as number[],
-    productTypeId: '' as string | number,
     insoleThickness: 'MEDIUM',
     status: 'DRAFT',
 
@@ -111,10 +104,9 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [catRes, actRes, ptRes] = await Promise.all([
+        const [catRes, actRes] = await Promise.all([
           fetch(withBasePath('/api/categories'), { credentials: 'include' }),
           fetch(withBasePath('/api/activities'), { credentials: 'include' }),
-          fetch(withBasePath('/api/product-types'), { credentials: 'include' }),
         ]);
 
         if (catRes.ok) {
@@ -125,11 +117,6 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
         if (actRes.ok) {
           const data = await actRes.json();
           setActivities(data.data || []);
-        }
-
-        if (ptRes.ok) {
-          const data = await ptRes.json();
-          setProductTypes(data.data || []);
         }
       } catch (err) {
         console.error('Error fetching master data:', err);
@@ -188,7 +175,6 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
       descriptionCare: thRes.descriptionCare || '',
       categoryId: product.categoryId?.toString() || '',
       activityIds: product.activities?.map((a: any) => a.id) || [],
-      productTypeId: product.productTypeId?.toString() || '',
       insoleThickness: product.insoleThickness || 'MEDIUM',
       status: product.status || 'DRAFT',
       basePrice: product.basePrice?.toString() || '',
@@ -368,7 +354,6 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
       const payload = {
         categoryId: Number(formData.categoryId),
         activityIds: formData.activityIds,
-        productTypeId: formData.productTypeId ? Number(formData.productTypeId) : null,
         slug: formData.name.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '') || 'product-' + Date.now(),
         sku: colorGroups[0]?.sizes[0]?.sku || 'SKU-' + Date.now(),
         basePrice: Number(formData.basePrice) || 0,
@@ -423,7 +408,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
         <div className="max-w-[1500px] mx-auto flex flex-col gap-[24px]">
 
           <div className="flex items-center justify-between">
-            <h1 className="text-[28px] font-bold text-[#1a1c21]">{title}</h1>
+            <h3 className="text-[28px] font-bold text-[#1a1c21]">{title}</h3>
           </div>
 
           <div className="w-full flex flex-col lg:flex-row gap-[24px]">
@@ -678,7 +663,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                   )}
                 </div>
               </div>
-              
+
               {/* ACCORDION Section */}
               <div className="bg-white border border-[#e0e2e7] rounded-[8px] overflow-hidden">
                 <div className="px-[24px] py-[20px]">
@@ -689,7 +674,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                   {/* ตารางเทียบขนาด */}
                   <div className="flex flex-col gap-3">
                     <h3 className="text-[15px] font-bold text-[#1a1c21]">ตารางเทียบขนาด</h3>
-                    
+
                     <div className="flex flex-col gap-1.5">
                       <label className="text-[14px] text-[#344054]">รูปภาพ</label>
                       <input
@@ -704,7 +689,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                         }}
                       />
                     </div>
-                    
+
                     <div className="flex flex-col gap-1.5">
                       <label className="text-[14px] text-[#344054]">คำบรรยาย</label>
                       <textarea
@@ -828,28 +813,6 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
 
                     <div className="flex flex-col gap-1.5">
                       <label className="text-[14px] font-semibold text-[#344054] flex items-center gap-1.5">
-                        <FoldersIcon size={14} className="text-[#344054]" />
-                        ประเภทสินค้า
-                      </label>
-                      <div className="relative">
-                        <select
-                          name="productTypeId"
-                          value={formData.productTypeId}
-                          onChange={handleInputChange}
-                          disabled={isView}
-                          className="w-full h-[40px] pl-3 pr-10 border border-[#d0d5dd] rounded-lg appearance-none bg-white focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb] text-sm font-medium text-[#1a1c21] transition-all"
-                        >
-                          <option value="">ไม่ระบุ</option>
-                          {productTypes.map(pt => (
-                            <option key={pt.id} value={pt.id}>{pt.name}</option>
-                          ))}
-                        </select>
-                        <ChevronDownIcon className="absolute right-3 top-3 w-4 h-4 text-[#667085] pointer-events-none" />
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-[14px] font-semibold text-[#344054] flex items-center gap-1.5">
                         <FootprintsIcon size={14} className="text-[#344054]" />
                         พื้นรองเท้า
                       </label>
@@ -925,13 +888,13 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                             value={formData.status}
                             onChange={handleInputChange}
                             disabled={isView}
-                            className={`w-full h-[40px] pl-3 pr-10 border rounded-lg appearance-none bg-white focus:outline-none focus:ring-4 transition-all text-sm font-bold
-                              ${formData.status === 'PUBLISHED' ? 'border-green-200 text-green-700 focus:ring-green-400/20 focus:border-green-400' : 'border-[#d0d5dd] text-gray-700 focus:ring-yellow-400/20 focus:border-yellow-400'}`}
+                            className={`w-full h-[40px] pl-3 pr-10 border rounded-lg appearance-none focus:outline-none focus:ring-4 transition-all text-sm font-bold
+                              ${formData.status === 'PUBLISHED' ? 'bg-green-50 border-green-300 text-green-700 focus:ring-green-400/20 focus:border-green-500' : 
+                                formData.status === 'OFFLINE' ? 'bg-red-50 border-red-300 text-red-700 focus:ring-red-400/20 focus:border-red-500' : 
+                                'bg-gray-50 border-gray-300 text-gray-600 focus:ring-gray-400/20 focus:border-gray-500'}`}
                           >
                             <option value="DRAFT">ฉบับร่าง (Draft)</option>
-                            <option value="LOW_STOCK">สต็อกใกล้หมด (Low Stock)</option>
                             <option value="PUBLISHED">เผยแพร่แล้ว (Published)</option>
-                            <option value="OUT_OF_STOCK">สินค้าหมด (Out of Stock)</option>
                             <option value="OFFLINE">สินค้าออฟไลน์ (Offline)</option>
                           </select>
                           <ChevronDownIcon className="absolute right-3 top-3 w-4 h-4 text-[#667085] pointer-events-none" />
