@@ -352,19 +352,21 @@ model PromotionProduct {
 }
 
 model PaymentTransaction {
-  id             Int           @id @default(autoincrement())
-  orderId        Int           @map("order_id")
-  transactionId  String        @unique @map("transaction_id")
-  paymentMethod  PaymentMethod @map("payment_method")
-  cardBrand      String?       @map("card_brand")
-  cardLast4      String?       @map("card_last4")
-  amount         Decimal
-  currency       String        @default("USD")
-  status         PaymentStatus
-  stripeResponse String?       @map("stripe_response")
-  paidAt         DateTime?     @map("paid_at")
-  createdAt      DateTime      @default(now()) @map("created_at")
-  order          Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  id              Int           @id @default(autoincrement())
+  orderId         Int           @map("order_id")
+  transactionId   String        @unique @map("transaction_id")
+  paymentIntentId String?       @map("payment_intent_id")
+  paymentMethod   PaymentMethod @map("payment_method")
+  cardBrand       String?       @map("card_brand")
+  cardLast4       String?       @map("card_last4")
+  receiptUrl      String?       @map("receipt_url")
+  amount          Decimal
+  currency        String        @default("USD")
+  status          PaymentStatus
+  stripeResponse  String?       @map("stripe_response")
+  paidAt          DateTime?     @map("paid_at")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  order           Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@map("payment_transactions")
 }

@@ -64,8 +64,12 @@ interface Order {
   shippingInfo: ShippingInfo | null;
   paymentTransactions: {
     paymentMethod: string;
+    paymentIntentId: string | null;
     cardBrand: string | null;
     cardLast4: string | null;
+    receiptUrl: string | null;
+    status: string;
+    paidAt: string | null;
   }[];
   freebie?: string | null;
 }
@@ -404,19 +408,40 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
               <div className="space-y-4">
                 <h4 className="text-[20px] font-medium text-black">การชำระเงิน</h4>
-                <div className="flex items-center gap-3">
-                  <p className="text-[14px] text-[#667085]">
-                    {order.paymentTransactions[0]?.cardBrand || order.paymentTransactions[0]?.paymentMethod} 
-                    {order.paymentTransactions[0]?.cardLast4 ? ` **${order.paymentTransactions[0].cardLast4}` : ''}
-                  </p>
-                  {order.paymentTransactions[0]?.cardBrand?.toLowerCase().includes('visa') && (
-                    <div className="w-[34px] h-[24px] border border-[#f2f4f7] rounded flex items-center justify-center p-1 bg-white">
-                      <svg viewBox="0 0 24 15" className="w-full h-auto">
-                        <path fill="#1A1F71" d="M9.5 13.5l1.2-7.5h2.1l-1.2 7.5h-2.1zM18.8 6.1c-.5-.2-1.2-.4-2.1-.4-2.2 0-3.7 1.2-3.8 2.8 0 1.2 1.1 1.9 2 2.3.9.4 1.2.7 1.2 1.1 0 .6-.7.9-1.4.9-.9 0-1.4-.1-2.2-.5l-.3-.1-.3 1.9c.5.2 1.5.4 2.5.4 2.3 0 3.8-1.1 3.8-2.9 0-1-.6-1.7-1.9-2.3-.8-.4-1.3-.7-1.3-1.1 0-.4.4-.8 1.2-.8.7 0 1.2.1 1.7.4l.2.1.3-1.8zM23.1 6h-1.6c-.5 0-.9.3-1.1.7L17.3 13.5h2.2l.4-1.2h2.7l.3 1.2H25l-1.9-7.5zm-2.5 4.5l.8-2.3.5 2.3h-1.3zM7.1 6H5.4L3.6 11.2 1.8 6H0l3.1 7.5h2.2L7.1 6z" />
-                      </svg>
+                {(() => {
+                  const txn = order.paymentTransactions[0];
+                  if (!txn) return <p className="text-[14px] text-[#667085]">-</p>;
+                  const methodLabel = txn.paymentMethod === 'E_WALLET' ? 'PromptPay' : txn.paymentMethod === 'CREDIT_CARD' ? 'บัตรเครดิต/เดบิต' : txn.paymentMethod;
+                  return (
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-3">
+                        <p className="text-[14px] text-[#667085]">
+                          {txn.cardBrand ? txn.cardBrand.toUpperCase() : methodLabel}
+                          {txn.cardLast4 ? ` ••••${txn.cardLast4}` : ''}
+                        </p>
+                        <span className={`text-[12px] px-2 py-0.5 rounded-full font-medium ${txn.status === 'COMPLETED' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                          {txn.status === 'COMPLETED' ? 'ชำระแล้ว' : 'รอชำระ'}
+                        </span>
+                      </div>
+                      {txn.paidAt && (
+                        <p className="text-[12px] text-[#a3a3a3]">ชำระเมื่อ {formatDate(txn.paidAt)}</p>
+                      )}
+                      {txn.paymentIntentId && (
+                        <p className="text-[12px] text-[#a3a3a3] font-mono break-all">ID: {txn.paymentIntentId}</p>
+                      )}
+                      {txn.receiptUrl && (
+                        <a
+                          href={txn.receiptUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[13px] text-[#ffc627] hover:underline font-medium"
+                        >
+                          ดูใบเสร็จ Stripe →
+                        </a>
+                      )}
                     </div>
-                  )}
-                </div>
+                  );
+                })()}
               </div>
 
               <div className="space-y-4">
