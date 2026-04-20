@@ -79,9 +79,9 @@ COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.prisma ./node_modul
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 
 # Health check: verify the app responds within 30s startup window
-# Requires a /api/health endpoint that returns HTTP 200
+# Requires a /backoffice/api/health endpoint that returns HTTP 200
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-  CMD wget -qO- http://localhost:3000/api/health || exit 1
+  CMD wget -qO- http://localhost:3000/backoffice/api/health || exit 1
 
 # Drop root privileges — run as unprivileged user for security
 USER nextjs
