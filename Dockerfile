@@ -1,70 +1,98 @@
-# Install dependencies only when needed
+# ==============================================================================
+# STAGE 1: Dependencies
+# Purpose: Resolve and install Node.js modules required for the application.
+# ==============================================================================
 FROM node:20-alpine AS deps
-# Check https://github.com/nodejs/docker-node/tree/b4117f9333da4138b03a546ec926ef50a31506c3#nodealpine to understand why libc6-compat might be needed.
+
+# Install libc6-compat to support native C++ modules (e.g., sharp, node-gyp)
 RUN apk add --no-cache libc6-compat
+
 WORKDIR /app
 
-# Install dependencies based on the preferred package manager
-COPY package.json yarn.lock* package-lock.json* pnpm-lock.yaml* ./
-RUN \
-  if [ -f package-lock.json ]; then npm ci; \
-  elif [ -f yarn.lock ]; then yarn --frozen-lockfile; \
-  elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && pnpm i --frozen-lockfile; \
-  else echo "Lockfile not found." && exit 1; \
-  fi
+# Copy dependency definitions separately to leverage Docker layer caching
+COPY package.json package-lock.json* ./
 
-# Rebuild the source code only when needed
+# Perform a clean install to strictly resolve exact dependency versions
+RUN npm ci
+
+# ==============================================================================
+# STAGE 2: Builder
+# Purpose: Compile the Next.js application and generate standalone output.
+# ==============================================================================
 FROM node:20-alpine AS builder
 WORKDIR /app
+
+# Inherit dependencies from the previous stage
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Generate Prisma Client
+# Opt-out of Next.js telemetry data collection during the build process
+ENV NEXT_TELEMETRY_DISABLED=1
+
+# Provide environment variables required at build time via ARG
+# (ARG values are NOT baked into the final image, unlike ENV)
+ARG R2_ENDPOINT=https://example.com
+ARG R2_ACCESS_KEY_ID=dummy
+ARG R2_SECRET_ACCESS_KEY=dummy
+ARG R2_BUCKET_NAME=dummy
+ARG R2_PUBLIC_URL=https://example.com
+ARG DATABASE_URL=postgresql://dummy:dummy@localhost:5432/dummy
+
+# Generate Prisma Client based on the schema before building
 RUN npx prisma generate
 
-# Next.js collects completely anonymous telemetry data about general usage.
-# Learn more here: https://nextjs.org/telemetry
-# Uncomment the following line in case you want to disable telemetry during the build.
-# ENV NEXT_TELEMETRY_DISABLED 1
-
-# Provide dummy environment variables for build time validation
-ENV R2_ENDPOINT=https://example.com
-ENV R2_ACCESS_KEY_ID=dummy
-ENV R2_SECRET_ACCESS_KEY=dummy
-ENV R2_BUCKET_NAME=dummy
-ENV R2_PUBLIC_URL=https://example.com
-ENV DATABASE_URL=postgresql://dummy:dummy@localhost:5432/dummy
-
+# Build the Next.js application
+# Requires 'output: standalone' in next.config.js to generate a self-contained server
 RUN npm run build
 
-# Production image, copy all the files and run next
+# ==============================================================================
+# STAGE 3: Runner
+# Purpose: Define the minimal production runtime environment.
+# ==============================================================================
 FROM node:20-alpine AS runner
 WORKDIR /app
 
+# Set execution environment to production
 ENV NODE_ENV=production
-# Uncomment the following line in case you want to disable telemetry during runtime.
-# ENV NEXT_TELEMETRY_DISABLED 1
+ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nextjs
+# Add necessary system libraries and establish non-root user for enhanced security
+RUN apk add --no-cache libc6-compat && \
+    addgroup --system --gid 1001 nodejs && \
+    adduser --system --uid 1001 nextjs
 
-COPY --from=builder /app/public ./public
+# Copy static public assets (images, fonts, icons, etc.)
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
-# Set the correct permission for prerender cache
-RUN mkdir .next
-RUN chown nextjs:nodejs .next
-
-# Automatically leverage output traces to reduce image size
-# https://nextjs.org/docs/advanced-features/output-file-tracing
+# Copy the standalone Next.js server bundle
+# This includes server.js and all required server-side files
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+
+# Copy pre-compiled static assets (JS chunks, CSS, etc.) into the expected path
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
+# Copy Prisma generated client so the runtime can query the database
+# Without this, Prisma will throw "PrismaClient did not initialize" at runtime
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
+
+# Copy Prisma schema for reference and potential migrations
+COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
+
+# Health check: verify the app responds within 30s startup window
+# Requires a /api/health endpoint that returns HTTP 200
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+  CMD wget -qO- http://localhost:3000/api/health || exit 1
+
+# Drop root privileges — run as unprivileged user for security
 USER nextjs
 
+# Expose the application port for container networking
 EXPOSE 3000
 
+# Bind to all interfaces so the container is reachable from outside
 ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
 
-# server.js is created by next build from the standalone output
-# https://nextjs.org/docs/pages/api-reference/next-config-js/output
+# Start the standalone Next.js server
+# server.js is auto-generated by Next.js when output: 'standalone' is configured
 CMD ["node", "server.js"]
