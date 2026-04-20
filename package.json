@@ -1,12 +1,18 @@
 {
   "name": "backoffice-bearfoot",
-  "version": "0.1.1",
+  "version": "0.2.0",
+  "description": "",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3001",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "docker:build": "DOCKER_BUILDKIT=1 docker build -t bearfoot-backoffice:${npm_package_version} . --no-cache",
+    "docker:run": "npm run docker:stop && npm run docker:rm && docker run --rm --name bearfoot_backoffice --env-file .env.production -p 3001:3000 bearfoot-backoffice:${npm_package_version}",
+    "docker:stop": "docker stop bearfoot_backoffice 2>/dev/null || true",
+    "docker:rm": "docker rm bearfoot_backoffice 2>/dev/null || true",
+    "docker:deploy": "npm run docker:build && npm run docker:run"
   },
   "prisma": {
     "seed": "npx tsx prisma/seed.ts"
