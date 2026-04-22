@@ -10,9 +10,9 @@ module.exports = {
         PORT: 3001,
         HOSTNAME: '0.0.0.0',
       },
-      error_file: '/var/log/pm2/backoffice-bearfoot-error.log',
-      out_file: '/var/log/pm2/backoffice-bearfoot-out.log',
-      log_file: '/var/log/pm2/backoffice-bearfoot-combined.log',
+      error_file: './logs/backoffice-bearfoot-error.log',
+      out_file: './logs/backoffice-bearfoot-out.log',
+      log_file: './logs/backoffice-bearfoot-combined.log',
     },
   ],
 };
