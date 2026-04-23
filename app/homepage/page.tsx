@@ -17,6 +17,55 @@ interface Banner {
   sortOrder: number;
 }
 
+// ──────────────────────────────────────────────────────────────
+// Banner text metadata helpers
+// Format: "TH text<!--{\"size\":80,\"en\":\"EN text\"}-->"
+// Falls back cleanly when the comment is missing (legacy rows).
+// ──────────────────────────────────────────────────────────────
+interface ParsedField {
+  textTh: string;
+  textEn: string;
+  size: number | null;
+}
+
+function parseBannerField(raw: string | null | undefined): ParsedField {
+  if (!raw) return { textTh: '', textEn: '', size: null };
+  const match = raw.match(/^([\s\S]*?)<!--(\{[\s\S]*\})-->\s*$/);
+  if (!match) return { textTh: raw, textEn: '', size: null };
+  try {
+    const meta = JSON.parse(match[2]);
+    return {
+      textTh: match[1],
+      textEn: typeof meta.en === 'string' ? meta.en : '',
+      size: typeof meta.size === 'number' ? meta.size : null,
+    };
+  } catch {
+    return { textTh: raw, textEn: '', size: null };
+  }
+}
+
+function packBannerField(
+  textTh: string,
+  textEn: string,
+  size: number | null
+): string | null {
+  const th = textTh.trim();
+  const en = textEn.trim();
+  if (!th && !en && size === null) return null;
+  const meta: { size?: number; en?: string } = {};
+  if (size !== null) meta.size = size;
+  if (en) meta.en = en;
+  if (!th) return null;
+  if (Object.keys(meta).length === 0) return th;
+  return `${th}<!--${JSON.stringify(meta)}-->`;
+}
+
+// Size ranges — agreed with product
+const TITLE_SIZE_MIN = 12;
+const TITLE_SIZE_MAX = 200;
+const DESC_SIZE_MIN = 10;
+const DESC_SIZE_MAX = 80;
+
 export default function HomepagePage() {
   const router = useRouter();
   const [banners, setBanners] = useState<Banner[]>([]);
@@ -26,8 +75,12 @@ export default function HomepagePage() {
 
   // Form state for new banner
   const [newBanner, setNewBanner] = useState({
-    title: '',
-    description: '',
+    titleTh: '',
+    titleEn: '',
+    titleSize: '',
+    descTh: '',
+    descEn: '',
+    descSize: '',
     imageUrl: '',
     linkUrl: '',
     isActive: true,
@@ -83,11 +136,68 @@ export default function HomepagePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!newBanner.imageUrl) {
       alert('กรุณาเลือกรูปภาพ');
       return;
     }
+
+    // ── Validate title group: all-or-nothing ──
+    const titleFieldsFilled = [
+      newBanner.titleTh.trim(),
+      newBanner.titleEn.trim(),
+      newBanner.titleSize.trim(),
+    ];
+    const titleAnyFilled = titleFieldsFilled.some(Boolean);
+    const titleAllFilled = titleFieldsFilled.every(Boolean);
+    if (titleAnyFilled && !titleAllFilled) {
+      alert('กรุณากรอก Title ให้ครบทั้ง TH, EN และขนาด');
+      return;
+    }
+    let titleSizeNum: number | null = null;
+    if (titleAllFilled) {
+      titleSizeNum = Number(newBanner.titleSize);
+      if (
+        !Number.isFinite(titleSizeNum) ||
+        titleSizeNum < TITLE_SIZE_MIN ||
+        titleSizeNum > TITLE_SIZE_MAX
+      ) {
+        alert(`ขนาด Title ต้องอยู่ระหว่าง ${TITLE_SIZE_MIN}-${TITLE_SIZE_MAX} px`);
+        return;
+      }
+    }
+
+    // ── Validate description group: all-or-nothing ──
+    const descFieldsFilled = [
+      newBanner.descTh.trim(),
+      newBanner.descEn.trim(),
+      newBanner.descSize.trim(),
+    ];
+    const descAnyFilled = descFieldsFilled.some(Boolean);
+    const descAllFilled = descFieldsFilled.every(Boolean);
+    if (descAnyFilled && !descAllFilled) {
+      alert('กรุณากรอก Description ให้ครบทั้ง TH, EN และขนาด');
+      return;
+    }
+    let descSizeNum: number | null = null;
+    if (descAllFilled) {
+      descSizeNum = Number(newBanner.descSize);
+      if (
+        !Number.isFinite(descSizeNum) ||
+        descSizeNum < DESC_SIZE_MIN ||
+        descSizeNum > DESC_SIZE_MAX
+      ) {
+        alert(`ขนาด Description ต้องอยู่ระหว่าง ${DESC_SIZE_MIN}-${DESC_SIZE_MAX} px`);
+        return;
+      }
+    }
+
+    const packedTitle = titleAllFilled
+      ? packBannerField(newBanner.titleTh, newBanner.titleEn, titleSizeNum)
+      : null;
+    const packedDescription = descAllFilled
+      ? packBannerField(newBanner.descTh, newBanner.descEn, descSizeNum)
+      : null;
 
     setSaving(true);
     setError(null);
@@ -99,7 +209,13 @@ export default function HomepagePage() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(newBanner),
+        body: JSON.stringify({
+          title: packedTitle,
+          description: packedDescription,
+          imageUrl: newBanner.imageUrl,
+          linkUrl: newBanner.linkUrl || null,
+          isActive: newBanner.isActive,
+        }),
       });
 
       if (!response.ok) {
@@ -107,7 +223,17 @@ export default function HomepagePage() {
       }
 
       alert('บันทึก banner สำเร็จ');
-      setNewBanner({ title: '', description: '', imageUrl: '', linkUrl: '', isActive: true });
+      setNewBanner({
+        titleTh: '',
+        titleEn: '',
+        titleSize: '',
+        descTh: '',
+        descEn: '',
+        descSize: '',
+        imageUrl: '',
+        linkUrl: '',
+        isActive: true,
+      });
       setImagePreview(null);
       fetchBanners();
     } catch (err) {
@@ -166,49 +292,111 @@ export default function HomepagePage() {
         {/* Create New Banner */}
         <div className="bg-white rounded-lg shadow border border-gray-200 p-6">
           <h2 className="text-xl font-semibold text-gray-900 mb-6">เพิ่ม Banner ใหม่</h2>
-          
+
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Title */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                หัวข้อ (Title)
-              </label>
-              <input
-                type="text"
-                value={newBanner.title}
-                onChange={(e) => setNewBanner(prev => ({ ...prev, title: e.target.value }))}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
-                placeholder="หัวข้อ banner (ไม่บังคับ)"
-              />
+            {/* Title Group */}
+            <div className="border border-gray-200 rounded-lg p-4 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-gray-800">หัวข้อ (Title)</h3>
+                <span className="text-xs text-gray-500">
+                  กรอกครบทั้ง 3 ช่อง หรือเว้นว่างทั้งหมด
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Title (TH)
+                  </label>
+                  <input
+                    type="text"
+                    value={newBanner.titleTh}
+                    onChange={(e) => setNewBanner(prev => ({ ...prev, titleTh: e.target.value }))}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                    placeholder="ข้อความภาษาไทย"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Title (EN)
+                  </label>
+                  <input
+                    type="text"
+                    value={newBanner.titleEn}
+                    onChange={(e) => setNewBanner(prev => ({ ...prev, titleEn: e.target.value }))}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                    placeholder="English text"
+                  />
+                </div>
+              </div>
+
+              <div className="max-w-xs">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  ขนาดตัวอักษร Title (px)
+                </label>
+                <input
+                  type="number"
+                  min={TITLE_SIZE_MIN}
+                  max={TITLE_SIZE_MAX}
+                  value={newBanner.titleSize}
+                  onChange={(e) => setNewBanner(prev => ({ ...prev, titleSize: e.target.value }))}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                  placeholder={`${TITLE_SIZE_MIN}-${TITLE_SIZE_MAX}`}
+                />
+              </div>
             </div>
 
-            {/* Description */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                คำบรรยาย (Description)
-              </label>
-              <textarea
-                rows={3}
-                value={newBanner.description}
-                onChange={(e) => setNewBanner(prev => ({ ...prev, description: e.target.value }))}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 resize-none"
-                placeholder="คำบรรยายสั้นๆ (ไม่บังคับ)"
-              />
-            </div>
+            {/* Description Group */}
+            <div className="border border-gray-200 rounded-lg p-4 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-gray-800">คำบรรยาย (Description)</h3>
+                <span className="text-xs text-gray-500">
+                  กรอกครบทั้ง 3 ช่อง หรือเว้นว่างทั้งหมด
+                </span>
+              </div>
 
-            {/* Link URL */}
-            {/* <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                ลิงก์ URL
-              </label>
-              <input
-                type="text"
-                value={newBanner.linkUrl}
-                onChange={(e) => setNewBanner(prev => ({ ...prev, linkUrl: e.target.value }))}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
-                placeholder="https://example.com/promotion (ไม่บังคับ)"
-              />
-            </div> */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Description (TH)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={newBanner.descTh}
+                    onChange={(e) => setNewBanner(prev => ({ ...prev, descTh: e.target.value }))}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 resize-none"
+                    placeholder="คำบรรยายภาษาไทย"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Description (EN)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={newBanner.descEn}
+                    onChange={(e) => setNewBanner(prev => ({ ...prev, descEn: e.target.value }))}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 resize-none"
+                    placeholder="English description"
+                  />
+                </div>
+              </div>
+
+              <div className="max-w-xs">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  ขนาดตัวอักษร Description (px)
+                </label>
+                <input
+                  type="number"
+                  min={DESC_SIZE_MIN}
+                  max={DESC_SIZE_MAX}
+                  value={newBanner.descSize}
+                  onChange={(e) => setNewBanner(prev => ({ ...prev, descSize: e.target.value }))}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                  placeholder={`${DESC_SIZE_MIN}-${DESC_SIZE_MAX}`}
+                />
+              </div>
+            </div>
 
             {/* Image Upload */}
             <div>
@@ -284,10 +472,7 @@ export default function HomepagePage() {
               />
               <label htmlFor="isActive" className="text-sm text-gray-700">
                 เปิดใช้งานทันที
-              </label>+
-
-
-              
+              </label>
             </div>
 
             {/* Submit Button */}
@@ -316,67 +501,83 @@ export default function HomepagePage() {
         {/* Existing Banners List */}
         <div className="bg-white rounded-lg shadow border border-gray-200 p-6">
           <h2 className="text-xl font-semibold text-gray-900 mb-6">รายการ Banner ทั้งหมด</h2>
-          
+
           {loading ? (
             <div className="text-center text-gray-500 py-8">กำลังโหลดข้อมูล...</div>
           ) : banners.length === 0 ? (
             <div className="text-center text-gray-500 py-8">ยังไม่มี banner</div>
           ) : (
             <div className="space-y-6">
-              {banners.map((banner, index) => (
-                <div key={banner.id} className="border border-gray-200 rounded-lg overflow-hidden flex flex-col md:flex-row">
-                  <div className="w-full md:w-64 h-48 md:h-auto relative flex-shrink-0">
-                    <img 
-                      src={banner.imageUrl} 
-                      alt={banner.title || 'Banner'} 
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute top-2 right-2">
-                      <span className={`px-2 py-1 rounded text-xs font-medium ${
-                        banner.isActive 
-                          ? 'bg-green-100 text-green-700' 
-                          : 'bg-gray-100 text-gray-600'
-                      }`}>
-                        {banner.isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="p-6 flex-1 flex flex-col justify-between">
-                    <div>
-                      <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                        {banner.title || `Banner #${banner.id}`}
-                      </h3>
-                      {banner.description && (
-                        <p className="text-gray-600 mb-2">{banner.description}</p>
-                      )}
-                      {banner.linkUrl && (
-                        <p className="text-sm text-blue-600 truncate">
-                          ลิงก์: {banner.linkUrl}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex items-center justify-end gap-3 mt-4">
-                      <button
-                        onClick={() => handleToggleActive(banner)}
-                        className={`px-4 py-2 rounded text-sm font-medium ${
+              {banners.map((banner) => {
+                const titleParsed = parseBannerField(banner.title);
+                const descParsed = parseBannerField(banner.description);
+                return (
+                  <div key={banner.id} className="border border-gray-200 rounded-lg overflow-hidden flex flex-col md:flex-row">
+                    <div className="w-full md:w-64 h-48 md:h-auto relative flex-shrink-0">
+                      <img
+                        src={banner.imageUrl}
+                        alt={titleParsed.textTh || 'Banner'}
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute top-2 right-2">
+                        <span className={`px-2 py-1 rounded text-xs font-medium ${
                           banner.isActive
-                            ? 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                            : 'bg-green-100 text-green-700 hover:bg-green-200'
-                        }`}
-                      >
-                        {banner.isActive ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}
-                      </button>
-                      <button
-                        onClick={() => handleDelete(banner.id)}
-                        className="text-red-600 hover:text-red-900 px-4 py-2 flex items-center gap-2"
-                      >
-                        <TrashIcon className="w-5 h-5" />
-                        ลบ
-                      </button>
+                            ? 'bg-green-100 text-green-700'
+                            : 'bg-gray-100 text-gray-600'
+                        }`}>
+                          {banner.isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="p-6 flex-1 flex flex-col justify-between">
+                      <div>
+                        <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                          {titleParsed.textTh || `Banner #${banner.id}`}
+                          {titleParsed.size !== null && (
+                            <span className="ml-2 text-xs font-normal text-gray-500">
+                              ({titleParsed.size}px)
+                            </span>
+                          )}
+                        </h3>
+                        {descParsed.textTh && (
+                          <p className="text-gray-600 mb-2">
+                            {descParsed.textTh}
+                            {descParsed.size !== null && (
+                              <span className="ml-2 text-xs text-gray-500">
+                                ({descParsed.size}px)
+                              </span>
+                            )}
+                          </p>
+                        )}
+                        {banner.linkUrl && (
+                          <p className="text-sm text-blue-600 truncate">
+                            ลิงก์: {banner.linkUrl}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-end gap-3 mt-4">
+                        <button
+                          onClick={() => handleToggleActive(banner)}
+                          className={`px-4 py-2 rounded text-sm font-medium ${
+                            banner.isActive
+                              ? 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                              : 'bg-green-100 text-green-700 hover:bg-green-200'
+                          }`}
+                        >
+                          {banner.isActive ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}
+                        </button>
+                        <button
+                          onClick={() => handleDelete(banner.id)}
+                          className="text-red-600 hover:text-red-900 px-4 py-2 flex items-center gap-2"
+                        >
+                          <TrashIcon className="w-5 h-5" />
+                          ลบ
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
