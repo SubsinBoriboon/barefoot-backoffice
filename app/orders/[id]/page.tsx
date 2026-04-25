@@ -37,6 +37,7 @@ interface ShippingInfo {
   trackingNumber: string | null;
   carrier: string | null;
   shippedAt: string | null;
+  estimatedDeliveryDate: string | null;
 }
 
 interface Order {
@@ -97,6 +98,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const [carrier, setCarrier] = useState('');
   const [trackingNumber, setTrackingNumber] = useState('');
   const [shippedAt, setShippedAt] = useState('');
+  const [estimatedDeliveryDate, setEstimatedDeliveryDate] = useState('');
   
   // Freebie states
   const [freebieSearch, setFreebieSearch] = useState('');
@@ -153,6 +155,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
       setCarrier(data.data.shippingInfo?.carrier || '');
       setTrackingNumber(data.data.shippingInfo?.trackingNumber || '');
       setShippedAt(data.data.shippingInfo?.shippedAt ? new Date(data.data.shippingInfo.shippedAt).toISOString().split('T')[0] : '');
+      setEstimatedDeliveryDate(data.data.shippingInfo?.estimatedDeliveryDate ? new Date(data.data.shippingInfo.estimatedDeliveryDate).toISOString().split('T')[0] : '');
       
       let parsedName = data.data.freebie || '';
       let parsedVariantId = null;
@@ -229,6 +232,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             carrier,
             trackingNumber,
             shippedAt: shippedAt ? new Date(shippedAt).toISOString() : null,
+            estimatedDeliveryDate: estimatedDeliveryDate ? new Date(estimatedDeliveryDate).toISOString() : null,
           }),
         })
       );
@@ -266,6 +270,73 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     }).format(amount).replace('THB', '฿');
   };
 
+  const handlePrint = () => {
+    if (!order?.shippingInfo) {
+      alert('ไม่มีข้อมูลที่อยู่จัดส่ง');
+      return;
+    }
+    const s = order.shippingInfo;
+    const recipientLines = [
+      s.recipientName,
+      s.addressLine1,
+      s.addressLine2 || '',
+      `${s.city} ${s.state} ${s.postalCode}`,
+      s.country,
+      s.phone,
+    ].filter(Boolean);
+
+    const html = `<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>ใบปะหน้า - ${order.orderNumber}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Anuphan', 'Sarabun', sans-serif; font-size: 14px; color: #000; background: #fff; }
+    .label { width: 100mm; min-height: 150mm; padding: 8mm; border: 2px solid #000; margin: auto; }
+    .order-number { text-align: center; font-size: 13px; font-weight: bold; margin-bottom: 6mm; letter-spacing: 0.5px; }
+    .divider { border: none; border-top: 1.5px solid #000; margin: 4mm 0; }
+    .section-title { font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; color: #555; margin-bottom: 2mm; }
+    .address { font-size: 13px; line-height: 1.7; }
+    .address strong { font-size: 14px; }
+    .to-section { margin-top: 4mm; }
+    @media print {
+      body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="label">
+    <div class="order-number">ORDER #${order.orderNumber}</div>
+    <hr class="divider" />
+    <div class="section-title">ผู้ส่ง</div>
+    <div class="address">
+      <div>082-649-9235</div>
+      <div><strong>บริษัท แบร์ฟุตอิงค์ (ไทยแลนด์) จำกัด</strong></div>
+      <div>87/35 อาคารโมเดอร์นทาวน์ สุขุมวิท 63</div>
+      <div>แขวงคลองตันเหนือ เขตวัฒนา กรุงเทพ</div>
+      <div>10110 คลองตันเหนือ วัฒนา</div>
+      <div>กรุงเทพมหานคร 10110</div>
+    </div>
+    <hr class="divider" />
+    <div class="to-section">
+      <div class="section-title">ผู้รับ</div>
+      <div class="address">
+        ${recipientLines.map(l => `<div>${l}</div>`).join('')}
+      </div>
+    </div>
+  </div>
+  <script>window.onload = function(){ window.print(); window.onafterprint = function(){ window.close(); }; }<\/script>
+</body>
+</html>`;
+
+    const win = window.open('', '_blank', 'width=500,height=700');
+    if (win) {
+      win.document.write(html);
+      win.document.close();
+    }
+  };
+
   if (loading) return (
     <DashboardLayout>
       <div className="p-6 flex items-center justify-center min-h-[400px]">
@@ -296,7 +367,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                   วันที่ {formatDate(order.createdAt)}
                 </p>
               </div>
-              <button className="bg-[#ffc627] text-[#0a0a0a] px-6 py-2.5 rounded-lg flex items-center gap-2 hover:bg-[#ffb600] transition-colors font-medium">
+              <button onClick={handlePrint} className="bg-[#ffc627] text-[#0a0a0a] px-6 py-2.5 rounded-lg flex items-center gap-2 hover:bg-[#ffb600] transition-colors font-medium">
                 <span>พิมพ์ใบปะหน้า</span>
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
@@ -391,14 +462,19 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
               <div className="space-y-4">
                 <h4 className="text-[20px] font-medium text-black">ใบกำกับภาษี</h4>
-                <p className="text-[14px] text-[#667085]">รายละเอียด</p>
-                <div className="text-[16px] text-[#667085] leading-relaxed">
-                  <p className="font-semibold text-gray-900">
-                    {order.taxName || (order.user ? (order.user.companyName || `${order.user.firstName} ${order.user.lastName}`) : 'Guest')}
-                  </p>
-                  <p>{order.shippingInfo?.addressLine1}... (เดียวกันกับที่อยู่จัดส่ง)</p>
-                  <p>เลขประจำตัวผู้เสียภาษี {order.taxId || order.user?.taxId || '-'}</p>
-                </div>
+                {order.requestTaxInvoice ? (
+                  <>
+                    <span className="inline-block text-[12px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-medium">ขอใบกำกับภาษี</span>
+                    <div className="text-[16px] text-[#667085] leading-relaxed">
+                      <p className="font-semibold text-gray-900">{order.taxName || '-'}</p>
+                      {order.taxType && <p className="text-[13px]">ประเภท: {order.taxType}</p>}
+                      {order.taxEmail && <p className="text-[13px]">อีเมล: {order.taxEmail}</p>}
+                      <p>เลขประจำตัวผู้เสียภาษี: {order.taxId || '-'}</p>
+                    </div>
+                  </>
+                ) : (
+                  <span className="inline-block text-[12px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 font-medium">ไม่ได้ขอใบกำกับภาษี</span>
+                )}
               </div>
             </div>
 
@@ -669,24 +745,24 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             </div>
             </div>
 
-            {/* Tax Status Card */}
+            {/* Tax Invoice Card */}
             <div className="bg-white border border-[#e0e2e7] rounded-lg p-6 shadow-sm">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-[20px] font-semibold text-[#1a1c21]">สถานะ</h3>
-                <span className="text-[14px] px-2 py-1 rounded bg-transparent text-[#0a0a0a] font-medium border border-[#e5e5e5]">
-                  รับ
+                <h3 className="text-[20px] font-semibold text-[#1a1c21]">ใบกำกับภาษี</h3>
+                <span className={`text-[12px] px-2 py-1 rounded-full font-medium ${order.requestTaxInvoice ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500'}`}>
+                  {order.requestTaxInvoice ? 'ขอใบกำกับ' : 'ไม่ขอ'}
                 </span>
               </div>
-              <div className="space-y-1.5">
-                <label className="text-[16px] text-[#0a0a0a]">สถานะใบกำกับภาษี</label>
-                <div className="relative">
-                  <select className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg appearance-none bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400">
-                    <option>ยังไม่ได้ส่ง</option>
-                    <option>ส่งแล้ว</option>
-                  </select>
-                  <ChevronDownIcon className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+              {order.requestTaxInvoice ? (
+                <div className="space-y-1 text-[14px] text-[#667085]">
+                  <p><span className="text-gray-900 font-medium">ชื่อ:</span> {order.taxName || '-'}</p>
+                  <p><span className="text-gray-900 font-medium">เลขภาษี:</span> {order.taxId || '-'}</p>
+                  {order.taxType && <p><span className="text-gray-900 font-medium">ประเภท:</span> {order.taxType}</p>}
+                  {order.taxEmail && <p><span className="text-gray-900 font-medium">อีเมล:</span> {order.taxEmail}</p>}
                 </div>
-              </div>
+              ) : (
+                <p className="text-[14px] text-[#a3a3a3]">ลูกค้าไม่ได้ขอใบกำกับภาษีสำหรับคำสั่งซื้อนี้</p>
+              )}
             </div>
 
             {/* Shipping Details Card */}
@@ -730,6 +806,19 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                       type="date"
                       value={shippedAt}
                       onChange={(e) => setShippedAt(e.target.value)}
+                      className="w-full h-[36px] pl-10 pr-3 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 text-gray-700"
+                    />
+                    <CalendarIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[16px] text-[#0a0a0a]">คาดว่าจะถึงภายในวันที่</label>
+                  <div className="relative">
+                    <input
+                      type="date"
+                      value={estimatedDeliveryDate}
+                      onChange={(e) => setEstimatedDeliveryDate(e.target.value)}
                       className="w-full h-[36px] pl-10 pr-3 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 text-gray-700"
                     />
                     <CalendarIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
