@@ -7,7 +7,6 @@ const r2Hostname = process.env.R2_PUBLIC_URL
 const nextConfig: NextConfig = {
   /* config options here */
   output: 'standalone',
-  basePath: '/backoffice',
   allowedDevOrigins: ['203.150.191.72'],
   images: {
     remotePatterns: [

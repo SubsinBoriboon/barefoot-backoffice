@@ -13,7 +13,7 @@ export async function POST() {
     secure: process.env.NODE_ENV === "production" && process.env.ALLOW_INSECURE_COOKIES !== "true",
     sameSite: "lax",
     maxAge: 0,
-    path: "/backoffice",
+    path: "/",
   });
 
   return response;
