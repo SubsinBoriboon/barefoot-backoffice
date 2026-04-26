@@ -1,11 +1,11 @@
-import { Gender, CategoryType } from "@prisma/client";
+import { Gender } from "@prisma/client";
 
 export interface CreateCategoryRequest {
   name: string;
   slug: string;
   description?: string;
   gender: Gender;
-  type: CategoryType;
+  type: string;
   sortOrder?: number;
   isActive?: boolean;
   imgUrl?: string | null;
@@ -16,7 +16,7 @@ export interface UpdateCategoryRequest {
   slug?: string;
   description?: string | null;
   gender?: Gender;
-  type?: CategoryType;
+  type?: string;
   sortOrder?: number;
   isActive?: boolean;
   imgUrl?: string | null;
