@@ -37,6 +37,7 @@ interface ShippingInfo {
   trackingNumber: string | null;
   carrier: string | null;
   shippedAt: string | null;
+  estimatedDeliveryDate: string | null;
 }
 
 interface Order {
@@ -64,8 +65,12 @@ interface Order {
   shippingInfo: ShippingInfo | null;
   paymentTransactions: {
     paymentMethod: string;
+    paymentIntentId: string | null;
     cardBrand: string | null;
     cardLast4: string | null;
+    receiptUrl: string | null;
+    status: string;
+    paidAt: string | null;
   }[];
   freebie?: string | null;
 }
@@ -93,11 +98,51 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const [carrier, setCarrier] = useState('');
   const [trackingNumber, setTrackingNumber] = useState('');
   const [shippedAt, setShippedAt] = useState('');
-  const [freebie, setFreebie] = useState('');
+  const [estimatedDeliveryDate, setEstimatedDeliveryDate] = useState('');
+  
+  // Freebie states
+  const [freebieSearch, setFreebieSearch] = useState('');
+  const [freebieVariantId, setFreebieVariantId] = useState<number | null>(null);
+  const [freebieQuantity, setFreebieQuantity] = useState<number>(1);
+  const [publishedProducts, setPublishedProducts] = useState<any[]>([]);
+  const [showProductDropdown, setShowProductDropdown] = useState(false);
+
+  // New UI states
+  const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
+  const [selectedColor, setSelectedColor] = useState<string>('');
+  const [selectedSize, setSelectedSize] = useState<string>('');
 
   useEffect(() => {
     fetchOrder();
+    fetchPublishedProducts();
   }, [id]);
+
+  useEffect(() => {
+    if (publishedProducts.length > 0 && freebieVariantId && !selectedProductId) {
+      for (const p of publishedProducts) {
+        const v = p.variants.find((v: any) => v.id === freebieVariantId);
+        if (v) {
+          setSelectedProductId(p.id);
+          setSelectedColor(v.color || '');
+          setSelectedSize(v.size || '');
+          setFreebieSearch(p.translations[0]?.name || p.sku || '');
+          break;
+        }
+      }
+    }
+  }, [publishedProducts, freebieVariantId, selectedProductId]);
+
+  const fetchPublishedProducts = async () => {
+    try {
+      const res = await fetch(withBasePath('/api/products?status=published&limit=100'));
+      const data = await res.json();
+      if (res.ok && data.data?.items) {
+        setPublishedProducts(data.data.items);
+      }
+    } catch (err) {
+      console.error('Failed to fetch published products for freebie', err);
+    }
+  };
 
   const fetchOrder = async () => {
     setLoading(true);
@@ -107,10 +152,25 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
       if (!response.ok) throw new Error(data.message || 'Failed to fetch order');
       setOrder(data.data);
       setOrderStatus(data.data.status);
-      setFreebie(data.data.freebie || '');
       setCarrier(data.data.shippingInfo?.carrier || '');
       setTrackingNumber(data.data.shippingInfo?.trackingNumber || '');
       setShippedAt(data.data.shippingInfo?.shippedAt ? new Date(data.data.shippingInfo.shippedAt).toISOString().split('T')[0] : '');
+      setEstimatedDeliveryDate(data.data.shippingInfo?.estimatedDeliveryDate ? new Date(data.data.shippingInfo.estimatedDeliveryDate).toISOString().split('T')[0] : '');
+      
+      let parsedName = data.data.freebie || '';
+      let parsedVariantId = null;
+      let parsedQuantity = 1;
+      if (parsedName.startsWith('{')) {
+        try {
+          const parsed = JSON.parse(parsedName);
+          parsedName = parsed.name || '';
+          parsedVariantId = parsed.variantId || null;
+          parsedQuantity = parsed.quantity || 1;
+        } catch(e) {}
+      }
+      setFreebieSearch(parsedName);
+      setFreebieVariantId(parsedVariantId);
+      setFreebieQuantity(parsedQuantity);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -119,6 +179,12 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   };
 
   const handleSaveAll = async () => {
+    const uneditableStatuses = ["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"];
+    if (order && !uneditableStatuses.includes(order.status) && freebieSearch) {
+      const isConfirmed = window.confirm(`คุณแน่ใจใช่ไหม ? คุณได้เลือกของแถม '${freebieSearch}' ให้กับหมายเลขคำสั่งซื้อ ${order.orderNumber} นี้ (สามารถแก้ไขหรือยกเลิกได้ก่อนที่สถานะจะเปลี่ยนเป็น จัดส่งแล้ว)`);
+      if (!isConfirmed) return;
+    }
+
     setUpdating(true);
     try {
       const promises = [];
@@ -132,12 +198,28 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         })
       );
 
+      // Create freebie payload (JSON if variantId exists, or string)
+      let freebiePayload = freebieSearch;
+      if (freebieVariantId) {
+        let constructedName = freebieSearch;
+        if (selectedColor && selectedSize) {
+           constructedName = `${freebieSearch} (${selectedColor}, ${selectedSize})`;
+        } else if (selectedColor) {
+           constructedName = `${freebieSearch} (${selectedColor})`;
+        } else if (selectedSize) {
+           constructedName = `${freebieSearch} (${selectedSize})`;
+        }
+        freebiePayload = JSON.stringify({ name: constructedName, variantId: freebieVariantId, quantity: freebieQuantity });
+      } else if (!freebieSearch) {
+        freebiePayload = '';
+      }
+
       // Update freebie
       promises.push(
         fetch(withBasePath(`/api/orders/${id}/freebie`), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ freebie }),
+          body: JSON.stringify({ freebie: freebiePayload }),
         })
       );
 
@@ -150,6 +232,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             carrier,
             trackingNumber,
             shippedAt: shippedAt ? new Date(shippedAt).toISOString() : null,
+            estimatedDeliveryDate: estimatedDeliveryDate ? new Date(estimatedDeliveryDate).toISOString() : null,
           }),
         })
       );
@@ -187,6 +270,73 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     }).format(amount).replace('THB', '฿');
   };
 
+  const handlePrint = () => {
+    if (!order?.shippingInfo) {
+      alert('ไม่มีข้อมูลที่อยู่จัดส่ง');
+      return;
+    }
+    const s = order.shippingInfo;
+    const recipientLines = [
+      s.recipientName,
+      s.addressLine1,
+      s.addressLine2 || '',
+      `${s.city} ${s.state} ${s.postalCode}`,
+      s.country,
+      s.phone,
+    ].filter(Boolean);
+
+    const html = `<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>ใบปะหน้า - ${order.orderNumber}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Anuphan', 'Sarabun', sans-serif; font-size: 14px; color: #000; background: #fff; }
+    .label { width: 100mm; min-height: 150mm; padding: 8mm; border: 2px solid #000; margin: auto; }
+    .order-number { text-align: center; font-size: 13px; font-weight: bold; margin-bottom: 6mm; letter-spacing: 0.5px; }
+    .divider { border: none; border-top: 1.5px solid #000; margin: 4mm 0; }
+    .section-title { font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; color: #555; margin-bottom: 2mm; }
+    .address { font-size: 13px; line-height: 1.7; }
+    .address strong { font-size: 14px; }
+    .to-section { margin-top: 4mm; }
+    @media print {
+      body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="label">
+    <div class="order-number">ORDER #${order.orderNumber}</div>
+    <hr class="divider" />
+    <div class="section-title">ผู้ส่ง</div>
+    <div class="address">
+      <div>082-649-9235</div>
+      <div><strong>บริษัท แบร์ฟุตอิงค์ (ไทยแลนด์) จำกัด</strong></div>
+      <div>87/35 อาคารโมเดอร์นทาวน์ สุขุมวิท 63</div>
+      <div>แขวงคลองตันเหนือ เขตวัฒนา กรุงเทพ</div>
+      <div>10110 คลองตันเหนือ วัฒนา</div>
+      <div>กรุงเทพมหานคร 10110</div>
+    </div>
+    <hr class="divider" />
+    <div class="to-section">
+      <div class="section-title">ผู้รับ</div>
+      <div class="address">
+        ${recipientLines.map(l => `<div>${l}</div>`).join('')}
+      </div>
+    </div>
+  </div>
+  <script>window.onload = function(){ window.print(); window.onafterprint = function(){ window.close(); }; }<\/script>
+</body>
+</html>`;
+
+    const win = window.open('', '_blank', 'width=500,height=700');
+    if (win) {
+      win.document.write(html);
+      win.document.close();
+    }
+  };
+
   if (loading) return (
     <DashboardLayout>
       <div className="p-6 flex items-center justify-center min-h-[400px]">
@@ -217,7 +367,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                   วันที่ {formatDate(order.createdAt)}
                 </p>
               </div>
-              <button className="bg-[#ffc627] text-[#0a0a0a] px-6 py-2.5 rounded-lg flex items-center gap-2 hover:bg-[#ffb600] transition-colors font-medium">
+              <button onClick={handlePrint} className="bg-[#ffc627] text-[#0a0a0a] px-6 py-2.5 rounded-lg flex items-center gap-2 hover:bg-[#ffb600] transition-colors font-medium">
                 <span>พิมพ์ใบปะหน้า</span>
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
@@ -312,14 +462,19 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
               <div className="space-y-4">
                 <h4 className="text-[20px] font-medium text-black">ใบกำกับภาษี</h4>
-                <p className="text-[14px] text-[#667085]">รายละเอียด</p>
-                <div className="text-[16px] text-[#667085] leading-relaxed">
-                  <p className="font-semibold text-gray-900">
-                    {order.taxName || (order.user ? (order.user.companyName || `${order.user.firstName} ${order.user.lastName}`) : 'Guest')}
-                  </p>
-                  <p>{order.shippingInfo?.addressLine1}... (เดียวกันกับที่อยู่จัดส่ง)</p>
-                  <p>เลขประจำตัวผู้เสียภาษี {order.taxId || order.user?.taxId || '-'}</p>
-                </div>
+                {order.requestTaxInvoice ? (
+                  <>
+                    <span className="inline-block text-[12px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-medium">ขอใบกำกับภาษี</span>
+                    <div className="text-[16px] text-[#667085] leading-relaxed">
+                      <p className="font-semibold text-gray-900">{order.taxName || '-'}</p>
+                      {order.taxType && <p className="text-[13px]">ประเภท: {order.taxType}</p>}
+                      {order.taxEmail && <p className="text-[13px]">อีเมล: {order.taxEmail}</p>}
+                      <p>เลขประจำตัวผู้เสียภาษี: {order.taxId || '-'}</p>
+                    </div>
+                  </>
+                ) : (
+                  <span className="inline-block text-[12px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 font-medium">ไม่ได้ขอใบกำกับภาษี</span>
+                )}
               </div>
             </div>
 
@@ -329,19 +484,40 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
               <div className="space-y-4">
                 <h4 className="text-[20px] font-medium text-black">การชำระเงิน</h4>
-                <div className="flex items-center gap-3">
-                  <p className="text-[14px] text-[#667085]">
-                    {order.paymentTransactions[0]?.cardBrand || order.paymentTransactions[0]?.paymentMethod} 
-                    {order.paymentTransactions[0]?.cardLast4 ? ` **${order.paymentTransactions[0].cardLast4}` : ''}
-                  </p>
-                  {order.paymentTransactions[0]?.cardBrand?.toLowerCase().includes('visa') && (
-                    <div className="w-[34px] h-[24px] border border-[#f2f4f7] rounded flex items-center justify-center p-1 bg-white">
-                      <svg viewBox="0 0 24 15" className="w-full h-auto">
-                        <path fill="#1A1F71" d="M9.5 13.5l1.2-7.5h2.1l-1.2 7.5h-2.1zM18.8 6.1c-.5-.2-1.2-.4-2.1-.4-2.2 0-3.7 1.2-3.8 2.8 0 1.2 1.1 1.9 2 2.3.9.4 1.2.7 1.2 1.1 0 .6-.7.9-1.4.9-.9 0-1.4-.1-2.2-.5l-.3-.1-.3 1.9c.5.2 1.5.4 2.5.4 2.3 0 3.8-1.1 3.8-2.9 0-1-.6-1.7-1.9-2.3-.8-.4-1.3-.7-1.3-1.1 0-.4.4-.8 1.2-.8.7 0 1.2.1 1.7.4l.2.1.3-1.8zM23.1 6h-1.6c-.5 0-.9.3-1.1.7L17.3 13.5h2.2l.4-1.2h2.7l.3 1.2H25l-1.9-7.5zm-2.5 4.5l.8-2.3.5 2.3h-1.3zM7.1 6H5.4L3.6 11.2 1.8 6H0l3.1 7.5h2.2L7.1 6z" />
-                      </svg>
+                {(() => {
+                  const txn = order.paymentTransactions[0];
+                  if (!txn) return <p className="text-[14px] text-[#667085]">-</p>;
+                  const methodLabel = txn.paymentMethod === 'E_WALLET' ? 'PromptPay' : txn.paymentMethod === 'CREDIT_CARD' ? 'บัตรเครดิต/เดบิต' : txn.paymentMethod;
+                  return (
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-3">
+                        <p className="text-[14px] text-[#667085]">
+                          {txn.cardBrand ? txn.cardBrand.toUpperCase() : methodLabel}
+                          {txn.cardLast4 ? ` ••••${txn.cardLast4}` : ''}
+                        </p>
+                        <span className={`text-[12px] px-2 py-0.5 rounded-full font-medium ${txn.status === 'COMPLETED' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                          {txn.status === 'COMPLETED' ? 'ชำระแล้ว' : 'รอชำระ'}
+                        </span>
+                      </div>
+                      {txn.paidAt && (
+                        <p className="text-[12px] text-[#a3a3a3]">ชำระเมื่อ {formatDate(txn.paidAt)}</p>
+                      )}
+                      {txn.paymentIntentId && (
+                        <p className="text-[12px] text-[#a3a3a3] font-mono break-all">ID: {txn.paymentIntentId}</p>
+                      )}
+                      {txn.receiptUrl && (
+                        <a
+                          href={txn.receiptUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[13px] text-[#ffc627] hover:underline font-medium"
+                        >
+                          ดูใบเสร็จ Stripe →
+                        </a>
+                      )}
                     </div>
-                  )}
-                </div>
+                  );
+                })()}
               </div>
 
               <div className="space-y-4">
@@ -399,36 +575,194 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             <div className="bg-white border border-[#e0e2e7] rounded-lg p-6 shadow-sm space-y-4">
               <h3 className="text-[20px] font-semibold text-[#1a1c21]">ของแถม</h3>
               
-              <div className="space-y-1.5">
-                <label className="text-[16px] text-[#0a0a0a]">รายละเอียดของแถม</label>
-                <input
+              <div className="space-y-3">
+                <div className="space-y-1.5 relative">
+                  <label className="text-[16px] text-[#0a0a0a]">รายละเอียดของแถม</label>
+                  <input
                   type="text"
-                  value={freebie}
-                  onChange={(e) => setFreebie(e.target.value)}
-                  className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 placeholder:text-gray-400"
-                  placeholder="ระบุชื่อ/ยี่ห้อของแถมที่ลูกค้าจะได้รับ"
+                  value={freebieSearch}
+                  onChange={(e) => {
+                    setFreebieSearch(e.target.value);
+                    setSelectedProductId(null);
+                    setSelectedColor('');
+                    setSelectedSize('');
+                    setFreebieVariantId(null);
+                    setShowProductDropdown(true);
+                  }}
+                  onFocus={() => setShowProductDropdown(true)}
+                  onBlur={() => setTimeout(() => setShowProductDropdown(false), 200)}
+                  disabled={["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus)}
+                  className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 placeholder:text-gray-400 disabled:bg-[#f9fafb] disabled:text-[#667085] disabled:cursor-not-allowed"
+                  placeholder="ระบุชื่อ/ยี่ห้อ หรือค้นหาของแถม"
+                />
+                
+                {showProductDropdown && !["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus) && (
+                  <div className="absolute z-10 w-full mt-1 bg-white border border-[#e5e5e5] rounded-xl shadow-lg max-h-[300px] overflow-y-auto overflow-x-hidden">
+                    {publishedProducts
+                       .filter(p => !freebieSearch || (p.translations[0]?.name || p.sku).toLowerCase().includes(freebieSearch.toLowerCase()))
+                       .map(product => {
+                         const productName = product.translations[0]?.name || product.sku;
+                         
+                         return (
+                           <div 
+                             key={product.id} 
+                             className="p-3 hover:bg-[#fff9e5] cursor-pointer border-b border-[#f2f4f7] last:border-0"
+                             onClick={() => {
+                               setFreebieSearch(productName);
+                               setSelectedProductId(product.id);
+                               setSelectedColor('');
+                               setSelectedSize('');
+                               
+                               if (product.variants.length === 1 && !product.variants[0].color && !product.variants[0].size) {
+                                 setFreebieVariantId(product.variants[0].id);
+                               } else {
+                                 setFreebieVariantId(null);
+                               }
+                               
+                               setFreebieQuantity(1);
+                               setShowProductDropdown(false);
+                             }}
+                           >
+                             <div className="flex items-center gap-3">
+                               {product.images[0]?.imageUrl && (
+                                 <div className="w-10 h-10 relative bg-gray-100 rounded-md overflow-hidden shrink-0">
+                                   <Image src={product.images[0].imageUrl} alt="img" fill className="object-cover" />
+                                 </div>
+                               )}
+                               <div>
+                                 <p className="text-[14px] font-medium text-[#101828] leading-tight">{productName}</p>
+                                 <p className="text-[12px] text-[#667085] mt-1">{product.variants.length} ตัวเลือก</p>
+                               </div>
+                             </div>
+                           </div>
+                         )
+                       })
+                    }
+                    {publishedProducts.length === 0 && (
+                      <div className="p-3 text-sm text-[#667085] text-center">กำลังโหลดสินค้า...</div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {selectedProductId && (() => {
+                const product = publishedProducts.find(p => p.id === selectedProductId);
+                if (!product) return null;
+                
+                const hasColors = product.variants.some((v: any) => v.color);
+                const hasSizes = product.variants.some((v: any) => v.size);
+                
+                const colors = Array.from(new Set(product.variants.map((v: any) => v.color).filter(Boolean))) as string[];
+                const availableSizes = Array.from(new Set(
+                  product.variants
+                    .filter((v: any) => !selectedColor || v.color === selectedColor)
+                    .map((v: any) => v.size)
+                    .filter(Boolean)
+                )) as string[];
+
+                const isDisabled = ["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus);
+
+                if (!hasColors && !hasSizes) return null;
+
+                return (
+                  <div className="flex gap-3">
+                    {hasColors && (
+                      <div className="flex-1 space-y-1.5">
+                        <label className="text-[14px] text-[#0a0a0a]">สี</label>
+                        <div className="relative">
+                          <select
+                            value={selectedColor}
+                            onChange={(e) => {
+                              const color = e.target.value;
+                              setSelectedColor(color);
+                              
+                              const newAvailableSizes = Array.from(new Set(
+                                product.variants.filter((v: any) => !color || v.color === color).map((v: any) => v.size).filter(Boolean)
+                              )) as string[];
+                              
+                              let nextSize = selectedSize;
+                              if (hasSizes && nextSize && !newAvailableSizes.includes(nextSize)) {
+                                nextSize = '';
+                                setSelectedSize('');
+                              }
+
+                              const variant = product.variants.find((v: any) => 
+                                v.color === color && (!hasSizes || v.size === nextSize)
+                              );
+                              setFreebieVariantId(variant ? variant.id : null);
+                            }}
+                            disabled={isDisabled}
+                            className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg appearance-none bg-white text-[14px] shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 disabled:bg-[#f9fafb]"
+                          >
+                            <option value="">เลือกสี</option>
+                            {colors.map(c => <option key={c} value={c}>{c}</option>)}
+                          </select>
+                          <ChevronDownIcon className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                        </div>
+                      </div>
+                    )}
+                    
+                    {hasSizes && (
+                      <div className="flex-1 space-y-1.5">
+                        <label className="text-[14px] text-[#0a0a0a]">ขนาด</label>
+                        <div className="relative">
+                          <select
+                            value={selectedSize}
+                            onChange={(e) => {
+                              const size = e.target.value;
+                              setSelectedSize(size);
+                              const variant = product.variants.find((v: any) => 
+                                (!hasColors || v.color === selectedColor) && v.size === size
+                              );
+                              setFreebieVariantId(variant ? variant.id : null);
+                            }}
+                            disabled={isDisabled || (hasColors && !selectedColor)}
+                            className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg appearance-none bg-white text-[14px] shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 disabled:bg-[#f9fafb]"
+                          >
+                            <option value="">เลือกขนาด</option>
+                            {availableSizes.map(s => <option key={s} value={s}>{s}</option>)}
+                          </select>
+                          <ChevronDownIcon className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              <div className="space-y-1.5">
+                <label className="text-[16px] text-[#0a0a0a]">จำนวนของแถม</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={freebieQuantity}
+                  onChange={(e) => setFreebieQuantity(Math.max(1, parseInt(e.target.value) || 1))}
+                  disabled={["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus) || !freebieSearch}
+                  className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 disabled:bg-[#f9fafb] disabled:text-[#667085] disabled:cursor-not-allowed"
+                  placeholder="ระบุจำนวน"
                 />
               </div>
             </div>
+            </div>
 
-            {/* Tax Status Card */}
+            {/* Tax Invoice Card */}
             <div className="bg-white border border-[#e0e2e7] rounded-lg p-6 shadow-sm">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-[20px] font-semibold text-[#1a1c21]">สถานะ</h3>
-                <span className="text-[14px] px-2 py-1 rounded bg-transparent text-[#0a0a0a] font-medium border border-[#e5e5e5]">
-                  รับ
+                <h3 className="text-[20px] font-semibold text-[#1a1c21]">ใบกำกับภาษี</h3>
+                <span className={`text-[12px] px-2 py-1 rounded-full font-medium ${order.requestTaxInvoice ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500'}`}>
+                  {order.requestTaxInvoice ? 'ขอใบกำกับ' : 'ไม่ขอ'}
                 </span>
               </div>
-              <div className="space-y-1.5">
-                <label className="text-[16px] text-[#0a0a0a]">สถานะใบกำกับภาษี</label>
-                <div className="relative">
-                  <select className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg appearance-none bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400">
-                    <option>ยังไม่ได้ส่ง</option>
-                    <option>ส่งแล้ว</option>
-                  </select>
-                  <ChevronDownIcon className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+              {order.requestTaxInvoice ? (
+                <div className="space-y-1 text-[14px] text-[#667085]">
+                  <p><span className="text-gray-900 font-medium">ชื่อ:</span> {order.taxName || '-'}</p>
+                  <p><span className="text-gray-900 font-medium">เลขภาษี:</span> {order.taxId || '-'}</p>
+                  {order.taxType && <p><span className="text-gray-900 font-medium">ประเภท:</span> {order.taxType}</p>}
+                  {order.taxEmail && <p><span className="text-gray-900 font-medium">อีเมล:</span> {order.taxEmail}</p>}
                 </div>
-              </div>
+              ) : (
+                <p className="text-[14px] text-[#a3a3a3]">ลูกค้าไม่ได้ขอใบกำกับภาษีสำหรับคำสั่งซื้อนี้</p>
+              )}
             </div>
 
             {/* Shipping Details Card */}
@@ -472,6 +806,19 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                       type="date"
                       value={shippedAt}
                       onChange={(e) => setShippedAt(e.target.value)}
+                      className="w-full h-[36px] pl-10 pr-3 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 text-gray-700"
+                    />
+                    <CalendarIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[16px] text-[#0a0a0a]">คาดว่าจะถึงภายในวันที่</label>
+                  <div className="relative">
+                    <input
+                      type="date"
+                      value={estimatedDeliveryDate}
+                      onChange={(e) => setEstimatedDeliveryDate(e.target.value)}
                       className="w-full h-[36px] pl-10 pr-3 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 text-gray-700"
                     />
                     <CalendarIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />

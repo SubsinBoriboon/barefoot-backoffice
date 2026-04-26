@@ -6,12 +6,14 @@ import DashboardLayout from '../../../components/DashboardLayout';
 import Link from 'next/link';
 import { useState, useEffect, use } from 'react';
 import { useRouter } from 'next/navigation';
+import PromotionProductPicker, { SelectedProduct } from '../../../components/PromotionProductPicker';
 
 interface Promotion {
   id: number;
   name: string;
   description: string | null;
   code: string;
+  promotionType: 'ORDER' | 'PRODUCT';
   discountType: 'PERCENTAGE' | 'FIXED_AMOUNT';
   discountValue: number;
   minPurchaseAmount: number;
@@ -27,11 +29,13 @@ export default function EditPromotionPage({ params }: { params: Promise<{ id: st
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedProducts, setSelectedProducts] = useState<SelectedProduct[]>([]);
 
   const [formData, setFormData] = useState({
     name: '',
     description: '',
     code: '',
+    promotionType: 'ORDER' as 'ORDER' | 'PRODUCT',
     discountType: 'PERCENTAGE' as 'PERCENTAGE' | 'FIXED_AMOUNT',
     discountValue: '',
     minPurchaseAmount: '0',
@@ -56,6 +60,7 @@ export default function EditPromotionPage({ params }: { params: Promise<{ id: st
           name: promo.name,
           description: promo.description || '',
           code: promo.code,
+          promotionType: promo.promotionType || 'ORDER',
           discountType: promo.discountType,
           discountValue: promo.discountValue.toString(),
           minPurchaseAmount: promo.minPurchaseAmount.toString(),
@@ -64,6 +69,19 @@ export default function EditPromotionPage({ params }: { params: Promise<{ id: st
           validUntil: new Date(promo.validUntil).toISOString().split('T')[0],
           isActive: promo.isActive,
         });
+
+        // Pre-fill selected products if PRODUCT type
+        if (promo.promotionProducts?.length > 0) {
+          setSelectedProducts(
+            promo.promotionProducts.map((pp: any) => ({
+              productId: pp.productId,
+              minQuantity: pp.minQuantity,
+              name: pp.product?.translations?.[0]?.name || `Product #${pp.productId}`,
+              sku: pp.product?.sku || '',
+              image: pp.product?.images?.[0]?.imageUrl || '',
+            }))
+          );
+        }
       } catch (err: any) {
         console.error('Error fetching promotion:', err);
         setError(err.message || 'ไม่สามารถโหลดข้อมูลโปรโมชั่นได้');
@@ -94,6 +112,7 @@ export default function EditPromotionPage({ params }: { params: Promise<{ id: st
       const payload = {
         name: formData.name,
         code: formData.code,
+        promotionType: formData.promotionType,
         discountType: formData.discountType,
         discountValue: parseFloat(formData.discountValue),
         minPurchaseAmount: parseFloat(formData.minPurchaseAmount) || 0,
@@ -102,6 +121,9 @@ export default function EditPromotionPage({ params }: { params: Promise<{ id: st
         validUntil: new Date(formData.validUntil).toISOString(),
         isActive: formData.isActive,
         description: formData.description,
+        promotionProducts: formData.promotionType === 'PRODUCT'
+          ? selectedProducts.map((p) => ({ productId: p.productId, minQuantity: p.minQuantity }))
+          : [],
       };
 
       const response = await fetch(withBasePath(`/api/promotions/${id}`), {
@@ -210,6 +232,57 @@ export default function EditPromotionPage({ params }: { params: Promise<{ id: st
               </div>
             </div>
           </div>
+
+          {/* Promotion Type Section */}
+          <div className="bg-white border border-[#e0e2e7] rounded-xl p-8 shadow-[0px_1.5px_2px_0px_rgba(16,24,40,0.05)] transition-all hover:shadow-md">
+            <h2 className="text-[20px] font-semibold text-[#1a1c21] mb-6 uppercase tracking-wide border-b border-gray-100 pb-4">
+              ประเภทโปรโมชั่น
+            </h2>
+            <div className="flex gap-4">
+              <label className={`flex-1 flex items-center gap-3 p-4 border-2 rounded-lg cursor-pointer transition-all ${formData.promotionType === 'ORDER' ? 'border-yellow-400 bg-yellow-50' : 'border-[#e5e5e5] hover:border-gray-300'}`}>
+                <input
+                  type="radio"
+                  name="promotionType"
+                  value="ORDER"
+                  checked={formData.promotionType === 'ORDER'}
+                  onChange={handleChange}
+                  className="sr-only"
+                />
+                <div>
+                  <p className="font-semibold text-[#1a1c21]">ส่วนลดตามยอดสั่งซื้อ (Order)</p>
+                  <p className="text-sm text-gray-500">ลดท้ายบิล เมื่อยอดรวมสินค้าครบตามกำหนด</p>
+                </div>
+              </label>
+              <label className={`flex-1 flex items-center gap-3 p-4 border-2 rounded-lg cursor-pointer transition-all ${formData.promotionType === 'PRODUCT' ? 'border-yellow-400 bg-yellow-50' : 'border-[#e5e5e5] hover:border-gray-300'}`}>
+                <input
+                  type="radio"
+                  name="promotionType"
+                  value="PRODUCT"
+                  checked={formData.promotionType === 'PRODUCT'}
+                  onChange={handleChange}
+                  className="sr-only"
+                />
+                <div>
+                  <p className="font-semibold text-[#1a1c21]">ส่วนลดตามสินค้า (Product)</p>
+                  <p className="text-sm text-gray-500">ลดท้ายบิล เมื่อมีสินค้าที่กำหนดในตะกร้า</p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          {/* Product Conditions (only for PRODUCT type) */}
+          {formData.promotionType === 'PRODUCT' && (
+            <div className="bg-white border border-[#e0e2e7] rounded-xl p-8 shadow-[0px_1.5px_2px_0px_rgba(16,24,40,0.05)] transition-all hover:shadow-md">
+              <h2 className="text-[20px] font-semibold text-[#1a1c21] mb-2 uppercase tracking-wide border-b border-gray-100 pb-4">
+                เงื่อนไขสินค้า
+              </h2>
+              <p className="text-sm text-gray-500 mb-6">ลูกค้าต้องมีสินค้าเหล่านี้ในตะกร้า (ครบทุกรายการ) จึงจะใช้โปรโมชั่นได้</p>
+              <PromotionProductPicker
+                value={selectedProducts}
+                onChange={setSelectedProducts}
+              />
+            </div>
+          )}
 
           {/* Discount Section */}
           <div className="bg-white border border-[#e0e2e7] rounded-xl p-8 shadow-[0px_1.5px_2px_0px_rgba(16,24,40,0.05)] transition-all hover:shadow-md">

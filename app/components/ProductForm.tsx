@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   ChevronDownIcon,
@@ -69,6 +69,17 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
   const [activities, setActivities] = useState<Activity[]>([]);
   const [productTypes, setProductTypes] = useState<ProductType[]>([]);
   const [activityDropdownOpen, setActivityDropdownOpen] = useState(false);
+  const activityDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (activityDropdownRef.current && !activityDropdownRef.current.contains(e.target as Node)) {
+        setActivityDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -486,54 +497,52 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                       />
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-[14px] text-[#344054] font-semibold">ความรู้สึกเมื่อสวมใส่</label>
-                        <textarea
-                          name={activeTab === 'th' ? "descriptionFeel_th" : "descriptionFeel_en"}
-                          value={activeTab === 'th' ? formData.descriptionFeel_th : formData.descriptionFeel_en}
-                          onChange={handleInputChange}
-                          disabled={isView}
-                          placeholder={activeTab === 'th' ? "นุ่มสบาย เหมือนเดินบนปุยเมฆ..." : "Soft and comfortable..."}
-                          className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
-                        />
-                      </div>
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-[14px] text-[#344054] font-semibold">คุณสมบัติเฉพาะ</label>
-                        <textarea
-                          name={activeTab === 'th' ? "descriptionSpecs_th" : "descriptionSpecs_en"}
-                          value={activeTab === 'th' ? formData.descriptionSpecs_th : formData.descriptionSpecs_en}
-                          onChange={handleInputChange}
-                          disabled={isView}
-                          placeholder={activeTab === 'th' ? "วัสดุ EVA เกรดพรีเมียม..." : "Premium EVA material..."}
-                          className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
-                        />
-                      </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[14px] text-[#344054] font-semibold">รายละเอียดสินค้า</label>
+                      <textarea
+                        name={activeTab === 'th' ? "descriptionSpecs_th" : "descriptionSpecs_en"}
+                        value={activeTab === 'th' ? formData.descriptionSpecs_th : formData.descriptionSpecs_en}
+                        onChange={handleInputChange}
+                        disabled={isView}
+                        placeholder={activeTab === 'th' ? "วัสดุ EVA เกรดพรีเมียม..." : "Premium EVA material..."}
+                        className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
+                      />
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-[14px] text-[#344054] font-semibold">ประโยชน์ที่ได้รับ</label>
-                        <textarea
-                          name={activeTab === 'th' ? "descriptionBenefits_th" : "descriptionBenefits_en"}
-                          value={activeTab === 'th' ? formData.descriptionBenefits_th : formData.descriptionBenefits_en}
-                          onChange={handleInputChange}
-                          disabled={isView}
-                          placeholder={activeTab === 'th' ? "ช่วยลดแรงกดทับที่ส้นเท้า..." : "Reduces heel pressure..."}
-                          className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
-                        />
-                      </div>
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-[14px] text-[#344054] font-semibold">การดูแลรักษา</label>
-                        <textarea
-                          name={activeTab === 'th' ? "descriptionCare_th" : "descriptionCare_en"}
-                          value={activeTab === 'th' ? formData.descriptionCare_th : formData.descriptionCare_en}
-                          onChange={handleInputChange}
-                          disabled={isView}
-                          placeholder={activeTab === 'th' ? "เช็ดด้วยผ้าชุบน้ำหมาดๆ..." : "Wipe with a damp cloth..."}
-                          className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
-                        />
-                      </div>
+                    {/* <div className="flex flex-col gap-1.5">
+                      <label className="text-[14px] text-[#344054] font-semibold">ข้อมูลพื้นรองเท้า</label>
+                      <textarea
+                        name={activeTab === 'th' ? "descriptionFeel_th" : "descriptionFeel_en"}
+                        value={activeTab === 'th' ? formData.descriptionFeel_th : formData.descriptionFeel_en}
+                        onChange={handleInputChange}
+                        disabled={isView}
+                        placeholder={activeTab === 'th' ? "นุ่มสบาย เหมือนเดินบนปุยเมฆ..." : "Soft and comfortable..."}
+                        className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
+                      />
+                    </div> */}
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[14px] text-[#344054] font-semibold">การใช้งาน</label>
+                      <textarea
+                        name={activeTab === 'th' ? "descriptionBenefits_th" : "descriptionBenefits_en"}
+                        value={activeTab === 'th' ? formData.descriptionBenefits_th : formData.descriptionBenefits_en}
+                        onChange={handleInputChange}
+                        disabled={isView}
+                        placeholder={activeTab === 'th' ? "ช่วยลดแรงกดทับที่ส้นเท้า..." : "Reduces heel pressure..."}
+                        className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[14px] text-[#344054] font-semibold">การทำความสะอาด</label>
+                      <textarea
+                        name={activeTab === 'th' ? "descriptionCare_th" : "descriptionCare_en"}
+                        value={activeTab === 'th' ? formData.descriptionCare_th : formData.descriptionCare_en}
+                        onChange={handleInputChange}
+                        disabled={isView}
+                        placeholder={activeTab === 'th' ? "เช็ดด้วยผ้าชุบน้ำหมาดๆ..." : "Wipe with a damp cloth..."}
+                        className="w-full h-[120px] p-[14px] bg-white border border-[#d0d5dd] rounded-[10px] text-[15px] resize-none transition-all focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb]"
+                      />
                     </div>
                   </div>
                 </div>
@@ -746,8 +755,8 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
 
             {/* Right Column (Metadata) */}
             <div className="w-full lg:w-[360px] flex flex-col gap-[24px]">
-              <div className="bg-white border border-[#e0e2e7] rounded-[12px] overflow-hidden transition-shadow hover:shadow-md sticky top-[16px]">
-                <div className="border-b border-[#f0f1f3] px-[20px] py-[16px] flex items-center gap-2 bg-[#fafbfc]">
+              <div className="bg-white border border-[#e0e2e7] rounded-[12px] transition-shadow hover:shadow-md sticky top-[16px]">
+                <div className="border-b border-[#f0f1f3] px-[20px] py-[16px] flex items-center gap-2 bg-[#fafbfc] rounded-t-[12px]">
                   <div className="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center">
                     <FoldersIcon className="text-green-600" size={18} />
                   </div>
@@ -849,7 +858,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                         <DocumentIcon size={14} className="text-[#344054]" />
                         หมวดหมู่กิจกรรม
                       </label>
-                      <div className="relative">
+                      <div className="relative" ref={activityDropdownRef}>
                         <button
                           type="button"
                           disabled={isView}

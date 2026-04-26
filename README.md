@@ -55,7 +55,7 @@ A modern full-stack backoffice application built with Next.js App Router, React,
    npx prisma migrate dev
    
    # Seed the database (if applicable)
-   npm run prisma:seed # Or: npx tsx prisma/seed.ts
+   npm run prisma:seed  
    ```
 
 ### Running the Application

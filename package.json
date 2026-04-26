@@ -1,12 +1,19 @@
 {
   "name": "backoffice-bearfoot",
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "description": "",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "next dev -p 3001",
+    "build": "next build && cp -r public .next/standalone/public || true",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "docker:build": "DOCKER_BUILDKIT=1 docker build -t bearfoot-backoffice:${npm_package_version} . --no-cache",
+    "docker:run": "docker run -d --name bearfoot-backoffice --env-file .env.production --network bearfoot-network --restart=always -e NODE_ENV=production bearfoot-backoffice:${npm_package_version}",
+    "docker:run:dev": "npm run docker:stop && npm run docker:rm && docker run --rm --name bearfoot-backoffice-dev --env-file .env.production -p 3001:3000 bearfoot-backoffice:${npm_package_version}",
+    "docker:stop": "docker stop bearfoot-backoffice 2>/dev/null || true",
+    "docker:rm": "docker rm bearfoot-backoffice 2>/dev/null || true",
+    "docker:deploy": "npm run docker:build && npm run docker:stop && npm run docker:rm && npm run docker:run"
   },
   "prisma": {
     "seed": "npx tsx prisma/seed.ts"
@@ -30,6 +37,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/uuid": "^10.0.0",
+    "auto-changelog": "^2.5.0",
     "eslint": "^9",
     "eslint-config-next": "16.1.1",
     "prisma": "^6.12.0",

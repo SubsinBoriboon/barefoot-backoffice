@@ -69,7 +69,7 @@ export default function ActivityEditModal({ activity, isOpen, onClose, onSave }:
     setError(null);
 
     const method = activity ? 'PUT' : 'POST';
-    const url = activity ? `/api/activities/${activity.id}` : '/api/activities';
+    const url = activity ? withBasePath(`/api/activities/${activity.id}`) : withBasePath('/api/activities');
 
     try {
       const response = await fetch(url, {

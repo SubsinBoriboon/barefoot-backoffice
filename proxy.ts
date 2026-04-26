@@ -1,40 +1,42 @@
 import { NextRequest, NextResponse } from "next/server";
+import jwt from "jsonwebtoken";
 
-// Paths that don't require authentication
+const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key";
+
 const publicPaths = ["/login", "/api/auth/login"];
+
+function verifyToken(token: string) {
+  try {
+    return jwt.verify(token, JWT_SECRET) as { id: number; email: string; role: string };
+  } catch {
+    return null;
+  }
+}
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Allow public paths
   if (publicPaths.some((path) => pathname.startsWith(path))) {
     return NextResponse.next();
   }
 
-  // Allow static files and Next.js internals
-  if (
-    pathname.startsWith("/_next") ||
-    pathname.startsWith("/favicon") ||
-    pathname.includes(".")
-  ) {
+  if (pathname.startsWith("/_next") || pathname.startsWith("/favicon")) {
     return NextResponse.next();
   }
 
-  // Check for token in cookies
-  const token = request.cookies.get("token")?.value;
+  const token =
+    request.cookies.get("token")?.value ??
+    request.headers.get("authorization")?.replace("Bearer ", "");
 
-  // If no token and trying to access protected route, redirect to login
   if (!token) {
-    const loginUrl = new URL("/login", request.url);
-    return NextResponse.redirect(loginUrl);
+    return NextResponse.redirect(new URL("/backoffice/login", request.url));
   }
 
-  // Token exists, allow the request
+  const user = verifyToken(token);
+
+  if (!user || user.role !== "ADMIN") {
+    return NextResponse.redirect(new URL("/backoffice/login", request.url));
+  }
+
   return NextResponse.next();
 }
-
-export const config = {
-  matcher: [
-    "/((?!_next/static|_next/image|favicon.ico).*)",
-  ],
-};

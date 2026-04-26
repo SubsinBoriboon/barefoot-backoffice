@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { OrderStatus } from "@prisma/client";
 import { requireAdmin } from "@/app/middleware/auth";
 import { ApiResponse } from "@/app/types/api/response";
 import prisma from "@/app/lib/db";
@@ -88,6 +89,8 @@ export async function GET(request: NextRequest) {
     const startOfLastPeriod = new Date(startDate.getTime() - periodDiff);
     const endOfLastPeriod = new Date(startDate.getTime() - 1);
 
+    const PAID_STATUSES: OrderStatus[] = [OrderStatus.CONFIRMED, OrderStatus.PROCESSING, OrderStatus.SHIPPED, OrderStatus.DELIVERED];
+
     // Get orders in current period
     const currentPeriodOrders = await prisma.order.findMany({
       where: {
@@ -95,9 +98,7 @@ export async function GET(request: NextRequest) {
           gte: startDate,
           lte: endDate,
         },
-        status: {
-          not: "CANCELLED",
-        },
+        status: { in: PAID_STATUSES },
       },
       select: {
         id: true,
@@ -115,9 +116,7 @@ export async function GET(request: NextRequest) {
           gte: startOfLastPeriod,
           lte: endOfLastPeriod,
         },
-        status: {
-          not: "CANCELLED",
-        },
+        status: { in: PAID_STATUSES },
       },
       select: {
         totalAmount: true,
@@ -145,13 +144,16 @@ export async function GET(request: NextRequest) {
       ? ((totalOrders - lastMonthOrderCount) / lastMonthOrderCount) * 100
       : 0;
 
-    // Get total users (as proxy for visitors)
-    const totalUsers = await prisma.user.count();
-    const totalVisitors = totalUsers * 10; // Approximate visitors
+    // Total unique visitors = sum of viewCount across all products
+    const viewCountResult = await prisma.product.aggregate({ _sum: { viewCount: true } });
+    const totalVisitors = viewCountResult._sum.viewCount || 0;
 
-    // Get top 5 selling products
-    const topProductsData = await prisma.orderItem.groupBy({
+    const currentPeriodOrderIds = currentPeriodOrders.map((o: any) => o.id);
+
+    // Get top 5 selling products (paid orders only, within period)
+    const topProductsData = currentPeriodOrderIds.length > 0 ? await prisma.orderItem.groupBy({
       by: ["productId"],
+      where: { orderId: { in: currentPeriodOrderIds } },
       _sum: {
         quantity: true,
         subtotal: true,
@@ -162,7 +164,7 @@ export async function GET(request: NextRequest) {
         },
       },
       take: 5,
-    });
+    }) : [];
 
     const topProducts = await Promise.all(
       topProductsData.map(async (item) => {
@@ -190,13 +192,14 @@ export async function GET(request: NextRequest) {
       })
     );
 
-    // Get sales by category
-    const salesByCategoryData = await prisma.orderItem.groupBy({
+    // Get sales by category (paid orders only, within period)
+    const salesByCategoryData = currentPeriodOrderIds.length > 0 ? await prisma.orderItem.groupBy({
       by: ["productId"],
+      where: { orderId: { in: currentPeriodOrderIds } },
       _sum: {
         subtotal: true,
       },
-    });
+    }) : [];
 
     const categoryMap = new Map<number, { name: string; sales: number }>();
     for (const item of salesByCategoryData) {
@@ -254,12 +257,8 @@ export async function GET(request: NextRequest) {
 
     const recentPeriodOrders = await prisma.order.findMany({
       where: {
-        createdAt: {
-          gte: fourteenDaysAgo,
-        },
-        status: {
-          not: "CANCELLED",
-        },
+        createdAt: { gte: fourteenDaysAgo },
+        status: { in: PAID_STATUSES },
       },
       select: {
         totalAmount: true,
@@ -299,12 +298,8 @@ export async function GET(request: NextRequest) {
 
     const todayOrders = await prisma.order.findMany({
       where: {
-        createdAt: {
-          gte: todayStart,
-        },
-        status: {
-          not: "CANCELLED",
-        },
+        createdAt: { gte: todayStart },
+        status: { in: PAID_STATUSES },
       },
       select: {
         totalAmount: true,
@@ -337,8 +332,8 @@ export async function GET(request: NextRequest) {
       totalVisitors,
       salesChange: Math.round(salesChange * 10) / 10,
       ordersChange: Math.round(ordersChange * 10) / 10,
-      conversionChange: 1.9, // Placeholder
-      visitorsChange: -25, // Placeholder
+      conversionChange: 0,
+      visitorsChange: 0,
       topProducts,
       salesByCategory,
       recentOrders,
