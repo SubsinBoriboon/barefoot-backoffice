@@ -238,6 +238,9 @@ export async function PUT(
     if (body.shippedAt !== undefined) {
       updateData.shippedAt = body.shippedAt ? new Date(body.shippedAt) : null;
     }
+    if (body.estimatedDeliveryDate !== undefined) {
+      updateData.estimatedDeliveryDate = body.estimatedDeliveryDate ? new Date(body.estimatedDeliveryDate) : null;
+    }
     if (body.deliveredAt !== undefined) {
       updateData.deliveredAt = body.deliveredAt ? new Date(body.deliveredAt) : null;
     }

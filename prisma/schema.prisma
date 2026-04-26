@@ -76,7 +76,7 @@ model Category {
   slug        String       @unique
   description String?
   gender      Gender
-  type        CategoryType
+  type        String
   sortOrder   Int          @default(0) @map("sort_order")
   isActive    Boolean      @default(true) @map("is_active")
   createdAt   DateTime     @default(now()) @map("created_at")
@@ -309,9 +309,10 @@ model ShippingInfo {
   shippingMethod String    @map("shipping_method")
   trackingNumber String?   @map("tracking_number")
   carrier        String?
-  shippedAt      DateTime? @map("shipped_at")
-  deliveredAt    DateTime? @map("delivered_at")
-  createdAt      DateTime  @default(now()) @map("created_at")
+  shippedAt             DateTime? @map("shipped_at")
+  estimatedDeliveryDate DateTime? @map("estimated_delivery_date")
+  deliveredAt           DateTime? @map("delivered_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
   order          Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
@@ -454,13 +455,6 @@ enum Gender {
   UNISEX
 }
 
-enum CategoryType {
-  RUNNING
-  CASUAL
-  SANDALS
-  BOOTS
-  OTHER
-}
 
 enum InsoleThickness {
   MAXIMUM

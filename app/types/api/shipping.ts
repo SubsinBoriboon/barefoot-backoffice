@@ -22,6 +22,7 @@ export interface UpdateShippingInfoRequest {
   shippingMethod?: string;
   trackingNumber?: string | null;
   carrier?: string | null;
-  shippedAt?: string | null; // ISO date string
-  deliveredAt?: string | null; // ISO date string
+  shippedAt?: string | null;
+  estimatedDeliveryDate?: string | null;
+  deliveredAt?: string | null;
 }
