@@ -49,4 +49,6 @@ export interface OrderQueryParams {
   search?: string;
   page?: string;
   limit?: string;
+  requestTaxInvoice?: string;
+  hasTrackingNumber?: string;
 }

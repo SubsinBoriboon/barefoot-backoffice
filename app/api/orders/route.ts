@@ -71,6 +71,8 @@ export async function GET(request: NextRequest) {
       search: searchParams.get("search") || undefined,
       page: searchParams.get("page") || "1",
       limit: searchParams.get("limit") || "10",
+      requestTaxInvoice: searchParams.get("requestTaxInvoice") || undefined,
+      hasTrackingNumber: searchParams.get("hasTrackingNumber") || undefined,
     };
 
     const page = Math.max(1, parseInt(params.page || "1"));
@@ -112,6 +114,16 @@ export async function GET(request: NextRequest) {
         contains: params.search,
         mode: "insensitive",
       };
+    }
+
+    if (params.hasTrackingNumber === "true") {
+      where.shippingInfo = { trackingNumber: { not: null } };
+    } else if (params.hasTrackingNumber === "false") {
+      where.shippingInfo = { trackingNumber: null };
+    }
+
+    if (params.requestTaxInvoice === "true") {
+      where.requestTaxInvoice = true;
     }
 
     // Get total count

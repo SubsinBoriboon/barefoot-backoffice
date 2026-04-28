@@ -9,7 +9,7 @@ import Image from 'next/image';
 import { SearchIcon, DownloadIcon, EyeIcon, ChevronDownIcon, CalendarIcon } from '../components/icons';
 import DateRangeFilter from '../components/DateRangeFilter';
 
-type OrderStatusFilter = 'all' | 'pending' | 'preorder' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
+type OrderStatusFilter = 'all' | 'pending' | 'preorder' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded' | 'tax_invoice';
 
 interface OrderItem {
   productName: string;
@@ -26,6 +26,7 @@ interface Order {
   status: string;
   totalAmount: number;
   createdAt: string;
+  requestTaxInvoice: boolean;
   orderItems: OrderItem[];
   user?: {
     email: string;
@@ -74,16 +75,26 @@ export default function OrdersPage() {
       if (start) params.append('startDate', start);
       if (end) params.append('endDate', end);
 
-      // Map filter to API status
-      let apiStatus = status;
-      if (status === 'pending') apiStatus = 'PENDING';
-      if (status === 'processing') apiStatus = 'PROCESSING';
-      if (status === 'shipped') apiStatus = 'SHIPPED';
-      if (status === 'delivered') apiStatus = 'DELIVERED';
-      if (status === 'cancelled') apiStatus = 'CANCELLED';
-      if (status === 'refunded') apiStatus = 'REFUNDED';
-
-      if (apiStatus && apiStatus !== 'all') params.append('status', apiStatus.toUpperCase());
+      if (status === 'tax_invoice') {
+        params.append('requestTaxInvoice', 'true');
+      } else if (status === 'processing') {
+        // เตรียมจัดส่ง = CONFIRMED ที่ยังไม่มีเลขพัสดุ
+        params.append('status', 'CONFIRMED');
+        params.append('hasTrackingNumber', 'false');
+      } else if (status === 'shipped') {
+        // จัดส่งแล้ว = CONFIRMED ที่มีเลขพัสดุแล้ว
+        params.append('status', 'CONFIRMED');
+        params.append('hasTrackingNumber', 'true');
+      } else {
+        const statusApiMap: Record<string, string> = {
+          pending: 'PENDING',
+          delivered: 'DELIVERED',
+          cancelled: 'CANCELLED',
+          refunded: 'REFUNDED',
+        };
+        const apiStatus = statusApiMap[status || ''];
+        if (apiStatus) params.append('status', apiStatus);
+      }
 
       const response = await fetch(withBasePath(`/api/orders?${params}`), {
         credentials: 'include',
@@ -215,6 +226,7 @@ export default function OrdersPage() {
             { id: 'shipped', label: 'จัดส่งแล้ว' },
             { id: 'delivered', label: 'สำเร็จ' },
             { id: 'cancelled', label: 'ยกเลิก' },
+            { id: 'tax_invoice', label: 'ใบกำกับภาษี' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -292,6 +304,7 @@ export default function OrdersPage() {
                   </th>
                   <th className="px-6 py-4 text-[12px] font-bold text-[#667085] uppercase tracking-wider">ลูกค้า</th>
                   <th className="px-6 py-4 text-[12px] font-bold text-[#667085] uppercase tracking-wider">ราคารวม</th>
+                  <th className="px-6 py-4 text-[12px] font-bold text-[#667085] uppercase tracking-wider">ใบกำกับภาษี</th>
                   <th className="px-6 py-4 text-[12px] font-bold text-[#667085] uppercase tracking-wider">สถานะ</th>
                   <th className="px-6 py-4 text-[12px] font-bold text-[#667085] uppercase tracking-wider"></th>
                 </tr>
@@ -300,14 +313,14 @@ export default function OrdersPage() {
                 {loading ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <tr key={i} className="animate-pulse">
-                      <td colSpan={6} className="px-6 py-8">
+                      <td colSpan={7} className="px-6 py-8">
                         <div className="h-10 bg-gray-50 rounded-lg w-full"></div>
                       </td>
                     </tr>
                   ))
                 ) : orders.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-20 text-center">
+                    <td colSpan={7} className="px-6 py-20 text-center">
                       <div className="flex flex-col items-center gap-2">
                         <div className="w-12 h-12 bg-[#f2f4f7] rounded-full flex items-center justify-center text-[#667085]">
                           <SearchIcon className="w-6 h-6" />
@@ -354,6 +367,16 @@ export default function OrdersPage() {
                       </td>
                       <td className="px-6 py-5 text-[14px] font-bold text-[#101828]">
                         {formatPrice(Number(order.totalAmount))}
+                      </td>
+                      <td className="px-6 py-5">
+                        {order.requestTaxInvoice ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-bold bg-[#EFF8FF] text-[#175CD3] border border-[#B2DDFF]">
+                            <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clipRule="evenodd" /></svg>
+                            ขอใบกำกับ
+                          </span>
+                        ) : (
+                          <span className="text-[12px] text-[#98A2B3]">-</span>
+                        )}
                       </td>
                       <td className="px-6 py-5">
                         <span
