@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
       secure: process.env.NODE_ENV === "production" && process.env.ALLOW_INSECURE_COOKIES !== "true",
       sameSite: "lax",
       maxAge: 7 * 24 * 60 * 60, // 7 days
-      path: "/backoffice",
+      path: "/",
     });
 
     return response;
