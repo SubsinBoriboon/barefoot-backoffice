@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3001",
-    "build": "next build && cp -r public .next/standalone/public || true",
+    "build": "next build && cp -r public .next/standalone/public && cp -r .next/static .next/standalone/.next/ || true",
     "start": "next start",
     "lint": "eslint",
     "docker:build": "DOCKER_BUILDKIT=1 docker build -t bearfoot-backoffice:${npm_package_version} . --no-cache",
