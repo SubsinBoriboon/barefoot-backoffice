@@ -29,13 +29,13 @@ export function proxy(request: NextRequest) {
     request.headers.get("authorization")?.replace("Bearer ", "");
 
   if (!token) {
-    return NextResponse.redirect(new URL("/backoffice/login", request.url));
+    return NextResponse.redirect(new URL("/login", request.url));
   }
 
   const user = verifyToken(token);
 
   if (!user || user.role !== "ADMIN") {
-    return NextResponse.redirect(new URL("/backoffice/login", request.url));
+    return NextResponse.redirect(new URL("/login", request.url));
   }
 
   return NextResponse.next();
