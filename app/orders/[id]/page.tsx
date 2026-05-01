@@ -104,6 +104,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const [freebieSearch, setFreebieSearch] = useState('');
   const [freebieVariantId, setFreebieVariantId] = useState<number | null>(null);
   const [freebieQuantity, setFreebieQuantity] = useState<number>(1);
+  const [freebieNote, setFreebieNote] = useState('');
   const [publishedProducts, setPublishedProducts] = useState<any[]>([]);
   const [showProductDropdown, setShowProductDropdown] = useState(false);
 
@@ -160,17 +161,20 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
       let parsedName = data.data.freebie || '';
       let parsedVariantId = null;
       let parsedQuantity = 1;
+      let parsedNote = '';
       if (parsedName.startsWith('{')) {
         try {
           const parsed = JSON.parse(parsedName);
           parsedName = parsed.name || '';
           parsedVariantId = parsed.variantId || null;
           parsedQuantity = parsed.quantity || 1;
+          parsedNote = parsed.note || '';
         } catch(e) {}
       }
       setFreebieSearch(parsedName);
       setFreebieVariantId(parsedVariantId);
       setFreebieQuantity(parsedQuantity);
+      setFreebieNote(parsedNote);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -198,9 +202,9 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         })
       );
 
-      // Create freebie payload (JSON if variantId exists, or string)
+      // Create freebie payload (JSON if variantId or note exists, or string)
       let freebiePayload = freebieSearch;
-      if (freebieVariantId) {
+      if (freebieVariantId || freebieNote) {
         let constructedName = freebieSearch;
         if (selectedColor && selectedSize) {
            constructedName = `${freebieSearch} (${selectedColor}, ${selectedSize})`;
@@ -209,7 +213,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         } else if (selectedSize) {
            constructedName = `${freebieSearch} (${selectedSize})`;
         }
-        freebiePayload = JSON.stringify({ name: constructedName, variantId: freebieVariantId, quantity: freebieQuantity });
+        freebiePayload = JSON.stringify({ name: constructedName, variantId: freebieVariantId, quantity: freebieQuantity, note: freebieNote || undefined });
       } else if (!freebieSearch) {
         freebiePayload = '';
       }
@@ -740,6 +744,18 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                   disabled={["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus) || !freebieSearch}
                   className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 disabled:bg-[#f9fafb] disabled:text-[#667085] disabled:cursor-not-allowed"
                   placeholder="ระบุจำนวน"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[16px] text-[#0a0a0a]">หมายเหตุ</label>
+                <textarea
+                  value={freebieNote}
+                  onChange={(e) => setFreebieNote(e.target.value)}
+                  disabled={["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus)}
+                  rows={2}
+                  className="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 disabled:bg-[#f9fafb] disabled:text-[#667085] disabled:cursor-not-allowed resize-none text-[14px]"
+                  placeholder="หมายเหตุเพิ่มเติมสำหรับของแถม"
                 />
               </div>
             </div>
