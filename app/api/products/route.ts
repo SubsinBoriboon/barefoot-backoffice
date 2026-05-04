@@ -449,13 +449,15 @@ export async function POST(request: NextRequest) {
           connect: activityIds.map((id: number) => ({ id })),
         } : undefined,
         variants: variants && variants.length > 0 ? {
-          create: variants.map((v) => ({
+          create: variants.map((v: any) => ({
             color: v.color,
             size: v.size,
             variantSku: v.variantSku || `${sku}-${v.color}-${v.size}`,
             stockQuantity: v.stockQuantity || 0,
             priceAdjustment: v.priceAdjustment || 0,
             isActive: v.isActive !== undefined ? v.isActive : true,
+            isPreorder: v.isPreorder || false,
+            estimatedShipDate: v.isPreorder && v.estimatedShipDate ? new Date(v.estimatedShipDate) : null,
           })),
         } : undefined,
         images: images && images.length > 0 ? {

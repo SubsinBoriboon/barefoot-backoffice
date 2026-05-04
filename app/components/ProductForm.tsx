@@ -39,6 +39,8 @@ interface VariantSize {
   stock: string;
   sku: string;
   barcode: string;
+  isPreorder: boolean;
+  estimatedShipDate: string;
 }
 
 interface ColorGroup {
@@ -97,13 +99,13 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
     categoryId: '',
     activityIds: [] as number[],
     productTypeId: '' as string | number,
-    insoleThickness: 'MEDIUM',
+    insoleThickness: '',
     status: 'DRAFT',
+    isFeatured: false as boolean,
+    isBestseller: false as boolean,
+    isNewArrival: false as boolean,
 
     basePrice: '',
-    discountType: '',
-    discountAmount: '',
-    promotionDateRange: '',
   });
 
   const [colorGroups, setColorGroups] = useState<ColorGroup[]>([{
@@ -117,6 +119,8 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
       stock: '',
       sku: '',
       barcode: '',
+      isPreorder: false,
+      estimatedShipDate: '',
     }]
   }]);
 
@@ -209,12 +213,12 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
       categoryId: product.categoryId?.toString() || '',
       activityIds: product.activities?.map((a: any) => a.id) || [],
       productTypeId: product.productTypeId?.toString() || '',
-      insoleThickness: product.insoleThickness || 'MEDIUM',
+      insoleThickness: product.insoleThickness || '',
       status: product.status || 'DRAFT',
+      isFeatured: product.isFeatured || false,
+      isBestseller: product.isBestseller || false,
+      isNewArrival: product.isNewArrival || false,
       basePrice: product.basePrice?.toString() || '',
-      discountType: '',
-      discountAmount: '',
-      promotionDateRange: '',
     });
 
     // Group variants by color
@@ -237,6 +241,8 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
           stock: v.stockQuantity.toString(),
           sku: v.variantSku || '',
           barcode: v.barcode || '',
+          isPreorder: v.isPreorder || false,
+          estimatedShipDate: v.estimatedShipDate ? new Date(v.estimatedShipDate).toISOString().slice(0, 10) : '',
         });
       });
 
@@ -256,11 +262,17 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     if (mode === 'view') return;
-    let { name, value } = e.target;
+    let { name, value, type } = e.target;
 
     if (name === 'basePrice') {
       value = value.replace(/,/g, '');
       if (value !== '' && value !== '.' && isNaN(Number(value))) return;
+    }
+
+    if (type === 'checkbox') {
+      const checked = (e.target as HTMLInputElement).checked;
+      setFormData(prev => ({ ...prev, [name]: checked }));
+      return;
     }
 
     setFormData(prev => ({ ...prev, [name]: value }));
@@ -280,6 +292,8 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
         stock: '',
         sku: '',
         barcode: '',
+        isPreorder: false,
+        estimatedShipDate: '',
       }]
     }]);
   };
@@ -326,6 +340,8 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
         stock: '',
         sku: '',
         barcode: '',
+        isPreorder: false,
+        estimatedShipDate: '',
       }]
     } : g));
   };
@@ -334,7 +350,10 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
     if (mode === 'view') return;
     setColorGroups(prev => prev.map(g => g.id === groupId ? {
       ...g,
-      sizes: g.sizes.map(s => s.id === sizeId ? { ...s, [field]: value } : s)
+      sizes: g.sizes.map(s => s.id === sizeId ? {
+        ...s,
+        [field]: field === 'isPreorder' ? value === 'true' : value,
+      } : s)
     } : g));
   };
 
@@ -385,7 +404,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
         }
       }
 
-      const payload = {
+      const payload: Record<string, unknown> = {
         categoryId: Number(formData.categoryId),
         activityIds: formData.activityIds,
         productTypeId: formData.productTypeId ? Number(formData.productTypeId) : null,
@@ -394,7 +413,10 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
         basePrice: Number(formData.basePrice) || 0,
         isActive: formData.status === 'PUBLISHED',
         status: formData.status,
-        insoleThickness: formData.insoleThickness.toUpperCase(),
+        insoleThickness: formData.insoleThickness ? formData.insoleThickness.toUpperCase() : null,
+        isFeatured: formData.isFeatured,
+        isBestseller: formData.isBestseller,
+        isNewArrival: formData.isNewArrival,
         translations: [
           { locale: 'th', name: formData.name_th, descriptionFeel: formData.descriptionFeel_th, descriptionSpecs: formData.descriptionSpecs_th, descriptionBenefits: formData.descriptionBenefits_th, descriptionCare: formData.descriptionCare_th },
           { locale: 'en', name: formData.name_en, descriptionFeel: formData.descriptionFeel_en, descriptionSpecs: formData.descriptionSpecs_en, descriptionBenefits: formData.descriptionBenefits_en, descriptionCare: formData.descriptionCare_en }
@@ -405,9 +427,11 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
             size: size.size,
             stockQuantity: Number(size.stock) || 0,
             variantSku: size.sku,
+            isPreorder: size.isPreorder,
+            estimatedShipDate: size.isPreorder && size.estimatedShipDate ? size.estimatedShipDate : null,
           }))
         ),
-        images: uploadedImages
+        images: uploadedImages,
       };
 
       const url = mode === 'create' ? withBasePath('/api/products') : withBasePath(`/api/products/${productId}`);
@@ -601,49 +625,51 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                             <table className="w-full text-left">
                               <thead className="bg-gray-50 border-b border-gray-200">
                                 <tr>
-                                  <th className="px-4 py-2 text-[12px] font-bold text-gray-500 uppercase tracking-wider">ขนาด *</th>
-                                  <th className="px-4 py-2 text-[12px] font-bold text-gray-500 uppercase tracking-wider">สต็อก *</th>
-                                  <th className="px-4 py-2 text-[12px] font-bold text-gray-500 uppercase tracking-wider">SKU / รหัสสินค้า</th>
-                                  <th className="px-4 py-2 text-[12px] font-bold text-gray-500 uppercase tracking-wider">Barcode</th>
-                                  {!isView && <th className="px-4 py-2 w-[50px]"></th>}
+                                  <th className="px-3 py-2 text-[11px] font-bold text-gray-500 uppercase tracking-wider w-[80px]">ขนาด *</th>
+                                  <th className="px-3 py-2 text-[11px] font-bold text-gray-500 uppercase tracking-wider w-[80px]">สต็อก *</th>
+                                  <th className="px-3 py-2 text-[11px] font-bold text-gray-500 uppercase tracking-wider">SKU</th>
+                                  <th className="px-3 py-2 text-[11px] font-bold text-gray-500 uppercase tracking-wider">Barcode</th>
+                                  <th className="px-3 py-2 text-[11px] font-bold text-gray-500 uppercase tracking-wider w-[80px] text-center whitespace-nowrap">Pre-order</th>
+                                  <th className="px-3 py-2 text-[11px] font-bold text-gray-500 uppercase tracking-wider w-[130px]">วันจัดส่ง</th>
+                                  {!isView && <th className="px-2 py-2 w-[36px]"></th>}
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-gray-100">
                                 {group.sizes.map((size) => (
                                   <tr key={size.id} className="group/row bg-white hover:bg-gray-50/50 transition-colors">
-                                    <td className="px-4 py-3">
+                                    <td className="px-3 py-2">
                                       <input
                                         type="text"
                                         value={size.size}
                                         onChange={(e) => updateSizeInGroup(group.id, size.id, 'size', e.target.value)}
                                         disabled={isView}
-                                        placeholder=""
-                                        className="w-full h-[32px] px-2 bg-white border border-gray-200 rounded focus:border-yellow-400 focus:outline-none transition-colors disabled:bg-transparent"
+                                        placeholder="37"
+                                        className="w-full h-[32px] px-2 bg-white border border-gray-200 rounded focus:border-yellow-400 focus:outline-none transition-colors disabled:bg-transparent text-sm"
                                         required={!isView}
                                       />
                                     </td>
-                                    <td className="px-4 py-3">
+                                    <td className="px-3 py-2">
                                       <input
                                         type="number"
                                         value={size.stock}
                                         onChange={(e) => updateSizeInGroup(group.id, size.id, 'stock', e.target.value)}
                                         disabled={isView}
                                         placeholder="0"
-                                        className="w-full h-[32px] px-2 bg-white border border-gray-200 rounded focus:border-yellow-400 focus:outline-none transition-colors disabled:bg-transparent"
+                                        className="w-full h-[32px] px-2 bg-white border border-gray-200 rounded focus:border-yellow-400 focus:outline-none transition-colors disabled:bg-transparent text-sm"
                                         required={!isView}
                                       />
                                     </td>
-                                    <td className="px-4 py-3">
+                                    <td className="px-3 py-2">
                                       <input
                                         type="text"
                                         value={size.sku}
                                         onChange={(e) => updateSizeInGroup(group.id, size.id, 'sku', e.target.value)}
                                         disabled={isView}
-                                        placeholder=""
+                                        placeholder="BF-001"
                                         className="w-full h-[32px] px-2 bg-white border border-gray-200 rounded focus:border-yellow-400 focus:outline-none transition-colors disabled:bg-transparent text-sm font-mono"
                                       />
                                     </td>
-                                    <td className="px-4 py-3">
+                                    <td className="px-3 py-2">
                                       <input
                                         type="text"
                                         value={size.barcode}
@@ -653,8 +679,30 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                                         className="w-full h-[32px] px-2 bg-white border border-gray-200 rounded focus:border-yellow-400 focus:outline-none transition-colors disabled:bg-transparent text-sm font-mono"
                                       />
                                     </td>
+                                    <td className="px-3 py-2 text-center">
+                                      <input
+                                        type="checkbox"
+                                        checked={size.isPreorder}
+                                        onChange={(e) => updateSizeInGroup(group.id, size.id, 'isPreorder', e.target.checked ? 'true' : 'false')}
+                                        disabled={isView}
+                                        className="w-4 h-4 accent-yellow-500 cursor-pointer"
+                                      />
+                                    </td>
+                                    <td className="px-3 py-2">
+                                      {size.isPreorder ? (
+                                        <input
+                                          type="date"
+                                          value={size.estimatedShipDate}
+                                          onChange={(e) => updateSizeInGroup(group.id, size.id, 'estimatedShipDate', e.target.value)}
+                                          disabled={isView}
+                                          className="w-full h-[32px] px-2 bg-white border border-gray-200 rounded focus:border-yellow-400 focus:outline-none transition-colors disabled:bg-transparent text-sm"
+                                        />
+                                      ) : (
+                                        <span className="text-xs text-gray-300 pl-1">—</span>
+                                      )}
+                                    </td>
                                     {!isView && (
-                                      <td className="px-4 py-3 text-right">
+                                      <td className="px-2 py-2 text-right">
                                         {group.sizes.length > 1 && (
                                           <button
                                             type="button"
@@ -845,6 +893,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                           disabled={isView}
                           className="w-full h-[40px] pl-3 pr-10 border border-[#d0d5dd] rounded-lg appearance-none bg-white focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb] text-sm font-medium text-[#1a1c21] transition-all"
                         >
+                          <option value="">ไม่ระบุ</option>
                           <option value="MAXIMUM">หนามาก (Maximum)</option>
                           <option value="MEDIUM">กลาง (Medium)</option>
                           <option value="MODERATE">ปานกลาง (Moderate)</option>
@@ -922,10 +971,35 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                         </div>
                       </div>
                     )}
+
+                    {/* Product Flags */}
+                    <div className="flex flex-col gap-2">
+                      <label className="text-[14px] font-semibold text-[#344054]">ป้ายกำกับสินค้า</label>
+                      <div className="space-y-2">
+                        {[
+                          // { name: 'isFeatured', label: 'สินค้าแนะนำ (Featured)', color: 'text-purple-700' },
+                          { name: 'isBestseller', label: 'ขายดี (Bestseller)', color: 'text-orange-700' },
+                          { name: 'isNewArrival', label: 'สินค้าใหม่ (New Arrival)', color: 'text-blue-700' },
+                        ].map(flag => (
+                          <label key={flag.name} className={`flex items-center gap-3 p-2.5 rounded-lg border cursor-pointer transition-colors ${!isView ? 'hover:bg-gray-50' : ''} ${(formData as any)[flag.name] ? 'bg-yellow-50 border-yellow-300' : 'border-gray-200'}`}>
+                            <input
+                              type="checkbox"
+                              name={flag.name}
+                              checked={(formData as any)[flag.name]}
+                              onChange={handleInputChange}
+                              disabled={isView}
+                              className="w-4 h-4 accent-yellow-500"
+                            />
+                            <span className={`text-sm font-medium ${flag.color}`}>{flag.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
                   </div>
 
                 </div>
               </div>
+
             </div>
           </div>
         </div>

@@ -35,6 +35,8 @@ interface User {
   imgUrl: string | null;
 }
 
+const CHATBOT_URL = process.env.NEXT_PUBLIC_CHATBOT_URL || '';
+
 const menuItems: MenuItem[] = [
   { name: 'Dashboard', href: '/', icon: ClockIcon },
   { name: 'จัดการสินค้า', href: '/products', icon: FootprintsIcon },
@@ -52,7 +54,7 @@ const menuItems: MenuItem[] = [
   { name: 'จัดการลูกค้า', href: '/customers', icon: PersonIcon },
   { name: 'จัดการหน้าหลัก', href: '/homepage', icon: DocumentIcon },
   { name: 'จัดการ Pop up', href: '/popups', icon: PictureIcon },
-  { name: 'Chatbot', href: '', icon: ChatIcon, external: true },
+  { name: 'Chatbot', href: CHATBOT_URL, icon: ChatIcon, external: true },
 ];
 
 interface SidebarProps {

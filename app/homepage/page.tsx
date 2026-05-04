@@ -66,12 +66,25 @@ const TITLE_SIZE_MAX = 200;
 const DESC_SIZE_MIN = 10;
 const DESC_SIZE_MAX = 80;
 
+interface EditState {
+  titleTh: string;
+  titleEn: string;
+  titleSize: string;
+  descTh: string;
+  descEn: string;
+  descSize: string;
+  linkUrl: string;
+}
+
 export default function HomepagePage() {
   const router = useRouter();
   const [banners, setBanners] = useState<Banner[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editState, setEditState] = useState<EditState | null>(null);
+  const [editSaving, setEditSaving] = useState(false);
 
   // Form state for new banner
   const [newBanner, setNewBanner] = useState({
@@ -261,6 +274,82 @@ export default function HomepagePage() {
     } catch (err) {
       console.error('Error deleting banner:', err);
       alert('ไม่สามารถลบ banner ได้');
+    }
+  };
+
+  const handleEditOpen = (banner: Banner) => {
+    const titleParsed = parseBannerField(banner.title);
+    const descParsed = parseBannerField(banner.description);
+    setEditingId(banner.id);
+    setEditState({
+      titleTh: titleParsed.textTh,
+      titleEn: titleParsed.textEn,
+      titleSize: titleParsed.size !== null ? String(titleParsed.size) : '',
+      descTh: descParsed.textTh,
+      descEn: descParsed.textEn,
+      descSize: descParsed.size !== null ? String(descParsed.size) : '',
+      linkUrl: banner.linkUrl || '',
+    });
+  };
+
+  const handleEditSave = async (bannerId: number) => {
+    if (!editState) return;
+
+    const titleFieldsFilled = [editState.titleTh.trim(), editState.titleEn.trim(), editState.titleSize.trim()];
+    const titleAnyFilled = titleFieldsFilled.some(Boolean);
+    const titleAllFilled = titleFieldsFilled.every(Boolean);
+    if (titleAnyFilled && !titleAllFilled) {
+      alert('กรุณากรอก Title ให้ครบทั้ง TH, EN และขนาด');
+      return;
+    }
+    let titleSizeNum: number | null = null;
+    if (titleAllFilled) {
+      titleSizeNum = Number(editState.titleSize);
+      if (!Number.isFinite(titleSizeNum) || titleSizeNum < TITLE_SIZE_MIN || titleSizeNum > TITLE_SIZE_MAX) {
+        alert(`ขนาด Title ต้องอยู่ระหว่าง ${TITLE_SIZE_MIN}-${TITLE_SIZE_MAX} px`);
+        return;
+      }
+    }
+
+    const descFieldsFilled = [editState.descTh.trim(), editState.descEn.trim(), editState.descSize.trim()];
+    const descAnyFilled = descFieldsFilled.some(Boolean);
+    const descAllFilled = descFieldsFilled.every(Boolean);
+    if (descAnyFilled && !descAllFilled) {
+      alert('กรุณากรอก Description ให้ครบทั้ง TH, EN และขนาด');
+      return;
+    }
+    let descSizeNum: number | null = null;
+    if (descAllFilled) {
+      descSizeNum = Number(editState.descSize);
+      if (!Number.isFinite(descSizeNum) || descSizeNum < DESC_SIZE_MIN || descSizeNum > DESC_SIZE_MAX) {
+        alert(`ขนาด Description ต้องอยู่ระหว่าง ${DESC_SIZE_MIN}-${DESC_SIZE_MAX} px`);
+        return;
+      }
+    }
+
+    const packedTitle = titleAllFilled ? packBannerField(editState.titleTh, editState.titleEn, titleSizeNum) : null;
+    const packedDescription = descAllFilled ? packBannerField(editState.descTh, editState.descEn, descSizeNum) : null;
+
+    setEditSaving(true);
+    try {
+      const res = await fetch(withBasePath(`/api/banners/${bannerId}`), {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: packedTitle,
+          description: packedDescription,
+          linkUrl: editState.linkUrl || null,
+        }),
+      });
+      if (!res.ok) throw new Error('Failed to update banner');
+      setEditingId(null);
+      setEditState(null);
+      fetchBanners();
+    } catch {
+      alert('ไม่สามารถบันทึกการแก้ไขได้');
+    } finally {
+      setEditSaving(false);
     }
   };
 
@@ -530,50 +619,157 @@ export default function HomepagePage() {
                       </div>
                     </div>
                     <div className="p-6 flex-1 flex flex-col justify-between">
-                      <div>
-                        <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                          {titleParsed.textTh || `Banner #${banner.id}`}
-                          {titleParsed.size !== null && (
-                            <span className="ml-2 text-xs font-normal text-gray-500">
-                              ({titleParsed.size}px)
-                            </span>
-                          )}
-                        </h3>
-                        {descParsed.textTh && (
-                          <p className="text-gray-600 mb-2">
-                            {descParsed.textTh}
-                            {descParsed.size !== null && (
-                              <span className="ml-2 text-xs text-gray-500">
-                                ({descParsed.size}px)
-                              </span>
+                      {editingId === banner.id && editState ? (
+                        <div className="space-y-4">
+                          <p className="text-sm font-semibold text-gray-700">แก้ไข Banner</p>
+                          {/* Title */}
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                              <label className="block text-xs text-gray-500 mb-1">Title (TH)</label>
+                              <input
+                                type="text"
+                                value={editState.titleTh}
+                                onChange={(e) => setEditState(prev => prev ? { ...prev, titleTh: e.target.value } : prev)}
+                                className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs text-gray-500 mb-1">Title (EN)</label>
+                              <input
+                                type="text"
+                                value={editState.titleEn}
+                                onChange={(e) => setEditState(prev => prev ? { ...prev, titleEn: e.target.value } : prev)}
+                                className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs text-gray-500 mb-1">ขนาด Title (px)</label>
+                              <input
+                                type="number"
+                                min={TITLE_SIZE_MIN}
+                                max={TITLE_SIZE_MAX}
+                                value={editState.titleSize}
+                                onChange={(e) => setEditState(prev => prev ? { ...prev, titleSize: e.target.value } : prev)}
+                                className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                                placeholder={`${TITLE_SIZE_MIN}-${TITLE_SIZE_MAX}`}
+                              />
+                            </div>
+                          </div>
+                          {/* Description */}
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                              <label className="block text-xs text-gray-500 mb-1">Description (TH)</label>
+                              <input
+                                type="text"
+                                value={editState.descTh}
+                                onChange={(e) => setEditState(prev => prev ? { ...prev, descTh: e.target.value } : prev)}
+                                className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs text-gray-500 mb-1">Description (EN)</label>
+                              <input
+                                type="text"
+                                value={editState.descEn}
+                                onChange={(e) => setEditState(prev => prev ? { ...prev, descEn: e.target.value } : prev)}
+                                className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs text-gray-500 mb-1">ขนาด Description (px)</label>
+                              <input
+                                type="number"
+                                min={DESC_SIZE_MIN}
+                                max={DESC_SIZE_MAX}
+                                value={editState.descSize}
+                                onChange={(e) => setEditState(prev => prev ? { ...prev, descSize: e.target.value } : prev)}
+                                className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                                placeholder={`${DESC_SIZE_MIN}-${DESC_SIZE_MAX}`}
+                              />
+                            </div>
+                          </div>
+                          {/* Link URL */}
+                          <div>
+                            <label className="block text-xs text-gray-500 mb-1">ลิงก์ (URL)</label>
+                            <input
+                              type="url"
+                              value={editState.linkUrl}
+                              onChange={(e) => setEditState(prev => prev ? { ...prev, linkUrl: e.target.value } : prev)}
+                              className="w-full px-3 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                              placeholder="https://..."
+                            />
+                          </div>
+                          {/* Action buttons */}
+                          <div className="flex items-center justify-end gap-3 pt-2">
+                            <button
+                              onClick={() => { setEditingId(null); setEditState(null); }}
+                              className="px-4 py-2 text-sm rounded bg-gray-100 text-gray-600 hover:bg-gray-200"
+                            >
+                              ยกเลิก
+                            </button>
+                            <button
+                              onClick={() => handleEditSave(banner.id)}
+                              disabled={editSaving}
+                              className="px-4 py-2 text-sm rounded bg-yellow-500 text-white hover:bg-yellow-600 disabled:opacity-50"
+                            >
+                              {editSaving ? 'กำลังบันทึก...' : 'บันทึก'}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div>
+                            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                              {titleParsed.textTh || `Banner #${banner.id}`}
+                              {titleParsed.size !== null && (
+                                <span className="ml-2 text-xs font-normal text-gray-500">
+                                  ({titleParsed.size}px)
+                                </span>
+                              )}
+                            </h3>
+                            {descParsed.textTh && (
+                              <p className="text-gray-600 mb-2">
+                                {descParsed.textTh}
+                                {descParsed.size !== null && (
+                                  <span className="ml-2 text-xs text-gray-500">
+                                    ({descParsed.size}px)
+                                  </span>
+                                )}
+                              </p>
                             )}
-                          </p>
-                        )}
-                        {banner.linkUrl && (
-                          <p className="text-sm text-blue-600 truncate">
-                            ลิงก์: {banner.linkUrl}
-                          </p>
-                        )}
-                      </div>
-                      <div className="flex items-center justify-end gap-3 mt-4">
-                        <button
-                          onClick={() => handleToggleActive(banner)}
-                          className={`px-4 py-2 rounded text-sm font-medium ${
-                            banner.isActive
-                              ? 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                              : 'bg-green-100 text-green-700 hover:bg-green-200'
-                          }`}
-                        >
-                          {banner.isActive ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}
-                        </button>
-                        <button
-                          onClick={() => handleDelete(banner.id)}
-                          className="text-red-600 hover:text-red-900 px-4 py-2 flex items-center gap-2"
-                        >
-                          <TrashIcon className="w-5 h-5" />
-                          ลบ
-                        </button>
-                      </div>
+                            {banner.linkUrl && (
+                              <p className="text-sm text-blue-600 truncate">
+                                ลิงก์: {banner.linkUrl}
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex items-center justify-end gap-3 mt-4">
+                            <button
+                              onClick={() => handleEditOpen(banner)}
+                              className="px-4 py-2 rounded text-sm font-medium bg-yellow-100 text-yellow-700 hover:bg-yellow-200"
+                            >
+                              แก้ไข
+                            </button>
+                            <button
+                              onClick={() => handleToggleActive(banner)}
+                              className={`px-4 py-2 rounded text-sm font-medium ${
+                                banner.isActive
+                                  ? 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                  : 'bg-green-100 text-green-700 hover:bg-green-200'
+                              }`}
+                            >
+                              {banner.isActive ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}
+                            </button>
+                            <button
+                              onClick={() => handleDelete(banner.id)}
+                              className="text-red-600 hover:text-red-900 px-4 py-2 flex items-center gap-2"
+                            >
+                              <TrashIcon className="w-5 h-5" />
+                              ลบ
+                            </button>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
                 );
