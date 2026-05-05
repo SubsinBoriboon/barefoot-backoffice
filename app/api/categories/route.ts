@@ -108,13 +108,13 @@ export async function POST(request: NextRequest) {
     }
 
     const body: CreateCategoryRequest = await request.json();
-    const { name, slug, description, gender, type, sortOrder, isActive, imgUrl } = body;
+    const { name, slug, description, type, sortOrder, isActive, imgUrl } = body;
 
     // Validation
-    if (!name || !slug || !gender || !type) {
+    if (!name || !slug || !type) {
       const response: ApiResponse<null> = {
         message: "Validation error",
-        error: "Name, slug, gender, and type are required",
+        error: "Name, slug, and type are required",
         data: null,
       };
       return NextResponse.json(response, { status: 400 });
@@ -138,7 +138,6 @@ export async function POST(request: NextRequest) {
         name,
         slug,
         description: description || null,
-        gender,
         type,
         sortOrder: sortOrder || 0,
         isActive: isActive !== undefined ? isActive : true,
@@ -151,7 +150,6 @@ export async function POST(request: NextRequest) {
       CategoryID: category.id,
       Name: name,
       Slug: slug,
-      Gender: gender,
       Type: type,
       userId: auth.user.id,
       userEmail: auth.user.email,

@@ -13,7 +13,8 @@ import {
   SolidCheckIcon as CheckIcon,
   FoldersIcon,
   FootprintsIcon,
-  DocumentIcon
+  DocumentIcon,
+  PersonIcon
 } from './icons';
 import Link from 'next/link';
 import { withBasePath } from '@/utils/basePath';
@@ -100,6 +101,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
     activityIds: [] as number[],
     productTypeId: '' as string | number,
     insoleThickness: '',
+    gender: 'UNISEX' as 'MALE' | 'FEMALE' | 'UNISEX',
     status: 'DRAFT',
     isFeatured: false as boolean,
     isBestseller: false as boolean,
@@ -214,6 +216,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
       activityIds: product.activities?.map((a: any) => a.id) || [],
       productTypeId: product.productTypeId?.toString() || '',
       insoleThickness: product.insoleThickness || '',
+      gender: (product.gender || 'UNISEX') as 'MALE' | 'FEMALE' | 'UNISEX',
       status: product.status || 'DRAFT',
       isFeatured: product.isFeatured || false,
       isBestseller: product.isBestseller || false,
@@ -414,6 +417,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
         isActive: formData.status === 'PUBLISHED',
         status: formData.status,
         insoleThickness: formData.insoleThickness ? formData.insoleThickness.toUpperCase() : null,
+        gender: formData.gender,
         isFeatured: formData.isFeatured,
         isBestseller: formData.isBestseller,
         isNewArrival: formData.isNewArrival,
@@ -897,6 +901,27 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
                           <option value="MAXIMUM">หนามาก (Maximum)</option>
                           <option value="MEDIUM">กลาง (Medium)</option>
                           <option value="MODERATE">ปานกลาง (Moderate)</option>
+                        </select>
+                        <ChevronDownIcon className="absolute right-3 top-3 w-4 h-4 text-[#667085] pointer-events-none" />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[14px] font-semibold text-[#344054] flex items-center gap-1.5">
+                        <PersonIcon size={14} className="text-[#344054]" />
+                        เพศ
+                      </label>
+                      <div className="relative">
+                        <select
+                          name="gender"
+                          value={formData.gender}
+                          onChange={handleInputChange}
+                          disabled={isView}
+                          className="w-full h-[40px] pl-3 pr-10 border border-[#d0d5dd] rounded-lg appearance-none bg-white focus:outline-none focus:ring-4 focus:ring-yellow-400/20 focus:border-yellow-400 disabled:bg-[#f9fafb] text-sm font-medium text-[#1a1c21] transition-all"
+                        >
+                          <option value="UNISEX">ทั้งหมด (Unisex)</option>
+                          <option value="MALE">ผู้ชาย (Male)</option>
+                          <option value="FEMALE">ผู้หญิง (Female)</option>
                         </select>
                         <ChevronDownIcon className="absolute right-3 top-3 w-4 h-4 text-[#667085] pointer-events-none" />
                       </div>

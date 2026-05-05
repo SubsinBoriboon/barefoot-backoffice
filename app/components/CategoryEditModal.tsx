@@ -10,7 +10,6 @@ interface Category {
   slug: string;
   description: string | null;
   imgUrl: string | null;
-  gender: string;
   type: string;
   sortOrder: number;
   isActive: boolean;
@@ -22,12 +21,6 @@ interface CategoryEditModalProps {
   onClose: () => void;
   onSave: () => void;
 }
-
-const genderOptions = [
-  { value: 'MALE', label: 'ผู้ชาย' },
-  { value: 'FEMALE', label: 'ผู้หญิง' },
-  { value: 'UNISEX', label: 'Unisex' },
-];
 
 const typeOptions = [
   { value: 'RUNNING', label: 'Running' },
@@ -42,7 +35,6 @@ export default function CategoryEditModal({ category, isOpen, onClose, onSave }:
     name: '',
     slug: '',
     description: '',
-    gender: 'UNISEX',
     type: 'CASUAL',
     sortOrder: 0,
     isActive: true,
@@ -61,7 +53,6 @@ export default function CategoryEditModal({ category, isOpen, onClose, onSave }:
         name: category.name,
         slug: category.slug,
         description: category.description || '',
-        gender: category.gender,
         type: category.type,
         sortOrder: category.sortOrder,
         isActive: category.isActive,
@@ -286,38 +277,21 @@ export default function CategoryEditModal({ category, isOpen, onClose, onSave }:
               </div>
             </div>
 
-            {/* Gender & Type */}
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  เพศ <span className="text-red-500">*</span>
-                </label>
-                <select
-                  name="gender"
-                  value={formData.gender}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
-                >
-                  {genderOptions.map(opt => (
-                    <option key={opt.value} value={opt.value}>{opt.label}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  ประเภท <span className="text-red-500">*</span>
-                </label>
-                <select
-                  name="type"
-                  value={formData.type}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
-                >
-                  {typeOptions.map(opt => (
-                    <option key={opt.value} value={opt.value}>{opt.label}</option>
-                  ))}
-                </select>
-              </div>
+            {/* Type */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                ประเภท <span className="text-red-500">*</span>
+              </label>
+              <select
+                name="type"
+                value={formData.type}
+                onChange={handleChange}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
+              >
+                {typeOptions.map(opt => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
             </div>
 
             {/* Sort Order & Active */}

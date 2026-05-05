@@ -1,10 +1,7 @@
-import { Gender } from "@prisma/client";
-
 export interface CreateCategoryRequest {
   name: string;
   slug: string;
   description?: string;
-  gender: Gender;
   type: string;
   sortOrder?: number;
   isActive?: boolean;
@@ -15,7 +12,6 @@ export interface UpdateCategoryRequest {
   name?: string;
   slug?: string;
   description?: string | null;
-  gender?: Gender;
   type?: string;
   sortOrder?: number;
   isActive?: boolean;
@@ -24,6 +20,5 @@ export interface UpdateCategoryRequest {
 
 export type CategoryQueryParams = {
   isActive?: string | null;
-  gender?: string | null;
   type?: string | null;
 } & Record<string, string | number | boolean | null | undefined>;

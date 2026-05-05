@@ -15,7 +15,6 @@ interface Category {
   slug: string;
   description: string | null;
   imgUrl: string | null;
-  gender: string;
   type: string;
   sortOrder: number;
   isActive: boolean;
@@ -156,14 +155,13 @@ export default function CategoriesPage() {
         return;
       }
 
-      const headers = ['ID', 'ชื่อหมวดหมู่', 'Slug', 'คำอธิบาย', 'เพศ', 'ประเภท', 'ลำดับ', 'สถานะ', 'วันที่สร้าง'];
+      const headers = ['ID', 'ชื่อหมวดหมู่', 'Slug', 'คำอธิบาย', 'ประเภท', 'ลำดับ', 'สถานะ', 'วันที่สร้าง'];
 
       const rows = categories.map(cat => [
         cat.id,
         cat.name,
         cat.slug,
         cat.description || '',
-        cat.gender,
         cat.type,
         cat.sortOrder,
         cat.isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน',
@@ -212,16 +210,6 @@ export default function CategoriesPage() {
       hour: '2-digit',
       minute: '2-digit',
     });
-  };
-
-  // Get gender label
-  const getGenderLabel = (gender: string) => {
-    const labels: Record<string, string> = {
-      MALE: 'ผู้ชาย',
-      FEMALE: 'ผู้หญิง',
-      UNISEX: 'Unisex',
-    };
-    return labels[gender] || gender;
   };
 
   // Get type label
@@ -336,7 +324,7 @@ export default function CategoriesPage() {
                       </div>
                     </th>
                     <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Slug</th>
-                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">เพศ</th>
+
                     <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">ประเภท</th>
                     <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">สถานะ</th>
                     <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
@@ -371,7 +359,7 @@ export default function CategoriesPage() {
                           </div>
                         </td>
                         <td className="px-4 py-4 text-sm text-gray-600 font-mono">{category.slug}</td>
-                        <td className="px-4 py-4 text-sm text-gray-600">{getGenderLabel(category.gender)}</td>
+
                         <td className="px-4 py-4 text-sm text-gray-600">{getTypeLabel(category.type)}</td>
                         <td className="px-4 py-4">
                           <span

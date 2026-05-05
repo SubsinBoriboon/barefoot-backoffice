@@ -33,7 +33,7 @@ export async function PUT(
     }
 
     const body: UpdateCategoryRequest = await request.json();
-    const { name, slug, description, gender, type, sortOrder, isActive, imgUrl } = body;
+    const { name, slug, description, type, sortOrder, isActive, imgUrl } = body;
 
     // Check if category exists
     const existingCategory = await prisma.category.findUnique({
@@ -71,7 +71,6 @@ export async function PUT(
         ...(name && { name }),
         ...(slug && { slug }),
         ...(description !== undefined && { description }),
-        ...(gender && { gender }),
         ...(type && { type }),
         ...(sortOrder !== undefined && { sortOrder }),
         ...(isActive !== undefined && { isActive }),

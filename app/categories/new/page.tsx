@@ -28,7 +28,6 @@ export default function NewCategoryPage() {
     name: '',
     slug: '',
     description: '',
-    gender: 'UNISEX',
     type: '',
     sortOrder: '0',
     isActive: true,
@@ -234,25 +233,6 @@ const handleSubmit = async (e: React.FormEvent) => {
                 <h3 className="text-[18px] font-bold text-gray-900 mb-[20px]">การแบ่งประเภท</h3>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-[20px]">
-                  <div>
-                    <label className="block text-[14px] font-bold text-gray-700 mb-[8px]">
-                      เพศ <span className="text-red-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <select
-                        name="gender"
-                        value={formData.gender}
-                        onChange={handleInputChange}
-                        className="w-full px-[16px] py-[12px] border border-gray-300 rounded-[8px] focus:outline-none focus:ring-2 focus:ring-[#ffc627] appearance-none bg-white transition-all capitalize"
-                      >
-                        <option value="MALE">ผู้ชาย (Male)</option>
-                        <option value="FEMALE">ผู้หญิง (Female)</option>
-                        <option value="UNISEX">ทั้งหมด (Unisex)</option>
-                      </select>
-                      <ChevronDownIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                    </div>
-                  </div>
-
                   <div>
                     <label className="block text-[14px] font-bold text-gray-700 mb-[8px]">
                       ประเภทสินค้า <span className="text-red-500">*</span>

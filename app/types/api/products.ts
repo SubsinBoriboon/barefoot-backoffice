@@ -20,6 +20,7 @@ export interface CreateProductRequest {
   slug: string;
   sku: string;
   basePrice: number;
+  gender?: 'MALE' | 'FEMALE' | 'UNISEX';
   isFeatured?: boolean;
   isBestseller?: boolean;
   isNewArrival?: boolean;
@@ -45,6 +46,7 @@ export interface UpdateProductRequest {
   slug?: string;
   sku?: string;
   basePrice?: number;
+  gender?: 'MALE' | 'FEMALE' | 'UNISEX';
   isFeatured?: boolean;
   isBestseller?: boolean;
   isNewArrival?: boolean;
