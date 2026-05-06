@@ -143,6 +143,7 @@ export async function GET(request: NextRequest) {
       where,
       include: {
         category: true,
+        productType: true,
         translations: {
           where: { locale: targetLocale },
         },

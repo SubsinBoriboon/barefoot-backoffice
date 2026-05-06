@@ -113,7 +113,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const [selectedColor, setSelectedColor] = useState<string>('');
   const [selectedSize, setSelectedSize] = useState<string>('');
   const [freebieMode, setFreebieMode] = useState<'note' | 'product'>('note');
-  const [freebieCategoryFilter, setFreebieCategoryFilter] = useState<string>('');
+  const [freebieProductTypeFilter, setFreebieProductTypeFilter] = useState<string>('');
 
   useEffect(() => {
     fetchOrder();
@@ -639,16 +639,16 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               ) : (
                 /* Product Mode */
                 <div className="space-y-3">
-                  {/* Category Filter */}
+                  {/* Product Type Filter */}
                   {(() => {
-                    const categories = Array.from(
+                    const productTypes = Array.from(
                       new Map(
                         publishedProducts
-                          .filter(p => p.category?.name)
-                          .map(p => [p.category.name, p.category.name])
+                          .filter(p => p.productType?.name)
+                          .map(p => [p.productType.name, p.productType.name])
                       ).values()
                     ).sort();
-                    if (categories.length === 0) return null;
+                    if (productTypes.length === 0) return null;
                     const isLocked = ["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus);
                     return (
                       <div className="space-y-1.5">
@@ -657,20 +657,20 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                           <button
                             type="button"
                             disabled={isLocked}
-                            onClick={() => setFreebieCategoryFilter('')}
-                            className={`px-3 py-1 rounded-full text-sm border transition-colors disabled:cursor-not-allowed ${freebieCategoryFilter === '' ? 'bg-[#1a1c21] text-white border-[#1a1c21]' : 'bg-white text-[#667085] border-[#e5e5e5] hover:border-gray-400'}`}
+                            onClick={() => setFreebieProductTypeFilter('')}
+                            className={`px-3 py-1 rounded-full text-sm border transition-colors disabled:cursor-not-allowed ${freebieProductTypeFilter === '' ? 'bg-[#1a1c21] text-white border-[#1a1c21]' : 'bg-white text-[#667085] border-[#e5e5e5] hover:border-gray-400'}`}
                           >
                             ทั้งหมด
                           </button>
-                          {categories.map(cat => (
+                          {productTypes.map(pt => (
                             <button
-                              key={cat}
+                              key={pt}
                               type="button"
                               disabled={isLocked}
-                              onClick={() => setFreebieCategoryFilter(cat)}
-                              className={`px-3 py-1 rounded-full text-sm border transition-colors disabled:cursor-not-allowed ${freebieCategoryFilter === cat ? 'bg-[#1a1c21] text-white border-[#1a1c21]' : 'bg-white text-[#667085] border-[#e5e5e5] hover:border-gray-400'}`}
+                              onClick={() => setFreebieProductTypeFilter(pt)}
+                              className={`px-3 py-1 rounded-full text-sm border transition-colors disabled:cursor-not-allowed ${freebieProductTypeFilter === pt ? 'bg-[#1a1c21] text-white border-[#1a1c21]' : 'bg-white text-[#667085] border-[#e5e5e5] hover:border-gray-400'}`}
                             >
-                              {cat}
+                              {pt}
                             </button>
                           ))}
                         </div>
@@ -700,7 +700,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     {showProductDropdown && !["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus) && (
                       <div className="absolute z-10 w-full mt-1 bg-white border border-[#e5e5e5] rounded-xl shadow-lg max-h-[300px] overflow-y-auto overflow-x-hidden">
                         {publishedProducts
-                          .filter(p => (!freebieCategoryFilter || p.category?.name === freebieCategoryFilter) && (!freebieSearch || (p.translations[0]?.name || p.sku).toLowerCase().includes(freebieSearch.toLowerCase())))
+                          .filter(p => (!freebieProductTypeFilter || p.productType?.name === freebieProductTypeFilter) && (!freebieSearch || (p.translations[0]?.name || p.sku).toLowerCase().includes(freebieSearch.toLowerCase())))
                           .map(product => {
                             const productName = product.translations[0]?.name || product.sku;
                             return (
