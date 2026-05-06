@@ -431,6 +431,7 @@ export default function ProductForm({ mode, productId, initialData, hideStatusSe
             size: size.size,
             stockQuantity: Number(size.stock) || 0,
             variantSku: size.sku,
+            barcode: size.barcode || null,
             isPreorder: size.isPreorder,
             estimatedShipDate: size.isPreorder && size.estimatedShipDate ? size.estimatedShipDate : null,
           }))

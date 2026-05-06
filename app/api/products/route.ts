@@ -113,17 +113,18 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Search in translations
+    // Search by SKU or translations
     if (search) {
-      where.translations = {
-        some: {
-          OR: [
-            { name: { contains: search, mode: "insensitive" } },
-            { descriptionFeel: { contains: search, mode: "insensitive" } },
-            { descriptionSpecs: { contains: search, mode: "insensitive" } },
-          ],
+      where.OR = [
+        { sku: { contains: search, mode: "insensitive" } },
+        {
+          translations: {
+            some: {
+              name: { contains: search, mode: "insensitive" },
+            },
+          },
         },
-      };
+      ];
     }
 
     // Special handling for Stock-based filters (Low Stock, Out of Stock)
@@ -457,6 +458,7 @@ export async function POST(request: NextRequest) {
             variantSku: v.variantSku || `${sku}-${v.color}-${v.size}`,
             stockQuantity: v.stockQuantity || 0,
             priceAdjustment: v.priceAdjustment || 0,
+            barcode: v.barcode || null,
             isActive: v.isActive !== undefined ? v.isActive : true,
             isPreorder: v.isPreorder || false,
             estimatedShipDate: v.isPreorder && v.estimatedShipDate ? new Date(v.estimatedShipDate) : null,

@@ -278,6 +278,7 @@ export async function PUT(
           size: v.size,
           variantSku: v.variantSku || `${sku || existingProduct.sku}-${v.color}-${v.size}`,
           stockQuantity: v.stockQuantity,
+          barcode: v.barcode || null,
           isActive: v.isActive !== undefined ? v.isActive : true,
           isPreorder: v.isPreorder || false,
           estimatedShipDate: v.isPreorder && v.estimatedShipDate ? new Date(v.estimatedShipDate) : null,

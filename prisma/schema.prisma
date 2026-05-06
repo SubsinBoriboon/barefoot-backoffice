@@ -203,6 +203,7 @@ model ProductVariant {
   preorderQuantity  Int         @default(0) @map("preorder_quantity")
   estimatedShipDate DateTime?   @map("estimated_ship_date")
   isActive          Boolean     @default(true) @map("is_active")
+  barcode           String?     @map("barcode")
   createdAt         DateTime    @default(now()) @map("created_at")
   updatedAt         DateTime    @updatedAt @map("updated_at")
   cartItems         CartItem[]

@@ -112,6 +112,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
   const [selectedColor, setSelectedColor] = useState<string>('');
   const [selectedSize, setSelectedSize] = useState<string>('');
+  const [freebieMode, setFreebieMode] = useState<'note' | 'product'>('note');
+  const [freebieCategoryFilter, setFreebieCategoryFilter] = useState<string>('');
 
   useEffect(() => {
     fetchOrder();
@@ -175,6 +177,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
       setFreebieVariantId(parsedVariantId);
       setFreebieQuantity(parsedQuantity);
       setFreebieNote(parsedNote);
+      setFreebieMode(parsedVariantId ? 'product' : 'note');
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -578,187 +581,270 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             {/* Freebie Card */}
             <div className="bg-white border border-[#e0e2e7] rounded-lg p-6 shadow-sm space-y-4">
               <h3 className="text-[20px] font-semibold text-[#1a1c21]">ของแถม</h3>
-              
-              <div className="space-y-3">
-                <div className="space-y-1.5 relative">
-                  <label className="text-[16px] text-[#0a0a0a]">รายละเอียดของแถม</label>
-                  <input
-                  type="text"
-                  value={freebieSearch}
-                  onChange={(e) => {
-                    setFreebieSearch(e.target.value);
-                    setSelectedProductId(null);
-                    setSelectedColor('');
-                    setSelectedSize('');
-                    setFreebieVariantId(null);
-                    setShowProductDropdown(true);
-                  }}
-                  onFocus={() => setShowProductDropdown(true)}
-                  onBlur={() => setTimeout(() => setShowProductDropdown(false), 200)}
-                  disabled={["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus)}
-                  className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 placeholder:text-gray-400 disabled:bg-[#f9fafb] disabled:text-[#667085] disabled:cursor-not-allowed"
-                  placeholder="ระบุชื่อ/ยี่ห้อ หรือค้นหาของแถม"
-                />
-                
-                {showProductDropdown && !["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus) && (
-                  <div className="absolute z-10 w-full mt-1 bg-white border border-[#e5e5e5] rounded-xl shadow-lg max-h-[300px] overflow-y-auto overflow-x-hidden">
-                    {publishedProducts
-                       .filter(p => !freebieSearch || (p.translations[0]?.name || p.sku).toLowerCase().includes(freebieSearch.toLowerCase()))
-                       .map(product => {
-                         const productName = product.translations[0]?.name || product.sku;
-                         
-                         return (
-                           <div 
-                             key={product.id} 
-                             className="p-3 hover:bg-[#fff9e5] cursor-pointer border-b border-[#f2f4f7] last:border-0"
-                             onClick={() => {
-                               setFreebieSearch(productName);
-                               setSelectedProductId(product.id);
-                               setSelectedColor('');
-                               setSelectedSize('');
-                               
-                               if (product.variants.length === 1 && !product.variants[0].color && !product.variants[0].size) {
-                                 setFreebieVariantId(product.variants[0].id);
-                               } else {
-                                 setFreebieVariantId(null);
-                               }
-                               
-                               setFreebieQuantity(1);
-                               setShowProductDropdown(false);
-                             }}
-                           >
-                             <div className="flex items-center gap-3">
-                               {product.images[0]?.imageUrl && (
-                                 <div className="w-10 h-10 relative bg-gray-100 rounded-md overflow-hidden shrink-0">
-                                   <Image src={product.images[0].imageUrl} alt="img" fill className="object-cover" />
-                                 </div>
-                               )}
-                               <div>
-                                 <p className="text-[14px] font-medium text-[#101828] leading-tight">{productName}</p>
-                                 <p className="text-[12px] text-[#667085] mt-1">{product.variants.length} ตัวเลือก</p>
-                               </div>
-                             </div>
-                           </div>
-                         )
-                       })
-                    }
-                    {publishedProducts.length === 0 && (
-                      <div className="p-3 text-sm text-[#667085] text-center">กำลังโหลดสินค้า...</div>
-                    )}
-                  </div>
-                )}
-              </div>
 
-              {selectedProductId && (() => {
-                const product = publishedProducts.find(p => p.id === selectedProductId);
-                if (!product) return null;
-                
-                const hasColors = product.variants.some((v: any) => v.color);
-                const hasSizes = product.variants.some((v: any) => v.size);
-                
-                const colors = Array.from(new Set(product.variants.map((v: any) => v.color).filter(Boolean))) as string[];
-                const availableSizes = Array.from(new Set(
-                  product.variants
-                    .filter((v: any) => !selectedColor || v.color === selectedColor)
-                    .map((v: any) => v.size)
-                    .filter(Boolean)
-                )) as string[];
-
-                const isDisabled = ["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus);
-
-                if (!hasColors && !hasSizes) return null;
-
+              {/* Mode Toggle */}
+              {(() => {
+                const isLocked = ["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus);
                 return (
-                  <div className="flex gap-3">
-                    {hasColors && (
-                      <div className="flex-1 space-y-1.5">
-                        <label className="text-[14px] text-[#0a0a0a]">สี</label>
-                        <div className="relative">
-                          <select
-                            value={selectedColor}
-                            onChange={(e) => {
-                              const color = e.target.value;
-                              setSelectedColor(color);
-                              
-                              const newAvailableSizes = Array.from(new Set(
-                                product.variants.filter((v: any) => !color || v.color === color).map((v: any) => v.size).filter(Boolean)
-                              )) as string[];
-                              
-                              let nextSize = selectedSize;
-                              if (hasSizes && nextSize && !newAvailableSizes.includes(nextSize)) {
-                                nextSize = '';
-                                setSelectedSize('');
-                              }
-
-                              const variant = product.variants.find((v: any) => 
-                                v.color === color && (!hasSizes || v.size === nextSize)
-                              );
-                              setFreebieVariantId(variant ? variant.id : null);
-                            }}
-                            disabled={isDisabled}
-                            className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg appearance-none bg-white text-[14px] shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 disabled:bg-[#f9fafb]"
-                          >
-                            <option value="">เลือกสี</option>
-                            {colors.map(c => <option key={c} value={c}>{c}</option>)}
-                          </select>
-                          <ChevronDownIcon className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                        </div>
-                      </div>
-                    )}
-                    
-                    {hasSizes && (
-                      <div className="flex-1 space-y-1.5">
-                        <label className="text-[14px] text-[#0a0a0a]">ขนาด</label>
-                        <div className="relative">
-                          <select
-                            value={selectedSize}
-                            onChange={(e) => {
-                              const size = e.target.value;
-                              setSelectedSize(size);
-                              const variant = product.variants.find((v: any) => 
-                                (!hasColors || v.color === selectedColor) && v.size === size
-                              );
-                              setFreebieVariantId(variant ? variant.id : null);
-                            }}
-                            disabled={isDisabled || (hasColors && !selectedColor)}
-                            className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg appearance-none bg-white text-[14px] shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 disabled:bg-[#f9fafb]"
-                          >
-                            <option value="">เลือกขนาด</option>
-                            {availableSizes.map(s => <option key={s} value={s}>{s}</option>)}
-                          </select>
-                          <ChevronDownIcon className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                        </div>
-                      </div>
-                    )}
+                  <div className="flex rounded-lg border border-[#e5e5e5] overflow-hidden w-fit">
+                    <button
+                      type="button"
+                      disabled={isLocked}
+                      onClick={() => {
+                        if (freebieMode === 'product') {
+                          setFreebieMode('note');
+                          setFreebieSearch('');
+                          setSelectedProductId(null);
+                          setSelectedColor('');
+                          setSelectedSize('');
+                          setFreebieVariantId(null);
+                          setFreebieQuantity(1);
+                        }
+                      }}
+                      className={`px-4 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed ${freebieMode === 'note' ? 'bg-[#1a1c21] text-white' : 'bg-white text-[#667085] hover:bg-gray-50'}`}
+                    >
+                      หมายเหตุ
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isLocked}
+                      onClick={() => {
+                        if (freebieMode === 'note') {
+                          setFreebieMode('product');
+                          setFreebieNote('');
+                          setFreebieSearch('');
+                        }
+                      }}
+                      className={`px-4 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed ${freebieMode === 'product' ? 'bg-[#1a1c21] text-white' : 'bg-white text-[#667085] hover:bg-gray-50'}`}
+                    >
+                      เลือกจาก Product
+                    </button>
                   </div>
                 );
               })()}
 
-              <div className="space-y-1.5">
-                <label className="text-[16px] text-[#0a0a0a]">จำนวนของแถม</label>
-                <input
-                  type="number"
-                  min="1"
-                  value={freebieQuantity}
-                  onChange={(e) => setFreebieQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-                  disabled={["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus) || !freebieSearch}
-                  className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 disabled:bg-[#f9fafb] disabled:text-[#667085] disabled:cursor-not-allowed"
-                  placeholder="ระบุจำนวน"
-                />
-              </div>
+              {freebieMode === 'note' ? (
+                /* Note Mode */
+                <div className="space-y-1.5">
+                  <label className="text-[16px] text-[#0a0a0a]">รายละเอียดของแถม</label>
+                  <textarea
+                    value={freebieSearch}
+                    onChange={(e) => setFreebieSearch(e.target.value)}
+                    disabled={["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus)}
+                    rows={3}
+                    className="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 disabled:bg-[#f9fafb] disabled:text-[#667085] disabled:cursor-not-allowed resize-none text-[14px]"
+                    placeholder="ระบุรายละเอียดของแถม เช่น ถุงเท้า, ผ้าเช็ดทำความสะอาด..."
+                  />
+                </div>
+              ) : (
+                /* Product Mode */
+                <div className="space-y-3">
+                  {/* Category Filter */}
+                  {(() => {
+                    const categories = Array.from(
+                      new Map(
+                        publishedProducts
+                          .filter(p => p.category?.name)
+                          .map(p => [p.category.name, p.category.name])
+                      ).values()
+                    ).sort();
+                    if (categories.length === 0) return null;
+                    const isLocked = ["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus);
+                    return (
+                      <div className="space-y-1.5">
+                        <label className="text-[14px] text-[#0a0a0a]">ประเภทสินค้า</label>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            disabled={isLocked}
+                            onClick={() => setFreebieCategoryFilter('')}
+                            className={`px-3 py-1 rounded-full text-sm border transition-colors disabled:cursor-not-allowed ${freebieCategoryFilter === '' ? 'bg-[#1a1c21] text-white border-[#1a1c21]' : 'bg-white text-[#667085] border-[#e5e5e5] hover:border-gray-400'}`}
+                          >
+                            ทั้งหมด
+                          </button>
+                          {categories.map(cat => (
+                            <button
+                              key={cat}
+                              type="button"
+                              disabled={isLocked}
+                              onClick={() => setFreebieCategoryFilter(cat)}
+                              className={`px-3 py-1 rounded-full text-sm border transition-colors disabled:cursor-not-allowed ${freebieCategoryFilter === cat ? 'bg-[#1a1c21] text-white border-[#1a1c21]' : 'bg-white text-[#667085] border-[#e5e5e5] hover:border-gray-400'}`}
+                            >
+                              {cat}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
 
-              <div className="space-y-1.5">
-                <label className="text-[16px] text-[#0a0a0a]">หมายเหตุ</label>
-                <textarea
-                  value={freebieNote}
-                  onChange={(e) => setFreebieNote(e.target.value)}
-                  disabled={["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus)}
-                  rows={2}
-                  className="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 disabled:bg-[#f9fafb] disabled:text-[#667085] disabled:cursor-not-allowed resize-none text-[14px]"
-                  placeholder="หมายเหตุเพิ่มเติมสำหรับของแถม"
-                />
-              </div>
-            </div>
+                  <div className="space-y-1.5 relative">
+                    <label className="text-[16px] text-[#0a0a0a]">ค้นหาสินค้า</label>
+                    <input
+                      type="text"
+                      value={freebieSearch}
+                      onChange={(e) => {
+                        setFreebieSearch(e.target.value);
+                        setSelectedProductId(null);
+                        setSelectedColor('');
+                        setSelectedSize('');
+                        setFreebieVariantId(null);
+                        setShowProductDropdown(true);
+                      }}
+                      onFocus={() => setShowProductDropdown(true)}
+                      onBlur={() => setTimeout(() => setShowProductDropdown(false), 200)}
+                      disabled={["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus)}
+                      className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 placeholder:text-gray-400 disabled:bg-[#f9fafb] disabled:text-[#667085] disabled:cursor-not-allowed"
+                      placeholder="พิมพ์ชื่อสินค้าหรือ SKU"
+                    />
+                    {showProductDropdown && !["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus) && (
+                      <div className="absolute z-10 w-full mt-1 bg-white border border-[#e5e5e5] rounded-xl shadow-lg max-h-[300px] overflow-y-auto overflow-x-hidden">
+                        {publishedProducts
+                          .filter(p => (!freebieCategoryFilter || p.category?.name === freebieCategoryFilter) && (!freebieSearch || (p.translations[0]?.name || p.sku).toLowerCase().includes(freebieSearch.toLowerCase())))
+                          .map(product => {
+                            const productName = product.translations[0]?.name || product.sku;
+                            return (
+                              <div
+                                key={product.id}
+                                className="p-3 hover:bg-[#fff9e5] cursor-pointer border-b border-[#f2f4f7] last:border-0"
+                                onClick={() => {
+                                  setFreebieSearch(productName);
+                                  setSelectedProductId(product.id);
+                                  setSelectedColor('');
+                                  setSelectedSize('');
+                                  if (product.variants.length === 1 && !product.variants[0].color && !product.variants[0].size) {
+                                    setFreebieVariantId(product.variants[0].id);
+                                  } else {
+                                    setFreebieVariantId(null);
+                                  }
+                                  setFreebieQuantity(1);
+                                  setShowProductDropdown(false);
+                                }}
+                              >
+                                <div className="flex items-center gap-3">
+                                  {product.images[0]?.imageUrl && (
+                                    <div className="w-10 h-10 relative bg-gray-100 rounded-md overflow-hidden shrink-0">
+                                      <Image src={product.images[0].imageUrl} alt="img" fill className="object-cover" />
+                                    </div>
+                                  )}
+                                  <div>
+                                    <p className="text-[14px] font-medium text-[#101828] leading-tight">{productName}</p>
+                                    <p className="text-[12px] text-[#667085] mt-1">{product.variants.length} ตัวเลือก</p>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })
+                        }
+                        {publishedProducts.length === 0 && (
+                          <div className="p-3 text-sm text-[#667085] text-center">กำลังโหลดสินค้า...</div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {selectedProductId && (() => {
+                    const product = publishedProducts.find(p => p.id === selectedProductId);
+                    if (!product) return null;
+                    const hasColors = product.variants.some((v: any) => v.color);
+                    const hasSizes = product.variants.some((v: any) => v.size);
+                    const colors = Array.from(new Set(product.variants.map((v: any) => v.color).filter(Boolean))) as string[];
+                    const availableSizes = Array.from(new Set(
+                      product.variants
+                        .filter((v: any) => !selectedColor || v.color === selectedColor)
+                        .map((v: any) => v.size)
+                        .filter(Boolean)
+                    )) as string[];
+                    const isDisabled = ["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus);
+                    if (!hasColors && !hasSizes) return null;
+                    return (
+                      <div className="flex gap-3">
+                        {hasColors && (
+                          <div className="flex-1 space-y-1.5">
+                            <label className="text-[14px] text-[#0a0a0a]">สี</label>
+                            <div className="relative">
+                              <select
+                                value={selectedColor}
+                                onChange={(e) => {
+                                  const color = e.target.value;
+                                  setSelectedColor(color);
+                                  const newAvailableSizes = Array.from(new Set(
+                                    product.variants.filter((v: any) => !color || v.color === color).map((v: any) => v.size).filter(Boolean)
+                                  )) as string[];
+                                  let nextSize = selectedSize;
+                                  if (hasSizes && nextSize && !newAvailableSizes.includes(nextSize)) {
+                                    nextSize = '';
+                                    setSelectedSize('');
+                                  }
+                                  const variant = product.variants.find((v: any) =>
+                                    v.color === color && (!hasSizes || v.size === nextSize)
+                                  );
+                                  setFreebieVariantId(variant ? variant.id : null);
+                                }}
+                                disabled={isDisabled}
+                                className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg appearance-none bg-white text-[14px] shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 disabled:bg-[#f9fafb]"
+                              >
+                                <option value="">เลือกสี</option>
+                                {colors.map(c => <option key={c} value={c}>{c}</option>)}
+                              </select>
+                              <ChevronDownIcon className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                            </div>
+                          </div>
+                        )}
+                        {hasSizes && (
+                          <div className="flex-1 space-y-1.5">
+                            <label className="text-[14px] text-[#0a0a0a]">ขนาด</label>
+                            <div className="relative">
+                              <select
+                                value={selectedSize}
+                                onChange={(e) => {
+                                  const size = e.target.value;
+                                  setSelectedSize(size);
+                                  const variant = product.variants.find((v: any) =>
+                                    (!hasColors || v.color === selectedColor) && v.size === size
+                                  );
+                                  setFreebieVariantId(variant ? variant.id : null);
+                                }}
+                                disabled={isDisabled || (hasColors && !selectedColor)}
+                                className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg appearance-none bg-white text-[14px] shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 disabled:bg-[#f9fafb]"
+                              >
+                                <option value="">เลือกขนาด</option>
+                                {availableSizes.map(s => <option key={s} value={s}>{s}</option>)}
+                              </select>
+                              <ChevronDownIcon className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+
+                  <div className="space-y-1.5">
+                    <label className="text-[16px] text-[#0a0a0a]">จำนวนของแถม</label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={freebieQuantity}
+                      onChange={(e) => setFreebieQuantity(Math.max(1, parseInt(e.target.value) || 1))}
+                      disabled={["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus) || !freebieSearch}
+                      className="w-full h-[36px] px-3 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 disabled:bg-[#f9fafb] disabled:text-[#667085] disabled:cursor-not-allowed"
+                      placeholder="ระบุจำนวน"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[16px] text-[#0a0a0a]">หมายเหตุ</label>
+                    <textarea
+                      value={freebieNote}
+                      onChange={(e) => setFreebieNote(e.target.value)}
+                      disabled={["SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"].includes(orderStatus)}
+                      rows={2}
+                      className="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg bg-white shadow-sm focus:outline-none focus:ring-1 focus:ring-yellow-400 disabled:bg-[#f9fafb] disabled:text-[#667085] disabled:cursor-not-allowed resize-none text-[14px]"
+                      placeholder="หมายเหตุเพิ่มเติมสำหรับของแถม"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Tax Invoice Card */}
