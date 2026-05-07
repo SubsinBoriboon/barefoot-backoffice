@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     const startDate = searchParams.get("startDate");
     const endDate = searchParams.get("endDate");
 
-    const where: any = { isActive: true };
+    const where: any = {};
 
     if (startDate || endDate) {
       where.createdAt = {};

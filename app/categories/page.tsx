@@ -41,6 +41,7 @@ export default function CategoriesPage() {
   const [pagination, setPagination] = useState<PaginationInfo>({ total: 0, page: 1, limit: 10, totalPages: 0 });
   const [isDownloading, setIsDownloading] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState<number | null>(null);
+  const [toggleLoading, setToggleLoading] = useState<number | null>(null);
   const [editCategory, setEditCategory] = useState<Category | null>(null);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -115,6 +116,33 @@ export default function CategoriesPage() {
       setSelectedCategories([]);
     } else {
       setSelectedCategories(categories.map(c => c.id));
+    }
+  };
+
+  // Toggle category active status
+  const handleToggleActive = async (category: Category) => {
+    setToggleLoading(category.id);
+    try {
+      const response = await fetch(withBasePath(`/api/categories/${category.id}`), {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: !category.isActive }),
+      });
+
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.error || 'Failed to update category');
+      }
+
+      setCategories(prev =>
+        prev.map(c => c.id === category.id ? { ...c, isActive: !c.isActive } : c)
+      );
+    } catch (err) {
+      console.error('Error toggling category status:', err);
+      alert(err instanceof Error ? err.message : 'เกิดข้อผิดพลาดในการเปลี่ยนสถานะหมวดหมู่');
+    } finally {
+      setToggleLoading(null);
     }
   };
 
@@ -374,7 +402,12 @@ export default function CategoriesPage() {
                         <td className="px-4 py-4 text-sm text-gray-600">{formatDate(category.createdAt)}</td>
                         <td className="px-4 py-4">
                           <div className="flex items-center gap-3">
-                            <button className="text-gray-600 hover:text-gray-900" title="ดูรายละเอียด">
+                            <button
+                              onClick={() => handleToggleActive(category)}
+                              disabled={toggleLoading === category.id}
+                              className={`disabled:opacity-50 transition-colors ${category.isActive ? 'text-green-600 hover:text-green-800' : 'text-gray-400 hover:text-gray-600'}`}
+                              title={category.isActive ? 'คลิกเพื่อปิดใช้งาน' : 'คลิกเพื่อเปิดใช้งาน'}
+                            >
                               <EyeIcon className="w-5 h-5" />
                             </button>
                             <button
